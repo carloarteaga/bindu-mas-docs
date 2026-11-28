@@ -145,6 +145,14 @@ Official capability catalog and architectural reference for the Bindu Sovereign 
   - **ISO 19111 (85% Automated Coverage):** WGS84 spatial envelope verification (`$where`) and real-time Geo-Locagram projection.
   * *Reference Docs:* [`BINDU_CORE_ISO_IEC_CONFORMANCE_PLAN.md`](./BINDU_CORE_ISO_IEC_CONFORMANCE_PLAN.md) · [`Bindu Studio — User Guide (Command Overview).md`](./Bindu Studio — User Guide (Command Overview).md)
 
+* **Native Go SSH Remote Console Tunneling (`console tunnel` / `tunnel`):**
+  Zero-dependency Go SSH port forwarder (`golang.org/x/crypto/ssh direct-tcpip`) enabling immediate, secure access to remote, loopback-isolated Web Consoles:
+  - **Dual Channel Forwarding:** Simultaneously tunnels Console HTTP UI (default `8081`/`38080`) and real-time MQTT-over-WebSocket telemetry (`9444`/`39444`).
+  - **Dynamic Port Allocation:** Auto-detects local port conflicts and binds free OS ports (`127.0.0.1:0`), printing active clickable URLs.
+  - **Remote Port Auto-Probing:** Discovers live configured ports directly from remote `binduConfig.json` over SSH.
+  - **Automatic Session Expiry:** Default 15-minute auto-termination (`--duration 15m`) prevents forgotten background tunnels; supports `--open` for automatic browser launching.
+  * *Reference Docs:* [`how-to-manage-bindu-root-ssh.md`](./how-to-manage-bindu-root-ssh.md) · [`Bindu Studio — User Guide (Command Overview).md`](./Bindu Studio — User Guide (Command Overview).md)
+
 * **Web Console Observability & SQL Dashboards:**
   Real-time browser-based dashboard engine (`public/console`) supporting live SQL queries against `v_messages`, configurable canvas zoom physics, and topological inspection.
   * *Reference Docs:* [`dashboards_user_guide.md`](./dashboards_user_guide.md) · [`ontology_user_guide.md`](./ontology_user_guide.md) · [`viewer_user_manual.md`](./viewer_user_manual.md)

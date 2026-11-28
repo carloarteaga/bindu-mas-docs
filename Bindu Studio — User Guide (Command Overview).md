@@ -10,6 +10,7 @@ Current top-level commands:
 - `cel-reactor` — inspect, export, import, merge, and validate CEL declarative transformation rules.
 - `completion` — shell completion scripts.
 - `config-state` — show whether config changes require restart.
+- `console` (shortcut `tunnel`) — manage remote console access and open secure, native Go SSH tunnels (`direct-tcpip`) to remote Bindu Root nodes without external SSH dependencies.
 - `dashboards` — export, import, list, and validate declarative dashboards.
 - `doctor` — diagnostics commands.
 - `fleet` — mass provision, clone, and deploy Bindu node fleets (drones, edge gateways, cloud VMs) via concurrent Go SSH (`golang.org/x/crypto/ssh`).
@@ -67,9 +68,11 @@ bindu-studio hall --format json
 - Configuration and policy:
   `system-config`, `access-control`, `license`
 - Operational tooling & security:
-  `doctor`, `security`, `iso`, `config-state`, `root-service`, `reset-bindu`, `self-update`
+  `console` (`tunnel`), `doctor`, `security`, `iso`, `config-state`, `root-service`, `reset-bindu`, `self-update`
 
 ## Guide Map
+
+- Remote Console & SSH Tunneling: `how-to-manage-bindu-root-ssh.md`
 
 - Plugins: `bindu-studio-plugin-user-guide.md`
 - CEL Reactors: `cel_reactor_user_guide.md`
@@ -243,5 +246,34 @@ bindu-studio fleet deploy \
   --naming "drone-{index:03d}" \
   --dry-run --json
 ```
+
+## Remote Console Access & SSH Tunneling Highlights (Native Go direct-tcpip)
+
+`bindu-studio console tunnel` (or shortcut `bindu-studio tunnel`) establishes a zero-configuration SSH tunnel to a remote Bindu Root node using native Go SSH (`golang.org/x/crypto/ssh direct-tcpip`), forwarding both the Console Web UI (`8081` / `38080`) and the live MQTT-over-WebSocket telemetry stream (`9444` / `39444`):
+
+```bash
+# 1. Connect to remote root with default 15-minute auto-closing session
+bindu-studio console tunnel operator@192.168.1.50
+
+# 2. Shortcut syntax with private key and automatic browser launch
+bindu-studio tunnel 192.168.1.50 --ssh-key ~/.ssh/id_ed25519 --open
+
+# 3. Custom session duration (e.g. 1 hour) or indefinite (0)
+bindu-studio console tunnel operator@10.0.1.20 -d 1h
+bindu-studio console tunnel operator@10.0.1.20 -d 0
+
+# 4. Custom SSH port and password authentication
+bindu-studio console tunnel 192.168.1.50:2222 -u root -p secretpass
+
+# 5. Machine-readable JSON output for automated test harnesses or orchestration
+bindu-studio console tunnel operator@192.168.1.50 --json
+```
+
+Key features:
+- **Zero External Dependencies:** Built purely with Go native SSH (`golang.org/x/crypto/ssh`), eliminating OpenSSH client requirements.
+- **Dynamic Port Allocation:** Tries remote ports locally; automatically falls back to OS-assigned free ports (`127.0.0.1:0`) if occupied, preventing local port conflicts.
+- **Remote Port Auto-Probing:** Probes remote `binduConfig.json` dynamically to discover live console and WebSocket ports.
+- **Lifecycle & Auto-Termination:** Terminates by default after 15 minutes to prevent abandoned background port forwards; cleanly shuts down on `Ctrl+C` (`SIGINT`/`SIGTERM`).
+
 
 

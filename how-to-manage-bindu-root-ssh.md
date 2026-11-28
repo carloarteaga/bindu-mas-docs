@@ -258,32 +258,72 @@ bindu-studio system-config console-access --mode local --yes
 ```
 
 ### Default Ports:
-- **Console UI:** `38080` (or `8080`)
-- **Console WebSocket:** `39444` (or `9444`)
+- **Console UI:** `8081` (or `38080`)
+- **Console WebSocket:** `9444` (or `39444`)
 
-### Steps:
+---
+
+### Method A: Automated Native Go SSH Tunnel via `bindu-studio` (Recommended)
+
+Bindu Studio includes built-in, native Go SSH port forwarding (`direct-tcpip`). It does NOT require an external `ssh` binary and automatically discovers available local ports, probes the remote server for configured ports, and cleans up automatically.
+
+#### 1. Open the tunnel:
+```bash
+# Basic usage (defaults to 15-minute auto-expiring session)
+bindu-studio console tunnel operator@192.168.1.50
+
+# Shortcut syntax with private key and automatic browser launch
+bindu-studio tunnel 192.168.1.50 --ssh-key ~/.ssh/id_ed25519 --open
+```
+
+#### 2. Features:
+- **Zero External Dependencies:** Built purely on Go's `golang.org/x/crypto/ssh` engine.
+- **Dynamic Port Allocation:** If the default local port is occupied by another process, Studio dynamically allocates a free local OS port and prints the exact clickable URL.
+- **Remote Port Auto-Probing:** Inspects remote `binduConfig.json` automatically to discover live console and WebSocket ports.
+- **Session Auto-Termination:** By default, sessions terminate after **15 minutes** (`--duration 15m`) to avoid lingering background port forwards. Use `-d 0` for indefinite or `-d 1h` for longer maintenance windows.
+- **Terminal Banner:**
+  ```text
+  ================================================================================
+             Bindu Console SSH Tunnel Active (Go Native direct-tcpip)
+  ================================================================================
+    Remote Target:      operator@192.168.1.50:22
+    Console UI URL:     http://127.0.0.1:8081/console/
+    WebSocket Channel:  127.0.0.1:9444 -> remote:9444
+    Session Lifetime:   15m0s (auto-closes at 11:45:00)
+  --------------------------------------------------------------------------------
+    [!] Keep this process running while using the Web Console.
+    [!] Press Ctrl+C at any time to close the tunnel.
+  ================================================================================
+  ```
+
+---
+
+### Method B: Manual SSH Port Forwarding (OpenSSH CLI)
+
+If running from an environment without `bindu-studio`:
 
 #### 1. From the admin machine, open the SSH tunnel:
 ```bash
 ssh -N \
-  -L 38080:127.0.0.1:38080 \
-  -L 39444:127.0.0.1:39444 \
+  -L 8081:127.0.0.1:8081 \
+  -L 9444:127.0.0.1:9444 \
   operator@192.168.1.50
 ```
+*(Replace `8081` with `38080` if remote uses non-standard ports).*
 Keep this terminal open while using the console.
 
 Why both forwards are needed in this workflow:
-- `38080` serves the admin Console UI
-- `39444` carries the local Console MQTT-over-WebSocket channel used by live Console data
+- `8081` serves the admin Console UI
+- `9444` carries the local Console MQTT-over-WebSocket channel used by live Console data
 
 #### 2. Open the Console in the local browser:
 ```text
-http://localhost:38080/console/
+http://localhost:8081/console/
 ```
 
 ### Verification:
 ```bash
-curl -v http://127.0.0.1:39444/
+curl -v http://127.0.0.1:9444/
 ```
 `HTTP 400 Bad Request` is normal for a plain HTTP probe to a WebSocket endpoint and confirms that the listener is alive.
 
