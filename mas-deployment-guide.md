@@ -168,7 +168,7 @@ sequenceDiagram
 
     Note over Dev,Root: Phase 4: Declarative Application & Solution Bundling (Level 3)
     Dev->>Studio: plugin apply --bundle ./bindu-rfid-epc-plugin.tar.gz --target node-1
-    Dev->>Studio: cel-reactor merge & dashboard import
+    Dev->>Studio: cel-reactor merge & dashboard merge
     Dev->>Studio: solution export -> solution validate --strict
     Dev->>Studio: solution apply --file ./bundles/rfid_mas.bundle.json --yes
     Studio->>Root: Publishes Reactors, Dashboards & MASSolutionSet to v_messages
@@ -212,7 +212,15 @@ bindu-studio dashboard validate --file ./poc_dashboards.json
 ```
 
 ### Phase 4: Declarative Application & Solution Bundling (Level 3)
-Assign the plugin to the target node, merge declarative rules, and export/apply the self-contained solution bundle:
+Assign the plugin to the target node, merge declarative rules, and export/apply the self-contained solution bundle (or register the solution manifest directly):
+
+> [!WARNING]
+> **The Destructive Overwrite Risk: `import` vs. `merge`**  
+> For aggregated artifacts (`cel-reactor`, `semantic-ai-reactor`, `rest-reactor`, `dashboard`), running `import` emits a new set message (`CELReactorSet`, `AISemanticReactorSet`, `RESTReactorSet`, `DashboardDefinitionSet`) into the ledger with `retentionValue: 1`. **This completely replaces and deletes all existing configurations on the target node** that are not present in the imported file.  
+> `bindu-studio` now displays a prominent warning and asks for interactive confirmation `(y/N)`.  
+> **The Golden Rule:** In production clusters and multi-solution meshes, **ALWAYS use `merge`** (`cel-reactor merge`, `dashboard merge`, etc.) with `--yes`. `merge` queries `v_messages`, performs an idempotent upsert by ID, and preserves all other active rules.  
+> Similarly, for schemas, **`message-types merge`** is the recommended idempotent upsert, whereas `message-types import` is append-only and fails if types already exist.
+
 ```bash
 # 1. Assign plugin to target node in desired runtime
 bindu-studio plugin apply \
@@ -220,9 +228,9 @@ bindu-studio plugin apply \
   --target node-1 \
   --auth console:StrongPass123
 
-# 2. Ingest reactors & dashboards into cluster
+# 2. Ingest reactors & dashboards into cluster (ALWAYS use merge to preserve existing items)
 bindu-studio cel-reactor merge --file ./poc_cel_reactor_config.json --yes --auth console:StrongPass123
-bindu-studio dashboard import --file ./poc_dashboards.json --all --auth console:StrongPass123
+bindu-studio dashboard merge --file ./poc_dashboards.json --yes --auth console:StrongPass123
 
 # 3. Export consolidated bundle & validate full graph closure
 bindu-studio solution export \
@@ -234,11 +242,21 @@ bindu-studio solution validate \
   --file ./bundles/rfid_mas.bundle.json \
   --strict
 
-# 4. Apply declarative bundle (activates MASSolutionSet manifest)
+# 4a. Apply declarative bundle (All-in-One: activates MASSolutionSet manifest and deploys artifacts)
 bindu-studio solution apply \
   --file ./bundles/rfid_mas.bundle.json \
   --yes \
   --auth console:StrongPass123
+
+# 4b. ALTERNATIVE: Register manifest directly (Preflight Validation Gate)
+# When artifacts have already been merged individually, register the grouping manifest:
+bindu-studio solution register \
+  --file ./rfid_mas_solution.json \
+  --yes \
+  --auth console:StrongPass123
+# Note: 'solution register' verifies that all declared message types, reactors, dashboards,
+# and plugins are already deployed and active before publishing MASSolutionSet. If any are
+# missing, it aborts and outputs actionable remediation commands (use --force to bypass).
 ```
 
 ### Phase 5: The Universal Runtime OTA Triptych (Level 4 - Mandatory for Physical Activation)

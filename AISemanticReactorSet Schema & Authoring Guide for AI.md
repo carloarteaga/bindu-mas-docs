@@ -149,23 +149,29 @@ bindu-studio semantic-ai-reactor export --auth console:SuperSecret1
 bindu-studio semantic-ai-reactor export --auth console:SuperSecret1 --all --out-path ./export-reactors.json
 ```
 
-### 2. Import & Deploy Configurations (Full Overwrite)
-Parses an exported JSON file containing one or more configurations, and replays them back into the mesh via MQTT to reconfigure the gateways.
+### 2. Import & Deploy Configurations (Destructive Full Overwrite)
+Parses an exported JSON file and replays the configurations into the mesh via MQTT.
+
+> [!WARNING]
+> **Destructive Overwrite Notice (`import` vs `merge`)**:
+> `semantic-ai-reactor import` publishes a new `AISemanticReactorSet` message for the target node. In the SQLite ledger (`v_messages`), this has `retentionValue: 1` and **replaces all existing AI reactors on that node**. Any active reactors not present in the imported file are wiped out!
+> The CLI displays a prominent warning and asks for interactive confirmation `(y/N)`. Pass `--yes` (`-y`) to confirm non-interactively.
+> **Golden Rule:** ALWAYS prefer `semantic-ai-reactor merge` to safely upsert reactors without erasing existing configurations.
 
 ```bash
-# Interactive selection of configurations to import
+# Interactive import (prompts for confirmation before overwriting)
 bindu-studio semantic-ai-reactor import --in-path ./export-reactors.json --auth console:SuperSecret1
 
-# Non-interactive import of all configurations
-bindu-studio semantic-ai-reactor import --in-path ./export-reactors.json --auth console:SuperSecret1 --all
+# Non-interactive import (bypasses confirmation prompt with --yes)
+bindu-studio semantic-ai-reactor import --in-path ./export-reactors.json --auth console:SuperSecret1 --all --yes
 ```
 
-### 3. Merge & Incrementally Deploy Configurations (Safe Merge)
-Merges new or updated reactor definitions with the active set running on the target gateway node, preserving any other existing reactors.
+### 3. Merge & Incrementally Deploy Configurations (Safe Non-Destructive Upsert — Recommended)
+Queries `v_messages` on the live cluster, merges new or updated reactor definitions with the active set running on the target gateway node by `reactor_id`, and redeploys the unified set while preserving all other existing reactors.
 
 ```bash
-# Merge configurations into target nodes
-bindu-studio semantic-ai-reactor merge --in-path ./new-reactors.json --auth console:SuperSecret1 --all
+# Safely merge configurations into target nodes
+bindu-studio semantic-ai-reactor merge --in-path ./new-reactors.json --auth console:SuperSecret1 --all --yes
 ```
 
 ### 4. Inspect Deployment Status

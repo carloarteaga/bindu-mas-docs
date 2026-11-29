@@ -361,6 +361,12 @@ LIMIT 10;
 
 The CLI mirrors the standard `cel-reactor` and `semantic-ai-reactor` operational workflows:
 
+> [!WARNING]
+> **Destructive Overwrite Notice (`import` vs. `merge`)**:  
+> Running `rest-reactor import` publishes a `RESTReactorSet` with `retentionValue: 1`. In SQLite `v_messages`, this completely **wipes and replaces** the active REST reactor set for the target node. Any existing REST integrations not in the imported JSON will be removed.  
+> `bindu-studio` prints a prominent warning and asks for interactive confirmation `(y/N)`. Pass `--yes` (`-y`) to confirm non-interactively.  
+> **Always use `rest-reactor merge`** to perform safe, non-destructive upserts that preserve existing rules.
+
 ```bash
 # 1. List active deployments across the mesh
 bindu-studio rest-reactor list --auth console:SuperSecret1
@@ -371,11 +377,14 @@ bindu-studio rest-reactor export --out-path ./marine-reactors.json --auth consol
 # 3. Validate configuration offline (syntax, CEL compilation, schema)
 bindu-studio rest-reactor validate --file ./marine-reactors.json
 
-# 4. Import & deploy configuration via MQTT
-bindu-studio rest-reactor import --file ./marine-reactors.json --auth console:SuperSecret1 --yes
+# 4. Dry-run REST reactor against test trigger payload
+bindu-studio rest-reactor dry-run --file ./marine-reactors.json --reactor-id poller-1 --payload '{"temp": 28.5}'
 
-# 5. Non-destructive merge of new reactors
+# 5. Non-destructive merge of new reactors (Recommended - Safe Upsert)
 bindu-studio rest-reactor merge --file ./new-reactor.json --auth console:SuperSecret1 --yes
+
+# 6. Destructive full overwrite (prompts for confirmation unless --yes is passed)
+bindu-studio rest-reactor import --file ./marine-reactors.json --auth console:SuperSecret1 --yes
 ```
 
 ---

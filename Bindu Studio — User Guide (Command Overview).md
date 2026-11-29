@@ -275,5 +275,33 @@ Key features:
 - **Remote Port Auto-Probing:** Probes remote `binduConfig.json` dynamically to discover live console and WebSocket ports.
 - **Lifecycle & Auto-Termination:** Terminates by default after 15 minutes to prevent abandoned background port forwards; cleanly shuts down on `Ctrl+C` (`SIGINT`/`SIGTERM`).
 
+## MAS Solution Lifecycle & Declarative Deployments (`solution`)
+
+`bindu-studio solution` manages end-to-end Multi-Agent System (MAS) solution declarations, bundles, packages, and life cycles (`MASSolutionSet`):
+
+```bash
+# 1. Register solution manifest (enforces preflight validation that declared artifacts are deployed)
+bindu-studio solution register --file ./my-solution.json --yes --auth console:StrongPass123
+
+# 2. Register solution manifest with preflight bypass (--force for staging/abstract catalog)
+bindu-studio solution register --file ./my-solution.json --force --yes --auth console:StrongPass123
+
+# 3. Export self-contained JSON bundle from active solution or manifest
+bindu-studio solution export --file ./my-solution.json --out ./my-solution.bundle.json --auth console:StrongPass123
+
+# 4. Strict offline semantic validation (verifies graph closure, schemas, and anti-recursion)
+bindu-studio solution validate --file ./my-solution.bundle.json --strict
+
+# 5. All-in-one atomic deployment (deploys schemas, plugins, reactors, dashboards, and registers manifest)
+bindu-studio solution apply --file ./my-solution.bundle.json --yes --auth console:StrongPass123
+```
+
+> [!WARNING]
+> **Operational Best Practice: Non-Destructive `merge` vs Destructive `import`**
+> * For all aggregated artifact commands (`cel-reactor`, `semantic-ai-reactor`, `rest-reactor`, `dashboard`), **ALWAYS prefer `merge`** (`--yes`). `merge` queries `v_messages`, performs an idempotent upsert by ID, and preserves all other active rules.
+> * `import` commands overwrite the entire active set with `retentionValue: 1` in SQLite, wiping out existing unreferenced items. `bindu-studio` now warns and requires interactive confirmation `(y/N)` before executing `import`.
+> * For message types, use `message-types merge` (idempotent upsert with hot reload). `message-types import` is append-only and fails if types already exist.
+
+
 
 

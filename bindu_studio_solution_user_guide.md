@@ -124,17 +124,62 @@ bindu-studio solution validate --file ./fleet-bundle.json --json
 
 ---
 
-### 3.2 `register` — Semantic Publication of Manifest
-Registers the solution on the active cluster by publishing the `MASSolutionSet` message to the MQTT broker (`bindu/in`):
+### 3.2 `register` — Semantic Publication of Manifest & Preflight Validation Gate
+Registers the solution on the active cluster by publishing the `MASSolutionSet` message to the MQTT broker (`bindu/in`). The registered manifest acts as the **Identity Card** and the **Virtual Scope Filter** for the Web Console (`mas-scope.js`).
+
+> [!IMPORTANT]
+> **Active Preflight Artifact Validation Gate**:
+> In accordance with the Bindu MAS architecture contract, a `MASSolutionSet` must never register "orphan" or "phantom" references. 
+> Before publishing the manifest, `bindu-studio solution register` actively connects to the Root Gateway REST APIs (`/api/v1/message-types` and `/api/v1/messages/sql`) to verify that **every single artifact declared under `fields.artifacts` is already deployed and active** on the target cluster:
+> * **`message_types`**: Verified against the live message type ontology.
+> * **`cel_reactors`**: Verified against active `CELReactorSet` records in SQLite `v_messages`.
+> * **`semantic_ai_reactors`**: Verified against active `AISemanticReactorSet` records.
+> * **`rest_reactors`**: Verified against active `RESTReactorSet` records.
+> * **`dashboards`**: Verified against active `DashboardDefinitionSet` and `DashboardDefinition` records.
+> * **`plugins`**: Verified against active node lifecycle status and deployed plugins list.
+
+#### Remediation Reporting on Preflight Failure
+If any declared artifact is missing from the live cluster, `solution register` **aborts immediately** (exit code 1), leaving the cluster untouched, and prints a diagnostic table with exact remediation commands:
+
+```text
+❌ Solution Registration Preflight Check FAILED:
+   The solution manifest declares 4 artifact(s) that are not yet deployed or active on the cluster.
+
+CATEGORY        ARTIFACT ID              REASON                      REMEDIATION COMMAND
+message_type    QuotaAlertNotification   Not registered in ontology   bindu-studio message-types merge --in-path <file> --all --yes
+cel_reactor     reactor-quota-eval       Missing from CELReactorSet   bindu-studio cel-reactor merge --file <file> --yes
+dashboard       quota-realtime-monitor   Missing from Dashboards      bindu-studio dashboard merge --file <file> --yes
+plugin          bindu-quotaguard-plugin  Not deployed on node-1       bindu-studio plugin apply --bundle <tar.gz> --target node-1
+
+💡 Remediate the missing artifacts above, or use --force to bypass preflight checks if registering an abstract manifest.
+```
+
+#### Usage & Command Flags
 
 ```bash
+# Register solution manifest (enforces preflight artifact validation)
 bindu-studio solution register --file ./fleet-solution.json --auth console:SuperSecret1
+
+# Non-Interactive Mode (recommended for CI/CD and autonomous AI agents)
+bindu-studio solution register --file ./fleet-solution.json --yes --auth console:SuperSecret1
+
+# Bypass Preflight Validation (--force)
+# Use ONLY when deliberately registering an abstract manifest before physical artifact deployment:
+bindu-studio solution register --file ./fleet-solution.json --force --yes --auth console:SuperSecret1
 ```
 
-**Non-Interactive Mode (for autonomous AI agents):**
-```bash
-bindu-studio solution register --file ./fleet-solution.json --yes --auth console:SuperSecret1
-```
+| Flag | Type | Description |
+| :--- | :---: | :--- |
+| `--file` / `-f` | String | Path to the solution manifest JSON file (required). |
+| `--auth` | String | Authentication credentials (`username:password`). |
+| `--root-url` | String | URL of the target Root Gateway (default: `http://127.0.0.1:8080`). |
+| `--force` | Boolean | Bypasses the preflight artifact validation check and registers the manifest unconditionally. |
+| `--yes` / `-y` | Boolean | Confirms non-interactively without prompting. |
+| `--base-dir` | String | Path to local Bindu base directory for configuration resolution. |
+
+#### Architectural Distinction: `solution register` vs. `solution apply`
+* **`solution register` (Manifest Grouping & Boundary Definition):** Assumes artifacts have already been created, merged, or deployed across the cluster via their respective pipelines (`message-types merge`, `plugin apply`, `cel-reactor merge`, etc.). It performs preflight verification and publishes the lightweight `MASSolutionSet` envelope to bind them together.
+* **`solution apply` (All-in-One End-to-End Orchestrator):** Ingests a self-contained release archive (`.tar.gz`) or bundle (`.bundle.json`) containing the full definitions of all schemas, plugins, and reactors. It extracts, merges, and deploys every component in topological order, and automatically registers the solution manifest upon completion.
 
 ---
 

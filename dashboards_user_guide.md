@@ -170,6 +170,11 @@ LIMIT 30;
 
 Dashboards can be declaratively managed, exported, imported, and validated across environments using the `bindu-studio` CLI (note the singular command `dashboard`):
 
+> [!WARNING]
+> **Destructive Overwrite (`import`) vs Non-Destructive Upsert (`merge`)**:
+> * **`dashboard import` (Destructive Replacement):** Emits a new `DashboardDefinitionSet` message. In SQLite `v_messages`, this completely replaces and overwrites the active dashboard set. Any previously created dashboards not in the imported JSON will be wiped. The CLI prints a warning and requires interactive confirmation `(y/N)` unless `--yes` (`-y`) is passed.
+> * **`dashboard merge` (Recommended Standard):** Safely queries `v_messages`, merges the incoming dashboard definitions with existing dashboards by ID (updating duplicates and preserving everything else), and publishes the merged set without losing pre-existing dashboards.
+
 * **List active dashboards**:
   ```bash
   bindu-studio dashboard list --auth console:password
@@ -178,7 +183,11 @@ Dashboards can be declaratively managed, exported, imported, and validated acros
   ```bash
   bindu-studio dashboard export --out ./dashboards-backup.json --auth console:password
   ```
-* **Import and deploy dashboards from JSON**:
+* **Merge and deploy dashboards from JSON (Recommended - Safe Non-Destructive Upsert)**:
+  ```bash
+  bindu-studio dashboard merge --file ./my-dashboards.json --auth console:password --yes
+  ```
+* **Import dashboards from JSON (Destructive Overwrite — Prompts for confirmation)**:
   ```bash
   bindu-studio dashboard import --file ./my-dashboards.json --auth console:password --yes
   ```

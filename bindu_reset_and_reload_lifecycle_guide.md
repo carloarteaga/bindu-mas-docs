@@ -118,8 +118,10 @@ access-control  in sync                           1/1 nodes still on older confi
 
 ### Workflow A: Modifying Message Types (Zero Downtime)
 ```bash
-# 1. Import new message types from JSON
-bindu-studio message-types import --in-path ./my-message-types.json --all
+# 1. Safely merge new or updated message types (Recommended idempotent upsert)
+bindu-studio message-types merge --in-path ./my-message-types.json --all --yes --auth console:StrongPass123
+
+# (Alternative: 'message-types import' is append-only and fails if types already exist)
 
 # 2. Or manually trigger a reload on running root
 bindu-studio message-types reload --auth console:StrongPass123
@@ -158,10 +160,13 @@ bindu-studio cel-reactor validate --file ./cel_rules.json
 bindu-studio semantic-ai-reactor validate --file ./ai_rules.json
 bindu-studio rest-reactor validate --file ./rest_rules.json
 
-# 2. Deploy directly to running mesh (no restart needed)
-bindu-studio cel-reactor import --file ./cel_rules.json --auth console:StrongPass123
-bindu-studio semantic-ai-reactor import --file ./ai_rules.json --auth console:StrongPass123
-bindu-studio rest-reactor import --file ./rest_rules.json --auth console:StrongPass123
+# 2. Deploy directly to running mesh using MERGE (Safe non-destructive upsert, preserves existing rules)
+bindu-studio cel-reactor merge --file ./cel_rules.json --yes --auth console:StrongPass123
+bindu-studio semantic-ai-reactor merge --in-path ./ai_rules.json --all --yes --auth console:StrongPass123
+bindu-studio rest-reactor merge --file ./rest_rules.json --yes --auth console:StrongPass123
+
+# Note: 'import' commands perform a full destructive replacement of the active *Set on the node
+# and will prompt for interactive confirmation (y/N) unless --yes is passed. Always use merge!
 ```
 
 ---

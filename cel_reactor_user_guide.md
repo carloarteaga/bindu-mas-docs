@@ -260,6 +260,12 @@ Constructs a standard system `ErrorEvent` alert dynamically depending on the eve
 7. Click **🚀 Deploy Node Configuration** to broadcast the configurations to the target node.
 
 ### Method 2: Command Line (CLI)
+
+> [!WARNING]
+> **Destructive Overwrite (`import`) vs Safe Upsert (`merge`)**:
+> * **`cel-reactor import` (Destructive Replacement):** Emits a brand-new `CELReactorSet` message for the target node. Because `CELReactorSet` has `retentionValue: 1` in the SQLite ledger (`v_messages`), this completely **wipes and replaces** the active configuration for that node. Any existing rules not present in the imported file are permanently deleted. For safety, the CLI prints a prominent warning and requires interactive confirmation `(y/N)`. Pass `--yes` (`-y`) to confirm non-interactively.
+> * **`cel-reactor merge` (Recommended Standard):** Queries the live cluster ledger via `v_messages`, retrieves all currently deployed reactors for the target node, merges the incoming rules by `reactor_id` (updating duplicates and appending new ones), and deploys the unified set without erasing existing rules.
+
 * **List active rules**:
   ```bash
   bindu-studio cel-reactor list --auth console:password
@@ -272,11 +278,19 @@ Constructs a standard system `ErrorEvent` alert dynamically depending on the eve
   ```bash
   bindu-studio cel-reactor validate --file ./my-rules.json
   ```
-* **Import and replace (Full Overwrite)**:
+* **Dry-run CEL rule against simulated message payload**:
+  ```bash
+  bindu-studio cel-reactor dry-run --file ./my-rules.json --reactor-id speed-alert --payload '{"speed": 85.5}'
+  ```
+* **Merge and deploy incrementally (Safe Merge — Recommended)**:
+  ```bash
+  bindu-studio cel-reactor merge --file ./my-rules.json --auth console:password --yes
+  ```
+* **Import and replace (Destructive Full Overwrite — prompts for confirmation)**:
   ```bash
   bindu-studio cel-reactor import --file ./my-rules.json --auth console:password --yes
   ```
-* **Merge and deploy incrementally (Safe Merge)**:
+* **Delete specific reactor from node**:
   ```bash
-  bindu-studio cel-reactor merge --file ./my-rules.json --auth console:password --yes
+  bindu-studio cel-reactor delete --node node-1 --reactor speed-alert --auth console:password --yes
   ```

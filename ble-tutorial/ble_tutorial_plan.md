@@ -387,10 +387,10 @@ Following the **Universal 5-Phase Deployment Pipeline** documented in [`mas-depl
   --node node-dell-2 \
   --auth console:StrongPass123
 
-# 2. Import declarative dashboards
-./bin/bindu-studio dashboard import \
+# 2. Merge declarative dashboards
+./bin/bindu-studio dashboard merge \
   --file ./poc_dashboards.json \
-  --all \
+  --yes \
   --auth console:StrongPass123
 
 # 3. Export consolidated solution bundle and validate graph closure

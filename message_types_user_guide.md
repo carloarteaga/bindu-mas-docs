@@ -194,10 +194,15 @@ When changes are made via Console UI or Studio CLI, the running Bindu Root autom
 
 Useful CLI distinction:
 
+- `bindu-studio message-types merge` (⭐ Recommended for MAS Solutions & CI/CD)
+  - non-destructive, idempotent upsert
+  - merges incoming schemas with existing ones: updates matching definitions and appends new types
+  - never fails on duplicate type names
+  - automatically triggers live in-memory reload on running root (`POST /api/v1/message-types/reload`)
 - `bindu-studio message-types import`
-  - append-only
+  - strict append-only
   - adds new message type names
-  - refuses to overwrite an existing name
+  - refuses to overwrite any existing name (displays a warning instructing to use `message-types merge`)
   - automatically triggers live in-memory reload on running root
 - `bindu-studio message-types update-type`
   - replaces one existing message type by name
@@ -218,7 +223,14 @@ Useful CLI distinction:
 Examples:
 
 ```bash
-# Import message types (hot-reloaded automatically)
+# Non-destructively merge message types (Recommended: idempotent upsert + hot-reload)
+bindu-studio message-types merge \
+  --in-path ./poc_message_types.json \
+  --all \
+  --yes \
+  --auth console:StrongPass123
+
+# Append-only import (fails with warning if types already exist; use merge instead)
 bindu-studio message-types import \
   --in-path ./my-new-message-types.json --all
 

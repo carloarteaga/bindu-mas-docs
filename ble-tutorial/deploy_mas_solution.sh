@@ -195,10 +195,10 @@ go run ./cmd/bindu-studio plugin apply \
     --root-url "$ROOT_URL" \
     "${BASE_DIR_FLAG[@]}"
 
-echo "  • [3/4] Importing Table & Operational Map Dashboards..."
-go run ./cmd/bindu-studio dashboard import \
+echo "  • [3/4] Merging Table & Operational Map Dashboards..."
+go run ./cmd/bindu-studio dashboard merge \
     --file "$SCRIPT_DIR/poc_dashboards.json" \
-    --all \
+    --yes \
     --auth "$AUTH" \
     --root-url "$ROOT_URL" \
     "${BASE_DIR_FLAG[@]}" || true

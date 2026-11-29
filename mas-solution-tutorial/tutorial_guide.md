@@ -172,10 +172,18 @@ bindu-studio solution validate \
 ```
 
 ### 2. Direct Mesh Registration (`register`)
-Publish the `MASSolutionSet` message directly to the cluster over TLS-secured MQTT:
+Publish the `MASSolutionSet` message directly to the cluster over TLS-secured MQTT. Note that `solution register` executes an active preflight validation gate, confirming that all declared message types, reactors, dashboards, and plugins are already deployed on the cluster. If registering an abstract manifest before physical artifact deployment, supply `--force`:
 ```bash
+# Standard registration (validates that all declared artifacts are deployed):
 bindu-studio solution register \
   --file ./public/console/docs/mas-solution-tutorial/solution_02_coldchain_watchdog.json \
+  --auth console:StrongPass123 \
+  --yes
+
+# Staging/offline registration (bypasses preflight check with --force):
+bindu-studio solution register \
+  --file ./public/console/docs/mas-solution-tutorial/solution_02_coldchain_watchdog.json \
+  --force \
   --auth console:StrongPass123 \
   --yes
 ```

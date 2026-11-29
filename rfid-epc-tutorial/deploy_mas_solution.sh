@@ -215,9 +215,9 @@ if [ -f "$SCRIPT_DIR/poc_cel_reactor_config.json" ]; then
 fi
 
 if [ -f "$SCRIPT_DIR/poc_dashboards.json" ]; then
-    go run ./cmd/bindu-studio dashboard import \
+    go run ./cmd/bindu-studio dashboard merge \
         --file "$SCRIPT_DIR/poc_dashboards.json" \
-        --all \
+        --yes \
         --auth "$AUTH" \
         --root-url "$ROOT_URL" \
         "${BASE_DIR_FLAG[@]}" || true

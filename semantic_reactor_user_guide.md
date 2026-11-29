@@ -618,6 +618,48 @@ When applying an `AISemanticReactorSet` configuration to the mesh, operators can
     3.  **LLM Handshake:** Executes a test request to `/v1/chat/completions` to check API credentials and Model ID, preventing bad model names from propagating. If the model is a local edge target (e.g. `localhost:11434`), it displays a warning prompt but allows bypassing.
 *   **`bindu-studio` CLI:** Recommended for **CI/CD pipeline promotion, backups, and script automation**. It bypasses interactive validation under the assumption that the imported JSON file is already a known-good configuration previously exported from a working environment.
 
+### ⌨️ CLI Operational Commands (`bindu-studio semantic-ai-reactor`)
+
+> [!WARNING]
+> **Destructive Overwrite Notice (`import` vs. `merge`)**:  
+> Running `semantic-ai-reactor import` publishes an `AISemanticReactorSet` with `retentionValue: 1`. In the SQLite ledger (`v_messages`), this completely **wipes and replaces** all active AI reactors for the target node. Any existing reactors not present in the imported file are lost.  
+> `bindu-studio` now prints a prominent warning and requires interactive confirmation `(y/N)`. Pass `--yes` (`-y`) to confirm non-interactively.  
+> **Always use `semantic-ai-reactor merge`** to perform safe, non-destructive upserts that preserve existing rules.
+
+```bash
+# 1. Validate configuration offline (CEL syntax, questions, schema integrity)
+bindu-studio semantic-ai-reactor validate --file ./ai_rules.json
+
+# 2. Dry-run prompt hydration and System 1 question compilation
+bindu-studio semantic-ai-reactor dry-run \
+  --file ./ai_rules.json \
+  --reactor-id quality-inspector-slm \
+  --payload '{"item_id":"PART-102","image_score":0.72}'
+
+# 3. Non-destructive merge of AI reactors (Recommended - Safe Upsert)
+bindu-studio semantic-ai-reactor merge \
+  --in-path ./ai_rules.json \
+  --all \
+  --yes \
+  --auth console:StrongPass123
+
+# 4. Destructive full overwrite (prompts for confirmation unless --yes is passed)
+bindu-studio semantic-ai-reactor import \
+  --in-path ./ai_rules.json \
+  --all \
+  --yes \
+  --auth console:StrongPass123
+
+# 5. Export active AI configurations from mesh
+bindu-studio semantic-ai-reactor export \
+  --out-path ./export-ai-reactors.json \
+  --all \
+  --auth console:StrongPass123
+
+# 6. Check live deployment status across nodes
+bindu-studio semantic-ai-reactor status --auth console:StrongPass123
+```
+
 ---
 
 ## 🧠 View Cognitive Profile & Dashboard Analytics

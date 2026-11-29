@@ -322,10 +322,10 @@ Import the pre-configured tutorial dashboards into the Bindu mesh:
 bindu-studio dashboard validate \
   --file ./public/console/docs/rest-reactor-tutorial/poc_dashboards.json
 
-# Import into mesh
-bindu-studio dashboard import \
+# Merge into mesh (preserves existing dashboards)
+bindu-studio dashboard merge \
   --file ./public/console/docs/rest-reactor-tutorial/poc_dashboards.json \
-  --auth console:SuperSecret1 --all
+  --auth console:SuperSecret1 --yes
 ```
 
 **Included Dashboards:**

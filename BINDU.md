@@ -409,20 +409,32 @@ echo "ts_live_abcdef123" | ./bin/bindu-studio access-control secrets set TYPESAF
 ```
 
 #### **Phase 4: Declarative Application & Solution Bundling (Level 3)**
+
+> [!WARNING]
+> **Destructive Overwrite Notice (`import` vs. `merge`)**:  
+> For aggregated artifacts (`cel-reactor`, `semantic-ai-reactor`, `rest-reactor`, `dashboard`), `import` completely wipes and replaces the existing active set on the target node because SQLite records are overwritten with `retentionValue: 1`. `bindu-studio` now prompts for confirmation `(y/N)`.  
+> **Always use `* merge`** (`--yes`) for safe, non-destructive upserts. For schemas, always use `message-types merge --all --yes`.
+
 ```bash
 # 1. Import certified package into root cluster registry and assign target
 ./bin/bindu-studio plugin apply --bundle ./my-plugin.tar.gz --target node-1 --auth console:StrongPass123
 
-# 2. Ingest reactors & dashboards into cluster
+# 2. Ingest reactors & dashboards into cluster (ALWAYS use merge, never import)
 ./bin/bindu-studio cel-reactor merge --file ./poc_cel_reactor_config.json --yes --auth console:StrongPass123
-./bin/bindu-studio dashboard import --file ./poc_dashboards.json --all --auth console:StrongPass123
+./bin/bindu-studio dashboard merge --file ./poc_dashboards.json --yes --auth console:StrongPass123
 
 # 3. Export consolidated bundle & validate full graph closure
 ./bin/bindu-studio solution export --file ./solution_<slug>.json --out ./bundles/solution.bundle.json --auth console:StrongPass123
 ./bin/bindu-studio solution validate --file ./bundles/solution.bundle.json --strict
 
-# 4. Apply the self-contained solution bundle (activates MASSolutionSet)
+# 4a. Apply the self-contained solution bundle (all-in-one deployer: deploys artifacts + registers manifest)
 ./bin/bindu-studio solution apply --file ./bundles/solution.bundle.json --yes --auth console:StrongPass123
+
+# 4b. ALTERNATIVE: Direct manifest registration (Preflight Validation Gate)
+# When artifacts were already merged/deployed individually, register the grouping manifest:
+./bin/bindu-studio solution register ./solution_<slug>.json --yes --auth console:StrongPass123
+# Note: 'solution register' verifies that all declared artifacts are already deployed and active
+# on the cluster. If any are missing, it aborts and displays remediation commands (or bypass with --force).
 ```
 
 #### **Phase 5: The Universal Runtime OTA Triptych (Level 4 - Mandatory for Edge Nodes)**
@@ -561,7 +573,7 @@ When crafting message generators or reactor transformations, follow these rules:
 | 1. ALWAYS VALIDATE BEFORE COMMIT: In Bindu, declarative JSON is source code.      |
 |    Never present or deploy an artifact without running its CLI validator.        |
 | 2. ALWAYS include Step 0 (Preflight Validation Gate) in all deployment scripts.   |
-| 3. NEVER blind overwrite: Use `cel-reactor merge`, not destructive `import`.     |
+| 3. NEVER blind overwrite: ALWAYS use `* merge` (`--yes`), not destructive `import`.|
 | 4. NEVER duplicate reactors: Arbitrators run on ONE designated node only.         |
 | 5. NEVER hardcode hardware: Read RTSP/V4L2 paths dynamically from config.         |
 | 6. NEVER add "child" to telemetry (use "local", "parent"). Only use "child" for downstream commands.|
@@ -613,8 +625,11 @@ echo "ts_live_abcdef123" | ./bin/bindu-studio access-control secrets set TYPESAF
 
 ### 📦 Solution Packaging & Lifecycle
 ```bash
-# Register solution manifest
-./bin/bindu-studio solution register ./solution.json --force --auth console:StrongPass123
+# Register solution manifest (enforces preflight validation that declared artifacts are deployed)
+./bin/bindu-studio solution register ./solution.json --yes --auth console:StrongPass123
+
+# Register solution manifest with preflight bypass (--force for staging/abstract catalog)
+./bin/bindu-studio solution register ./solution.json --force --yes --auth console:StrongPass123
 
 # Export complete self-contained bundle
 ./bin/bindu-studio solution export --file ./solution.json --out ./solution.bundle.json --auth console:StrongPass123
