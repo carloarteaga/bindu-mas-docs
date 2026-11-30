@@ -179,7 +179,7 @@ Every single Bindu declarative artifact has a dedicated offline compiler/validat
 | **3. Semantic AI Reactors** | `poc_semantic_reactor_config.json` | `go run ./cmd/bindu-studio semantic-ai-reactor validate --file <path>`<br>`semantic-ai-reactor dry-run --file <path> --payload <json>` | Validates `AISemanticReactorSet` structure, prompt templates, and output JSON schemas. **Mandatory `dry-run`**: executes the real inference engine against the LLM endpoint (Ollama), confirming model availability (catches missing model 404s) and schema coercion. |
 | **4. REST Call Reactors** | `poc_rest_reactor_config.json` | `go run ./cmd/bindu-studio rest-reactor validate --file <path>`<br>`rest-reactor dry-run --file <path> --payload <json>` | Validates `RESTReactorSet` schema, CEL `secret('KEY')` headers, and endpoint URLs. `dry-run` executes the real HTTP egress bridge against mock payloads to test webhook reachability, response status handling, and output message mapping. |
 | **5. Dashboard Definitions** | `poc_dashboards.json` | `go run ./cmd/bindu-studio dashboard validate --file <path>` | Validates `DashboardDefinition` schema, unique `$producer` slug alignment, SQL queries against SQLite `v_messages` view, widget configurations (telemetry, gauges, logs, charts), and grid coordinates. |
-| **6. Native Go BPR Plugins** | `bindu-<name>-plugin/` | `go run ./cmd/bindu-studio plugin certify --source <dir> --dry-run` | Validates `plugin.json` schema, semantic closure against message schemas, Go compilation of `types_gen.go`, automatic validation of `examples/out/*.json` fixtures, cross-compilation capability (`linux/amd64`, `linux/arm64`), and confirms strict stdio isolation. |
+| **6. Native Go BPR Plugins** | `bindu-<name>-plugin/` | `go run ./cmd/bindu-studio plugin certify --source <dir> --dry-run` | Validates `plugin.json` schema, semantic closure against message schemas, Go compilation of `types_gen.go`, automatic validation of `examples/out/*.json` fixtures, cross-compilation capability (`linux/amd64`, `linux/arm64`), strict stdio isolation, and **enforces an active in-process dry-run simulation gate** verifying that emitted messages match registered JSON schemas before any bundle is generated. |
 | **7. MAS Solution Bundles** | `solution.json`<br>`solution.bundle.json` | `go run ./cmd/bindu-studio solution validate --file <path> --strict` | **Full graph closure validator**: Validates that all consumed/produced message types exist, all reactor rules are syntactically valid, all referenced plugins are packaged, all target `mesh_nodes` exist in topology, and role assignments are correct. |
 | **8. Centralized Secrets Vault** | `runtime/config/accessControlConfig.brs` | `go run ./cmd/bindu-studio access-control secrets validate`<br>`access-control secrets get <KEY>` | Validates vault file encryption integrity (AES-256-GCM), header format (`v2:`), and secret key references across configured semantic reactors, REST bridges, and storage sets. Ensures zero dangling `secret:KEY` pointers before deployment. |
 
@@ -258,6 +258,12 @@ Every complete MAS tutorial, PoC, or production solution directory MUST contain 
 > - **`MediaStorageSet`**: Bind storage credentials using `"secret_key": "secret:KEY_NAME"` and `"access_key": "secret:KEY_NAME"`.
 > - **System BPR Plugins & `binduConfig.json`**: Bind passwords using `"password": "secret:KEY_NAME"`.
 > - **The Encrypted Vault**: All keys are stored encrypted at rest in `runtime/config/accessControlConfig.brs` and resolved dynamically in-memory at execution time.
+
+> [!NOTE]
+> **📡 Edge-First Sifting & Fleet Symmetrical CEL Deployment Contract**:
+> 1. **High-Frequency Ingress Routing (`"routing": ["local"]`):** High-frequency telemetry streams from sensors, probes, or cameras (e.g., periodic 10-second intervals) MUST use `"routing": ["local"]` with rolling count retention (`count: 50..100`). This ensures continuous raw data is stored solely in the edge node's local SQLite WAL (`v_messages`), completely eliminating WAN bandwidth saturation and Root ledger bloat during nominal operation.
+> 2. **Symmetrical Node CEL Sifters:** Whenever a BPR probe or hardware extractor is assigned to worker nodes (or across the fleet with `--target all`), a corresponding **Edge CEL Sifter (`CELReactorSet`)** MUST be deployed symmetrically to all those same nodes (`$node-dest: "<node-id>"`). It evaluates raw local metrics in <60µs in compiled Go memory, suppressing healthy intervals and dispatching alerts (`"routing": ["local", "parent"]`) to Root only when genuine SLA or safety thresholds are breached.
+> 3. **Per-Node Live Capture Observability:** Include a dedicated `DashboardDefinition` querying local `v_messages` so operators can inspect live, high-frequency capture directly on each individual edge node console without placing load on Root.
 
 ---
 
@@ -450,6 +456,9 @@ echo "ts_live_abcdef123" | ./bin/bindu-studio access-control secrets set TYPESAF
 # 3. Enqueue and execute OTA rollout across mesh gateways
 ./bin/bindu-studio runtime update wizard --yes --auth console:StrongPass123
 ```
+
+> [!NOTE]
+> **Configuration Version vs. Mesh Baseline Timestamp:** In the Console **Mesh Config** view, `Config Ver` displays either the node's boot revision integer (`config_version`, e.g., `423`) from `SystemVersion`, or the active deployment baseline timestamp (`mesh_config_baseline`, e.g., `2026-11-29T22:41:33Z`) continuously reported in real-time `MessageState` heartbeats. The baseline timestamp represents the freshest live confirmation that the edge node is actively executing on the accepted runtime baseline.
 
 ### Phase 5: Observability & Self-Verification
 Never assume a deployment succeeded without verifying ledger state. Always query via Bindu's native REST SQL endpoint (`/api/v1/messages/sql` using `curl`) or check cluster health with `bindu-studio mesh health`. **NEVER query raw SQLite `.db` files directly on disk.**

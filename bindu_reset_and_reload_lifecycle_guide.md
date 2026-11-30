@@ -23,6 +23,7 @@ This document serves as the authoritative operational guide for when a restart i
 | **CEL Reactors** (`CELReactorSet`) | SQLite `v_messages` & MQTT `bindu/in` | **In-Memory Lock-Swap** in execution engine | **NO (Zero Downtime)** | Delivered live via MQTT to target nodes |
 | **REST Reactors** (`RESTReactorSet`) | SQLite `v_messages` & MQTT `bindu/in` | **In-Memory Lock-Swap** in execution engine | **NO (Zero Downtime)** | Delivered live via MQTT to target nodes |
 | **Semantic AI Reactors** (`AISemanticReactorSet`) | SQLite `v_messages` & MQTT `bindu/in` | **In-Memory Lock-Swap** in execution engine | **NO (Zero Downtime)** | Delivered live via MQTT to target nodes |
+| **BPR Plugins** (`runtime/plugins.d/bpr`) | Filesystem binaries & supervisor | **In-Memory Adapter Deregistration** (`UnregisterPlugin`) + SIGTERM | **NO on removal (Safe unregister)** | Delivered via `runtime desired commit -> update wizard` |
 | **Node Runtime Updates** (`NodeRuntimeUpdate`) | Bundle archive via HTTP/MQTT | Extracted to `runtime/config` and staged | **YES (Node Auto-Restart via systemd)** | Delivered autonomously during rollout wizard |
 
 ---
@@ -44,8 +45,8 @@ When any of these files change:
 ### 2.2 Message Types (Hot-Reloadable, Zero Downtime)
 Message Types represent semantic contracts and JSON schemas governing event payloads.
 - **Console UI Editing**: Saving or deleting a Message Type in the Bindu Web Console updates `messageTypesConfiguration.json` and immediately refreshes the active memory registry (`ReloadGlobalRegistry()`).
-- **Studio CLI Operations**: Running `bindu-studio message-types import`, `update-type`, or `reload` updates disk files and automatically calls the `POST /api/v1/message-types/reload` endpoint on the running root gateway.
-- **Result**: No root downtime. New schemas are active immediately for validation and routing.
+- **Studio CLI Operations**: Running `bindu-studio message-types import`, `update-type`, `merge`, `solution apply`, or `reload` updates disk files and automatically notifies the running root gateway via `POST /api/v1/message-types/reload`.
+- **Result**: No root downtime. New schemas are active immediately in memory for validation and routing.
 
 ### 2.3 Declarative Reactors (Zero Downtime)
 CEL, REST, and Semantic AI Reactors are event-driven computation policies deployed across the mesh.
@@ -61,6 +62,10 @@ When updated configurations, mesh files, or plugins must be distributed to edge 
 4. Each node agent downloads the bundle, unpacks files to `runtime/config`, and triggers an autonomous systemd service restart (`systemctl restart bindu-node`).
 5. After reboot, the node reports its new `SystemVersion` and `MessageState` back to root.
 
+### 2.5 BPR Plugins Lifecycle & Safe Memory Management
+- **Safe Root Removal**: When `bindu-studio plugin remove --target root --uninstall` is executed, the supervisor deregisters the plugin from `plugins.Registry`, terminates child processes cleanly, and only then deletes files on disk. This completely avoids `BPR_PLUGIN_SPAWN_FAILED` errors.
+- **Remote Nodes**: Plugin assignments are modified declaratively in `mesh.json`. Nodes are updated via `runtime desired commit -> runtime update wizard`, where the edge launcher stops running instances cleanly before file replacement.
+
 ---
 
 ## 3. The `VERSION` File & `config-state` Diagnostics
@@ -68,8 +73,9 @@ When updated configurations, mesh files, or plugins must be distributed to edge 
 ### How Version Tracking Works
 - The `runtime/config/VERSION` file is an integer counter tracking configuration modifications.
 - At startup, `bindu-root` and `bindu-node` read `runtime/config/VERSION` and record their **Active Boot Version**.
-- The `bindu-sysmon-plugin` reports this active boot version inside periodic `SystemVersion` messages (`fields.config_version`).
+- The `bindu-sysmon-plugin` reports this active boot version inside `SystemVersion` messages (`fields.config_version`).
 - Whenever a file in `runtime/config/` is written or modified, an inotify watcher increments the disk `VERSION`.
+- In addition to the integer boot version, Bindu tracks the **Mesh Deployment Baseline** (`mesh_config_baseline`), an ISO-8601 UTC timestamp generated during `runtime baseline accept` and emitted in periodic `MessageState` heartbeats. The Console Mesh Config UI displays this timestamp when available as it represents the freshest real-time confirmation that the node is running the accepted baseline.
 
 ### Interpreting `bindu-studio config-state`
 Running `bindu-studio config-state` queries the live runtime and contrasts disk state against active boot state:

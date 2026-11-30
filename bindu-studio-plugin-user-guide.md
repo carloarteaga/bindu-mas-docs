@@ -173,6 +173,16 @@ bindu-studio plugin certify --source ./my-plugin --out ./my-plugin.tar.gz \
     --dry-run
   ```
 
+### Active In-Process Dry-Run Simulation Gate
+
+Certification is not merely static AST analysis or schema syntax checking. `bindu-studio plugin certify` enforces a **mandatory active dry-run gate** (`executePluginDryRun`) before any `.tar.gz` bundle can be generated:
+
+1. **Host Compilation & Spawn**: Compiles the native binary for the local host and spawns it in isolated simulation mode.
+2. **Handshake Verification**: Verifies the BPR framing handshake (`bpr/v1`), token verification, and declared capabilities.
+3. **Stimulus Execution**: Injects a stimulus tick (cron schedule trigger or input message) into the plugin's `stdin`.
+4. **Semantic Payload Validation**: Intercepts every message emitted by the plugin on `stdout` and validates its payload against the JSON Schema in `messageTypesConfiguration.json` (or `--config`).
+5. **Enforcement**: If the plugin emits a message with missing required fields, unexpected additional properties, or invalid data types, certification immediately aborts with `E_DRYRUN_SCHEMA_VIOLATION`. **Zero broken bundles are created.**
+
 4) Deploy (root, only if root must run the plugin)
 ```bash
 bindu-studio plugin apply --bundle ./my-plugin.tar.gz --target root
@@ -522,6 +532,14 @@ bindu-studio runtime update wizard --nodes <node-id-1,node-id-2> --yes
 ```
 
 `--purge` removes staged candidates from root artifacts; it does not SSH into nodes.
+
+> [!NOTE]
+> **Memory-First Safe Removal Contract**:
+> When removing a plugin from root (`--target root` or `--target all` with `--uninstall`), Bindu enforces in-memory unregistration before filesystem deletion:
+> 1. In-memory supervisor terminates running plugin child processes cleanly via SIGTERM/EOF.
+> 2. The adapter is deregistered from `plugins.Registry` so cron schedules and message handlers no longer trigger it.
+> 3. Files under `runtime/plugins.d/bpr/<id>` are deleted only after the supervisor confirms unregistration. This guarantees that `BPR_PLUGIN_SPAWN_FAILED` errors never occur due to deleted entrypoints.
+> 4. For remote edge nodes, the plugin is unassigned in `mesh.json` and the edge node launcher cleanly handles shutdown and pruning upon receiving the `NodeRuntimeUpdate` OTA rollout.
 
 When a plugin rollout updates code to a newer version on a node, the node now keeps the deployed target version as the single runtime-materialized version for that plugin ID and prunes older runtime/staged versions for that plugin on the node.
 

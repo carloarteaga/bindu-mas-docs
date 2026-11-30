@@ -589,7 +589,7 @@
       {
         "file": "how-to-manage-bindu-root-ssh.md",
         "title": "Operator — Root SSH Access",
-        "description": "SSH access, Console tunneling, CA trust, and remote debugging.",
+        "description": "SSH access, SSH port forwarding, CA trust, and remote debugging.",
         "date": "2026-08-14"
       },
       {

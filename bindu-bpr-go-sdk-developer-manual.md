@@ -249,6 +249,7 @@ bindu-studio plugin certify --source ./hello-world --out ./hello-world.tar.gz \
 Certification contract notes:
 - `plugin certify` hard-fails when `plugin.json` and `Handshake()` diverge (`in/out`).
 - **Semantic Closure & Schema Resolution**: All message types emitted (`out`) or accepted (`in`) in `plugin.json` must exist in the message types registry. When developing a plugin with newly introduced domain schemas not yet merged into the runtime (`runtime/config/messageTypesConfiguration.json`), supply `--config path/to/poc_message_types.json` so the tool validates semantic closure against the local schema file.
+- **Mandatory Active Dry-Run Gate**: In addition to manifest and AST checks, `plugin certify` executes an in-process dry run (`executePluginDryRun`) against stimulus. All emitted messages are intercepted and validated against their JSON Schemas. Emitting payloads with missing required properties, invalid types, or extra undeclared fields halts certification immediately with `E_DRYRUN_SCHEMA_VIOLATION`, guaranteeing zero broken bundles.
 - If schedules are declared, `Handshake().Capabilities` must include `timer:cron`.
 - Use `bindu-studio plugin certify --json` for machine-readable issues.
 

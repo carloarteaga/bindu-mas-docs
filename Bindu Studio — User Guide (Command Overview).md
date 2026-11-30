@@ -10,7 +10,6 @@ Current top-level commands:
 - `cel-reactor` — inspect, export, import, merge, and validate CEL declarative transformation rules.
 - `completion` — shell completion scripts.
 - `config-state` — show whether config changes require restart.
-- `console` (shortcut `tunnel`) — manage remote console access and open secure, native Go SSH tunnels (`direct-tcpip`) to remote Bindu Root nodes without external SSH dependencies.
 - `dashboards` — export, import, list, and validate declarative dashboards.
 - `doctor` — diagnostics commands.
 - `fleet` — mass provision, clone, and deploy Bindu node fleets (drones, edge gateways, cloud VMs) via concurrent Go SSH (`golang.org/x/crypto/ssh`).
@@ -68,7 +67,7 @@ bindu-studio hall --format json
 - Configuration and policy:
   `system-config`, `access-control`, `license`
 - Operational tooling & security:
-  `console` (`tunnel`), `doctor`, `security`, `iso`, `config-state`, `root-service`, `reset-bindu`, `self-update`
+  `doctor`, `security`, `iso`, `config-state`, `root-service`, `reset-bindu`, `self-update`
 
 ## Guide Map
 
@@ -247,33 +246,30 @@ bindu-studio fleet deploy \
   --dry-run --json
 ```
 
-## Remote Console Access & SSH Tunneling Highlights (Native Go direct-tcpip)
+## Remote Console Access via SSH Port Forwarding
 
-`bindu-studio console tunnel` (or shortcut `bindu-studio tunnel`) establishes a zero-configuration SSH tunnel to a remote Bindu Root node using native Go SSH (`golang.org/x/crypto/ssh direct-tcpip`), forwarding both the Console Web UI (`8081` / `38080`) and the live MQTT-over-WebSocket telemetry stream (`9444` / `39444`):
+`bindu-studio` operates locally on the Bindu Root node. To access a loopback-bound Web Console remotely from an operator workstation (such as a Mac or Linux laptop), use standard OpenSSH port forwarding (`-L`), forwarding both the Console Web UI port and the live MQTT-over-WebSocket telemetry port:
 
 ```bash
-# 1. Connect to remote root with default 15-minute auto-closing session
-bindu-studio console tunnel operator@192.168.1.50
+# Standard ports (8081 HTTP / 9444 WebSocket):
+ssh -N \
+  -L 8081:127.0.0.1:8081 \
+  -L 9444:127.0.0.1:9444 \
+  operator@<ROOT_IP>
 
-# 2. Shortcut syntax with private key and automatic browser launch
-bindu-studio tunnel 192.168.1.50 --ssh-key ~/.ssh/id_ed25519 --open
-
-# 3. Custom session duration (e.g. 1 hour) or indefinite (0)
-bindu-studio console tunnel operator@10.0.1.20 -d 1h
-bindu-studio console tunnel operator@10.0.1.20 -d 0
-
-# 4. Custom SSH port and password authentication
-bindu-studio console tunnel 192.168.1.50:2222 -u root -p secretpass
-
-# 5. Machine-readable JSON output for automated test harnesses or orchestration
-bindu-studio console tunnel operator@192.168.1.50 --json
+# Canonical / E2E ports (38080 HTTP / 39444 WebSocket):
+ssh -N \
+  -L 38080:127.0.0.1:38080 \
+  -L 39444:127.0.0.1:39444 \
+  carlos@192.168.12.157
 ```
 
-Key features:
-- **Zero External Dependencies:** Built purely with Go native SSH (`golang.org/x/crypto/ssh`), eliminating OpenSSH client requirements.
-- **Dynamic Port Allocation:** Tries remote ports locally; automatically falls back to OS-assigned free ports (`127.0.0.1:0`) if occupied, preventing local port conflicts.
-- **Remote Port Auto-Probing:** Probes remote `binduConfig.json` dynamically to discover live console and WebSocket ports.
-- **Lifecycle & Auto-Termination:** Terminates by default after 15 minutes to prevent abandoned background port forwards; cleanly shuts down on `Ctrl+C` (`SIGINT`/`SIGTERM`).
+Then open the local browser at `http://localhost:8081/console/` (or `http://localhost:38080/console/`).
+
+Key flags:
+- `-N`: Do not execute a remote shell command (port forwarding only).
+- `-L <local_port>:127.0.0.1:<remote_port>`: Maps remote loopback ports to your local workstation.
+- Add `-f` to run in background (e.g. `ssh -f -N -L ...`). Close with `Ctrl+C` or by terminating the background PID.
 
 ## MAS Solution Lifecycle & Declarative Deployments (`solution`)
 

@@ -306,6 +306,22 @@ To view a live, interactive topological map of the mesh, click the **🕸️ Ins
   * `📥 Triggers` / `📥 Consumes`: Incoming messages or **⏰ Cron** scheduler strings (yellow badges representing periodic execution triggers, e.g., `@every 1m`).
   * `📤 Emits` / `📤 Produces`: Outgoing messages published by the agent.
 
+### 11.3. Node Configuration Versioning & Baseline Tracking (`Config Ver`)
+
+Within the Mesh Configuration tree and node inspector cards, each active gateway displays its current configuration status via **`Config Ver`**:
+
+* **Dual Tracking Model (Ordinal vs. Temporal Baseline)**:
+  Bindu maintains two complementary identifiers for configuration state:
+  1. **Ordinal Boot Version (`config_version`, e.g. `423`)**: An integer revision counter stored on disk in `runtime/config/VERSION`. Emitted by the node in its initial `SystemVersion` message upon process bootstrap.
+  2. **Deployment Baseline ID (`mesh_config_baseline`, e.g. `2026-11-29T22:41:33Z`)**: An ISO-8601 UTC timestamp generated during the `runtime baseline accept` command and recorded in `.mesh-baseline.json`. Emitted continuously in periodic `MessageState.lifecycle.mesh_config_baseline` telemetry heartbeats (every 60 seconds).
+* **Live Telemetry Precedence**:
+  * Immediately after a node process restarts, the console displays the boot revision number (e.g. `423`) from `SystemVersion`.
+  * As the node continues running, subsequent real-time `MessageState` heartbeats report the live `mesh_config_baseline` timestamp (e.g. `2026-11-29T22:41:33Z`). The console displays this timestamp because it reflects the **freshest, actively verified runtime configuration** proven by continuous telemetry.
+* **Intelligent Mismatch Resolution**:
+  * The console verifies alignment across root and edge nodes.
+  * If two nodes report the same baseline timestamp (or the same underlying ordinal version), they are in sync.
+  * A red mismatch indicator (`IsConfigMismatched`) only appears if two nodes are genuinely running divergent baselines or conflicting configuration versions.
+
 ---
 
 ## 12. Summary
