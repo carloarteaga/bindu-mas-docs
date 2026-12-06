@@ -34,13 +34,16 @@ Each object inside the `fields.reactors` array defines a single independent AI r
 | `api_key_secret` | String | No | Bearer token for remote API gateways. For secure production use, reference encrypted secrets via `"secret:KEY_NAME"` (e.g. `"secret:TYPESAFE_API_KEY"`). Use placeholders (e.g. `"ollama-local"`) for local unauthenticated LLMs. |
 | `model_id` | String | **Yes** | Exact catalog model name on the host (e.g. `"qwen2.5-coder:0.5b"`, `"llama3:8b"`, or `"jev-latest"` / `"jev-1.14.0"` for TypeSafe System One). |
 | `provider` | String | No | Optional protocol selector: `"openai"` (System-2 Chat/Completions) or `"typesafe"` (System-1 `/v1/systemone` calibrated decisions). Auto-detected from `api_endpoint` or `model_id` if omitted. |
-| `questions` | Object | No | Optional map of TypeSafe System One question primitives (`noul`, `choice`, `score`) to override or extend the questions auto-compiled from `response_message_type`. |
+| `questions` | Object | No | Optional map of question primitives (`noul`, `choice`, `score`) with `instructions` and `criteria`. Compiled natively for `typesafe` (System One) and automatically propagated into `system_instruction` and `json_schema` `description` fields for `openai`/Ollama providers. |
 | `max_concurrency` | Integer | **Yes** | Max concurrent asynchronous LLM tasks allowed (usually `1` or `2` for edge hardware). |
 | `trigger_message_types` | Array of Strings | **Yes** | List of message types that activate the reactor (e.g. `["FreezerTelemetry"]`). |
 | `trigger_condition` | String | No | Safe Google CEL pre-filter evaluated on CPU before executing the reactor (e.g. `"payload.temperature > -15.0"`). |
 | `inference_timeout` | Integer | No | Optional custom execution timeout in seconds for LLM inference (default: `90`). Increase to prevent timeouts when loading heavy models on slow CPU/Edge hardware. |
+| `hydration_timeout` | Integer | No | Optional SQL context hydration timeout in seconds (default: `10`), decoupled from `inference_timeout`. |
+| `max_prompt_bytes` | Integer | No | Optional outgoing text prompt byte budget before calling the LLM (default: `1048576` / 1 MiB). Exceeding it emits `PROMPT_BUDGET_EXCEEDED`. |
+| `max_context_tokens` | Integer | No | Optional estimated token budget (e.g. `4096` for local Ollama `num_ctx`). When exceeded, oldest `.history` rows are deterministically trimmed before failing with `PROMPT_BUDGET_EXCEEDED`. |
 | `history_count` | Integer | **Yes** | Number of previous messages of the trigger type to pull from SQLite database memory. |
-| `context_query` | SQL String | No | Parameterized SELECT query to extract advanced metrics from `v_messages`. |
+| `context_query` | SQL String | No | Parameterized SELECT query (`?`, no `{{...}}` interpolation or trailing `;`) against `v_messages`. Supports both `raw_json` envelopes and lightweight projected columns (`SELECT "$when" AS sample_time, json_extract(...) AS temp ...`). |
 | `response_message_type` | String | **Yes** | The message type schema the LLM result is packed and published as (e.g. `"StorageRiskAssessment"`). |
 | `confidence_threshold` | Float | **Yes** | Floating threshold (`0.0` to `1.0`). Inferences below this confidence score are skipped. |
 | `mapping_template` | Object | **Yes** | Map translating LLM response fields to the output message fields. Can be `{}` for direct pass-through mode or populated for template transformation. |

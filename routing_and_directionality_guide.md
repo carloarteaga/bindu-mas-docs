@@ -185,10 +185,11 @@ Bindu strictly separates control signaling from bulk binary transfer:
 
 ## 6. 🚫 The 4 Routing Anti-Patterns
 
-### Anti-Pattern 1: The "Add Child to Everything" Blunder
-* **Mistake**: Assigning `"routing": ["local", "child", "parent"]` to raw telemetry streams (`RfidAntennaTelemetry`, `FreezerTelemetry`).
-* **Symptom**: Massive storms of `ErrorEvent` with `reason: "Unknown message type: ..."`.
-* **Fix**: Remove `"child"`. Set `"routing": ["local", "parent"]`.
+### Anti-Pattern 1: Bidirectional Routing (`"parent"` + `"child"`) / The "Add Child to Everything" Blunder
+* **Mistake**: Assigning `"routing": ["local", "child", "parent"]` or `["parent", "child"]` to any message type (such as `RfidAntennaTelemetry`, `FreezerTelemetry`, or control `*Set` types).
+* **Symptom**: Mesh ping-pong forwarding loops between parent and child nodes (exhausting CPU and spooling infinitely), or massive storms of `ErrorEvent` with `reason: "Unknown message type: ..."`.
+* **Enforcement**: Schema validation (`messagetypes`) and `routingeng.ResolveRoutingSet` **strictly reject** any `MessageType` that combines `"parent"` and `"child"`.
+* **Fix**: Choose one direction: use `["local", "parent"]` for bottom-up telemetry, `["local", "child"]` for top-down commands/configs, or `["local"]` for node-local state.
 
 ### Anti-Pattern 2: Downstream Broadcast without `$node-dest`
 * **Mistake**: Emitting a control command (e.g. `RfidReaderConfig` with txPower) with `"routing": ["child"]` but omitting `$node-dest`.

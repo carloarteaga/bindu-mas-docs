@@ -13,7 +13,7 @@
         "telemetry_profile": true,
         "input_message_type": "MASclTrigger",
         "cron": "0 */15 * * * *",
-        "context_query": "SELECT json_extract(raw_json, '$.fields.trigger_id') AS last_trigger_id FROM v_messages WHERE \"$type\" = 'MASclTrigger' ORDER BY \"$when\" DESC LIMIT 1",
+        "context_query": "SELECT json_extract(raw_json, '$.fields.trigger_id') AS last_trigger_id FROM v_messages WHERE \"$type\" = 'MASclTrigger' AND \"$when\" >= datetime('now', '-1 day') ORDER BY \"$when\" DESC LIMIT 1",
         "output_message_type": "MASclOcurrence",
         "request": {
           "method": "GET",

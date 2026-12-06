@@ -18,7 +18,7 @@
           "BearingDefectSuspected"
         ],
         "history_count": 0,
-        "context_query": "SELECT \"$when\" AS sample_time, json_extract(fields, '$.vibration_rms') as rms, json_extract(fields, '$.peak_g') as peak, json_extract(fields, '$.crest_factor') as crest, json_extract(fields, '$.kurtosis') as kurtosis FROM v_messages WHERE \"$type\" = 'MachineVibrationSample' AND json_extract(fields, '$.machine_id') = '{{.fields.machine_id}}' ORDER BY \"$when\" DESC LIMIT 10;",
+        "context_query": "SELECT raw_json FROM v_messages WHERE \"$type\" = 'MachineVibrationSample' AND \"$producer\" = ? ORDER BY \"$when\" DESC LIMIT 10",
         "response_message_type": "PredictiveMaintenanceDiagnosis",
         "confidence_threshold": 0.70,
         "cognitive_profile": true,

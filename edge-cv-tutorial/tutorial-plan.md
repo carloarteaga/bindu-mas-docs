@@ -633,7 +633,7 @@ Inference is executed using **ONNX Runtime's native C-API** through CGo, deliver
 
 1. **Runtime Assets Directory Structure:**
    ```
-   bindu-cv-plugin/runtime/
+   tech-ideas/bindu-cv-plugin/runtime/
    ├── lib/
    │   └── libonnxruntime.so          # Native C shared library (v1.24.1)
    └── models/
@@ -691,7 +691,7 @@ Here is the exact operational procedure to build, certify, and install the Edge 
 
 #### **Step 1: Download Target ONNX Runtime Library**
 ```bash
-# Downloads official ONNX Runtime v1.24.1 into bindu-cv-plugin/runtime/lib/
+# Downloads official ONNX Runtime v1.24.1 into tech-ideas/bindu-cv-plugin/runtime/lib/
 ./scripts/download-bindu-cv-onnxruntime.sh --version 1.24.1
 ```
 
@@ -705,8 +705,8 @@ Here is the exact operational procedure to build, certify, and install the Edge 
 ```bash
 # 1. Run Pre-flight Health Check
 go run ./cmd/bindu-studio plugin doctor \
-  --source ./bindu-cv-plugin \
-  --config ./bindu-cv/bindu-cv-message-types.json
+  --source ./tech-ideas/bindu-cv-plugin \
+  --config ./tech-ideas/bindu-cv/bindu-cv-message-types.json
 
 # 2. Certify and Package for Target Architecture (e.g. linux/amd64 or linux/arm64)
 ./scripts/certify-bindu-cv-plugin-linux.sh --target linux/amd64
@@ -740,7 +740,7 @@ go run ./cmd/bindu-studio runtime update wizard --nodes root --yes
 To test camera feeds, verify bounding box detection, and inspect frame rates in real-time before production rollout:
 ```bash
 # Launch interactive TUI/GUI visual stream tuner
-go run -tags "gocv go4vl" ./bindu-cv/cmd/bindu-cv-tune \
+go run -tags "gocv go4vl" ./tech-ideas/bindu-cv/cmd/bindu-cv-tune \
   --config ./public/console/docs/edge-cv-tutorial/poc_edge_cv_config.json
 ```
 

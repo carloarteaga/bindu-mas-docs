@@ -52,8 +52,8 @@
     {
       "name": "MediaPruneAudit",
       "description": "Audit telemetry emitted by REST Call Reactor upon executing HTTP DELETE against MinIO S3 API",
-      "retentionMode": "days",
-      "retentionValue": 30,
+      "retentionMode": "count",
+      "retentionValue": 50,
       "routing": [
         "local",
         "parent"

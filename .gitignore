@@ -8,6 +8,7 @@
 bundles/
 certify-report.json
 modbus-sim
+/hello-world-tutorial/hello-world-plugin/hello-world-plugin
 *.pdf
 .DS_Store
 Thumbs.db

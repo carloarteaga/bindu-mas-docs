@@ -33,7 +33,7 @@
         "input_message_type": "",
         "cron": "@every 5m",
         "output_message_type": "MeshTopologyInspection",
-        "context_query": "SELECT COUNT(*) AS total_messages FROM v_messages",
+        "context_query": "SELECT COUNT(*) AS total_messages FROM v_messages WHERE \"$when\" >= datetime('now', '-1 hour')",
         "trigger_condition": "mesh.self.id != '' && schema.is_registered('MeshTopologyInspection')",
         "transformation_expression": {
           "auditor_node_id": "mesh.self.id",

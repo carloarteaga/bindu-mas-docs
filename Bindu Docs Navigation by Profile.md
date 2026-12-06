@@ -36,7 +36,8 @@ Recommended order:
 9. `message_types_user_guide.md`
 10. `publish_message_user_guide.md`
 11. `queries_user_guide.md`
-12. `Bindu Runtime Logging Model.md`
+12. `doctor_benchmark_user_guide.md`
+13. `Bindu Runtime Logging Model.md`
 
 ## 2) Plugin Developer
 

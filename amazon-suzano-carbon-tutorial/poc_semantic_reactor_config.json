@@ -18,7 +18,7 @@
           "SubCanopySoilTelemetry"
         ],
         "history_count": 0,
-        "context_query": "SELECT \"$when\" AS sample_time, json_extract(fields, '$.soil_moisture_pct') as moisture, json_extract(fields, '$.ambient_temp_c') as temp, json_extract(fields, '$.par_solar_flux_umol') as par FROM v_messages WHERE \"$type\" = 'SubCanopySoilTelemetry' AND json_extract(fields, '$.hectare_id') = '{{.fields.hectare_id}}' ORDER BY \"$when\" DESC LIMIT 5;",
+        "context_query": "SELECT raw_json FROM v_messages WHERE \"$type\" = 'SubCanopySoilTelemetry' AND \"$producer\" = ? ORDER BY \"$when\" DESC LIMIT 5",
         "response_message_type": "CanopyFoliageInspection",
         "confidence_threshold": 0.70,
         "cognitive_profile": true,

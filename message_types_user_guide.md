@@ -236,7 +236,7 @@ bindu-studio message-types import \
 
 # Update a single message type (hot-reloaded automatically)
 bindu-studio message-types update-type BinduCVPluginConfig \
-  --in-path ./bindu-cv/bindu-cv-message-types.json
+  --in-path ./tech-ideas/bindu-cv/bindu-cv-message-types.json
 
 # Explicitly trigger hot-reload on live root
 bindu-studio message-types reload --auth console:StrongPass123

@@ -11,8 +11,8 @@ Current top-level commands:
 - `completion` — shell completion scripts.
 - `config-state` — show whether config changes require restart.
 - `dashboards` — export, import, list, and validate declarative dashboards.
-- `doctor` — diagnostics commands.
-- `fleet` — mass provision, clone, and deploy Bindu node fleets (drones, edge gateways, cloud VMs) via concurrent Go SSH (`golang.org/x/crypto/ssh`).
+- `doctor` — diagnostics commands (`paths`, `benchmark` / `bench` / `perf` for semantic latency and bottleneck analysis).
+- `fleet` — mass provision (`deploy`) and zero-config atomic release hot-swap (`push-binary`, alias `hot-swap`) for Bindu node fleets via concurrent Go SSH (`golang.org/x/crypto/ssh`).
 - `geo-locagram` — manage global WGS84 coordinates (`NodeGeoLocation`), indoor Cartesian planes (`NodeLocalGeometry`), batch import/export, offline validation, and spatial event queries.
 - `hall` — hierarchical command/flag help tree.
 - `help` — help for any command.
@@ -67,7 +67,7 @@ bindu-studio hall --format json
 - Configuration and policy:
   `system-config`, `access-control`, `license`
 - Operational tooling & security:
-  `doctor`, `security`, `iso`, `config-state`, `root-service`, `reset-bindu`, `self-update`
+  `doctor` (`paths`, `benchmark`), `security`, `iso`, `config-state`, `root-service`, `reset-bindu`, `self-update`
 
 ## Guide Map
 
@@ -80,6 +80,7 @@ bindu-studio hall --format json
 - Scheduled Events & Time Engine: `scheduled_events_user_guide.md`
 - Geo-Locagram & Spatial Semantics: `bindu-studio-geo-locagram-user-guide.md`
 - Dashboards: `dashboards_user_guide.md`
+- Doctor Benchmark & Semantic Latency: `doctor_benchmark_user_guide.md`
 - SQL Queries & State Rehydration: `queries_user_guide.md`
 - Mesh: `Bindu Studio Mesh User Manual.md`
 - Node deploy/runtime rollout details: `Bindu Studio Mesh Node Deployment.md`
@@ -244,6 +245,26 @@ bindu-studio fleet deploy \
   --ips "192.168.10.0/28" \
   --naming "drone-{index:03d}" \
   --dry-run --json
+```
+
+### Zero-Config Fleet Release Hot-Swap (`fleet push-binary` / `hot-swap`)
+
+`bindu-studio fleet push-binary` (alias `hot-swap`) synchronizes the active `root` node release across existing mesh edge nodes over native Go SSH (`golang.org/x/crypto/ssh`) without passing binary paths or architectures manually:
+
+- **Zero-Config Discovery:** Resolves `activeVersion` from `<base-dir>/current` (`active.json` / symlink) and locates `<base-dir>/current/releases/<activeVersion>/tools/node/<os>-<arch>/bindu-node` (plus `bindu-install-node`, `public/console/schema/*`, `public/console/html/...`, `manifest.json`, and optionally the launcher with `--with-launcher`).
+- **Platform & Host Resolution:** Resolves each target's IP and `<os>-<arch>` from `mesh.json` and root `NodePresence`/`SystemVersion` metadata, falling back to SSH `uname -sm` during preflight if undeclared. Fails fast in preflight (including `--dry-run`) if any target IP/host or platform binary cannot be resolved.
+- **Dynamic Service & Process Discovery:** Automatically discovers the node's active `systemd` unit (`bindu-node.service` or dynamic `bindu*node*.service` units such as `bindu-e2e-node-*.service`, excluding `*root*`) via `systemctl show -p ExecStart`, or falls back to `MODE=process` (`ps -eo pid=,args=`) for non-systemd background nodes (e.g. E2E `node-1`) using `SIGTERM` + `nohup` relaunch with original CLI flags.
+- **Topological Waves, Canary, `sudo -S` & Rollback:** Updates `--canary <node-id>` first (aborting the fleet on canary failure), then rolls out in topological waves (parent/relay nodes before child/leaf nodes, `--concurrency` default `4`), atomically syncing `releases/<activeVersion>/` and `active.json` (preserving `config/`, `tls/`, `data/`, and `identity/`), restarting the discovered `<unit>` via `sudo -n` (or `sudo -S` over stdin when `--ssh-password` / `BINDU_SSH_PASSWORD` is provided), verifying `systemctl is-active <unit>` (or `kill -0` in process mode) and `--version`, and automatically restoring `.bak` (`ROLLED_BACK`) on failure.
+
+```bash
+# 1. Push the active root release to all non-root mesh nodes with a canary gate
+bindu-studio fleet push-binary --all-nodes --canary dell-debian1 --yes
+
+# 2. Hot-swap specific nodes including the node launcher binary
+bindu-studio fleet hot-swap --nodes bindu-pi3-uno,bindu-minis --with-launcher --yes
+
+# 3. Preview preflight SHA-256 and topological wave plan without modifying nodes
+bindu-studio fleet push-binary --all-nodes --dry-run --json
 ```
 
 ## Remote Console Access via SSH Port Forwarding

@@ -332,8 +332,18 @@ Define your contracts in JSON before implementing runtime logic:
    * *Telemetry & Sensor Events (Bottom-Up)*: Physical tag reads, antenna telemetry, camera detections, sensor measurements MUST use `"routing": ["local", "parent"]`. NEVER include `"child"` in telemetry (child nodes do NOT need sensor telemetry from other nodes, and adding `"child"` causes infinite forwarding error loops).
    * *Control Commands & Configurations (Top-Down)*: Only downstream commands targeted at edge nodes (e.g., `EdgeCVSet`, `RfidReaderConfig`, `SystemNodeReset`) should include `"child"` (`"routing": ["local", "child"]`).
    * *Routing Reasoning*: Consult [`routing_and_directionality_guide.md`](./routing_and_directionality_guide.md) for the canonical decision tree across the 4 flow archetypes.
-   * *Retention Semantics*: Streams of events must use `retentionMode: "count"` (20-100), NEVER large calendar days (14-30 days) which bloat edge SQLite databases. Consult [`retention_policies_guide.md`](./retention_policies_guide.md) for the 5 retention archetypes.
-2. **Reactor Intent (`./poc_cel_reactor_config.json`):** Define input trigger, sliding SQL window, and output transformation.
+   * *Retention Semantics*: Streams of events must use `retentionMode: "count"` (20-100), NEVER large calendar days (14-30 days) which bloat edge SQLite databases. Consult [`retention_policies_guide.md`](./retention_policies_guide.md) for the 5 retention archetypes. Because retention pruning runs periodically (daily), high-rate streams still accumulate intra-day rows in SQLite; `retentionMode: "count"` never replaces a properly bounded `context_query`.
+2. **Reactor Intent & Hydration (`./poc_cel_reactor_config.json`, `./poc_rest_reactor_config.json`, `./poc_semantic_reactor_config.json`, and BPR `QueryReadOnly`):** Define input trigger, bounded SQL window, and output transformation.
+   * *SQL Hydration Contract (`context_query`)*:
+     - **Positional Parameters Only:** NEVER interpolate template tokens (`{{...}}`) inside SQL strings. Always bind parameters positionally with `?` (no trailing `;`).
+     - **No Unbounded Table Scans:** Every `v_messages` query MUST filter by `"$type" = '...'`, bound by a time window (`"$when" >= datetime('now', ...)`) and/or `LIMIT` — especially when using JSON expansion functions such as `json_tree(...)`.
+     - **Envelope vs. `fields`:** `"$producer"`, `"$where"`, `"$when"`, and `"$type"` are top-level envelope columns, not `$.fields.*`.
+     - **Multi-Producer Isolation:** Event-driven reactors querying prior state MUST filter by `"$producer" = ?` (or entity key) so telemetry from different devices is never mixed; cron-triggered reactors MUST bound by `"$when"`.
+   * *Semantic AI Reactor & Local LLM Contract*:
+     - **History Alignment:** When `history_count > 0`, keep `history_count <= retentionValue`, query `SELECT raw_json ... ORDER BY "$when" DESC LIMIT ?`, and iterate with `{{range .history}} ... {{end}}` (not `.state`).
+     - **Context Budget (`num_ctx`):** Keep `history_count` small (typically 3–5) for local SLMs (`openai`/Ollama) so prompts do not silently exceed the model's `num_ctx` and truncate `system_instruction`.
+     - **Declarative Rubrics (`questions`):** Define `instructions` and `criteria` in `questions` rather than duplicating thresholds in `system_instruction`; the engine propagates them to both `typesafe` and `openai`/Ollama providers.
+     - **History Coverage in `dry-run`:** A `dry-run` with an empty history store does not exercise `{{range .history}}`; always verify history templates with at least one real or synthetic history row.
 3. **Solution Manifest (`./solution_<slug>.json`):** Link all schemas, reactors, dashboards, plugins, and target `mesh_nodes`.
 
 ### Artifact Dependency Graph (Artifact DAG) & The Iron Law of Level 0

@@ -49,6 +49,8 @@ Navigate to **`🧬 Ontology`** in the left sidebar of the Bindu Console.
   - Quick Presets: `Last 1 Hour`, `Last 24 Hours` (default), `Last 7 Days`, `Last 30 Days`, or `All Time (Declarative)`.
 * **✉️ Message Types Filter**:
   - Searchable multi-select combobox allows isolating specific event chains (e.g. `PotatoRawScan`, `PotatoDefectDetected`).
+* **⚡ Doctor Benchmark**:
+  - Click `⚡ Doctor Benchmark` in the toolbar to launch the live latency & bottleneck dashboard directly from your current Ontology scope (`solution_id`, `time_range`, `msg_types`). See [`doctor_benchmark_user_guide.md`](./doctor_benchmark_user_guide.md).
 * **⛶ Fullscreen Mode**:
   - Click `⛶ Fullscreen` to expand the interactive canvas into a maximized full-screen inspection workspace. Press `Esc` or click `✕ Exit Fullscreen` to return.
 

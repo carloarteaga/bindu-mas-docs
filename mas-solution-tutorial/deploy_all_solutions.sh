@@ -180,7 +180,6 @@ SOLUTIONS=(
   "solution_07_pharma_coldchain_ai"
   "solution_08_system_email_gateway"
   "solution_09_fishing_poc"
-  "solution_10_sentinel"
 )
 
 TOTAL_COUNT=0

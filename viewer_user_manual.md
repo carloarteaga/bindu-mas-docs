@@ -170,7 +170,7 @@ To prevent saturating corporate WAN links and central cloud storage:
    - A local CEL Reactor evaluates store kinetics in Go memory (e.g. counting total milk cartons, identifying misplaced goods).
    - Periodically, a scheduled reactor emits a **synthesized aggregate** event (`StoreInventorySummary`) with `"routing": ["local", "parent"]`.
 3. **Propagating Dashboards Down to Edge Nodes**:
-   - The message type `DashboardDefinitionSet` uses `"routing": ["local", "parent", "child"]`.
+   - The message type `DashboardDefinitionSet` uses `"routing": ["local", "child"]` (top-down only; `"parent"` and `"child"` cannot be combined).
    - When deploying store-specific dashboards, set `$producer = target_gateway_node_id` (e.g., `store-042`). The mesh router dispatches the definitions directly to the store node over MQTT.
 
 ---

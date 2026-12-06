@@ -38,7 +38,8 @@ Bindu Console
 │  └─ Understand routing / retention meaning
 │
 ├─ Publish Message
-│  └─ Manually publish application messages for testing (combobox search)
+│  ├─ Manually publish application messages for testing (combobox search)
+│  └─ Launch ⚡ Doctor Benchmark (semantic latency, node-to-root & bottleneck advisor)
 │
 ├─ Queries
 │  └─ Run read-only queries over application & system messages
@@ -116,7 +117,8 @@ Bindu Studio
 │  └─ Show if config changes require restart
 │
 ├─ doctor
-│  └─ Diagnostics and health commands
+│  ├─ paths (resolved Studio PathContext & runtime diagnostics)
+│  └─ benchmark (semantic latency, node-to-root transit & bottleneck advisor)
 │
 ├─ hall
 │  └─ Hierarchical command/flag help tree

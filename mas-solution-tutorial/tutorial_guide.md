@@ -72,7 +72,6 @@ This tutorial provides complete, production-validated `MASSolutionSet` manifests
 | **07** | `pharma-coldchain-incident-ai` | **Pharma Cold-Chain Spoilage Incident AI Analyst 💊❄️** | FDA 21 CFR cold-chain telemetry tracking, excursion analysis, automated LLM incident synthesis. | [`solution_07_pharma_coldchain_ai.json`](./solution_07_pharma_coldchain_ai.json) |
 | **08** | `system-email-bpr-gateway` | **System Security Alert Email BPR Gateway 🛡️✉️** | Cluster security alarm evaluation via CEL, background SMTP dispatching via isolated BPR plugin. | [`solution_08_system_email_gateway.json`](./solution_08_system_email_gateway.json) |
 | **09** | `fishing-poc-autonomous-fleet` | **FISHING_POC: Autonomous Marine Fishery Cluster 🚢🗺️** | Multi-vessel fleet telemetry, satellite oceanography fusion, catch logging, AI zone recommendations. | [`solution_09_fishing_poc.json`](./solution_09_fishing_poc.json) |
-| **10** | `sentinel-threat-intelligence` | **Project SENTINEL: Multi-Domain Threat Fusion & Decay MAS 🛰️⚡** | Exponential temporal decay math in CEL, multi-signal sensor fusion, real-time cognitive threat synthesis. | [`solution_10_sentinel.json`](./solution_10_sentinel.json) |
 
 ---
 
@@ -122,7 +121,7 @@ Every solution manifest adheres to the native `$type: "MASSolutionSet"` message 
 ```
 
 ### Manifest Fields Description:
-- **`solution_id`** *(string, required)*: Unique slug identifier for the solution (e.g., `coldchain-watchdog`, `sentinel-threat-intelligence`).
+- **`solution_id`** *(string, required)*: Unique slug identifier for the solution (e.g., `coldchain-watchdog`, `albarino-vineyard-ai`).
 - **`name`** *(string, required)*: Human-readable display title.
 - **`version`** *(string, required)*: Semantic version string (e.g., `1.0.0`).
 - **`description`** *(string)*: High-level architectural purpose of the multi-agent system.

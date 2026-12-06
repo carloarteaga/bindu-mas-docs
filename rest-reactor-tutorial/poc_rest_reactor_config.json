@@ -13,7 +13,7 @@
         "telemetry_profile": true,
         "input_message_type": "VesselGPSPosition",
         "cron": "@every 10m",
-        "context_query": "SELECT json_extract(raw_json, '$.fields.latitude') AS lat, json_extract(raw_json, '$.fields.longitude') AS lon, json_extract(raw_json, '$.fields.vessel_id') AS vessel_id FROM v_messages WHERE \"$type\" = 'VesselGPSPosition' ORDER BY \"$when\" DESC LIMIT 1",
+        "context_query": "SELECT json_extract(raw_json, '$.fields.latitude') AS lat, json_extract(raw_json, '$.fields.longitude') AS lon, json_extract(raw_json, '$.fields.vessel_id') AS vessel_id FROM v_messages WHERE \"$type\" = 'VesselGPSPosition' AND \"$when\" >= datetime('now', '-1 day') ORDER BY \"$when\" DESC LIMIT 1",
         "output_message_type": "RawMarineData",
         "request": {
           "method": "GET",
@@ -50,7 +50,7 @@
         "input_message_type": "HaulRegistered",
         "cron": "",
         "trigger_condition": "has(payload.catch_tonnage) && double(payload.catch_tonnage) > 0.0",
-        "context_query": "SELECT json_extract(raw_json, '$.fields.zone_id') AS last_zone FROM v_messages WHERE \"$type\" = 'VesselGPSPosition' ORDER BY \"$when\" DESC LIMIT 1",
+        "context_query": "SELECT json_extract(raw_json, '$.fields.zone_id') AS last_zone FROM v_messages WHERE \"$type\" = 'VesselGPSPosition' AND \"$producer\" = ? AND \"$when\" >= datetime('now', '-1 day') ORDER BY \"$when\" DESC LIMIT 1",
         "output_message_type": "HaulQuotaValidation",
         "request": {
           "method": "POST",

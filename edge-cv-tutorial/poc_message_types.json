@@ -66,8 +66,8 @@
       "emoji": "\ud83d\udc41\ufe0f",
       "version": "1.0.0",
       "persist": true,
-      "retentionMode": "days",
-      "retentionValue": 7,
+      "retentionMode": "count",
+      "retentionValue": 50,
       "routing": [
         "local",
         "parent"
@@ -136,8 +136,8 @@
       "emoji": "\ud83d\udca8",
       "version": "1.0.0",
       "persist": true,
-      "retentionMode": "days",
-      "retentionValue": 7,
+      "retentionMode": "count",
+      "retentionValue": 50,
       "routing": [
         "local",
         "parent"
@@ -200,8 +200,8 @@
       "emoji": "\ud83d\udcbb",
       "version": "1.0.0",
       "persist": true,
-      "retentionMode": "days",
-      "retentionValue": 30,
+      "retentionMode": "count",
+      "retentionValue": 100,
       "routing": [
         "local",
         "parent"

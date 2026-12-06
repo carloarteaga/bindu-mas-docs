@@ -120,10 +120,13 @@ This section defines how the reactor connects to its reasoning engine (whether a
 | **API Key Secret** | `reactor-api-key` | String | No | `sk-not-needed-for-local` | Authentication token or encrypted secret reference. For cloud LLMs (TypeSafe, OpenAI, Groq), use encrypted references matching `secret:KEY_NAME` (managed via `bindu-studio secrets set <KEY_NAME>`). For local unauthenticated engines (Ollama, llama.cpp), use a placeholder like `ollama-local` or `sk-not-needed-for-local`. The console UI provides dynamic badges (🔐 Active Secret, 💻 Local Engine, ⚠️ Plaintext Warning) and resolves references during connection tests. |
 | **Model ID** | `reactor-model` | String | **Yes** | `qwen2.5:0.5b` | The specific model name (e.g. `qwen2.5:0.5b`, `llama3:8b`, `gpt-4o`, or `jev-latest` / `jev-1.14.0` for TypeSafe System One). |
 | **Provider (Optional)** | `provider` | String | No | *Auto* | Protocol engine (`"openai"` for System-2 chat/completions or `"typesafe"` for System-1 `/v1/systemone` calibrated decisions). Auto-detected from `api_endpoint` / `model_id` when omitted. |
-| **Questions (Optional)** | `questions` | JSON Object | No | *Auto-Compiled* | Optional System One question overrides (`noul`, `choice`, `score` with custom `criteria`) merged on top of automatic `MessageType` schema compilation. |
+| **Questions (Optional)** | `questions` | JSON Object | No | *Auto-Compiled* | Optional question overrides (`noul`, `choice`, `score` with custom `instructions` and `criteria`). Compiled natively for `typesafe` and propagated into `system_instruction` and `json_schema` descriptions for `openai`/Ollama. |
 | **Max Concurrency** | `reactor-concurrency` | Number | **Yes** | `1` | Max number of simultaneous asynchronous reasoning tasks spawned on the node. For Raspberry Pi/Edge nodes, set to `1` or `2` to preserve CPU/RAM. |
 | **Confidence Threshold**| `reactor-confidence`| Number | **Yes** | `0.70` | Numeric floating-point limit between `0.0` and `1.0`. Only inferences scoring above this value will be packaged and published to the mesh. |
 | **Inference Timeout (s)** | `reactor-timeout` | Number | No | `90` | Optional maximum execution time in seconds allowed for a single inference transaction (LLM reasoning and S3 media retrieval). Increase this value (e.g. to 180s) to prevent timeouts when loading heavy models on slow CPU/Edge hardware. |
+| **Hydration Timeout (s)** | `hydration_timeout` | Number | No | `10` | Optional SQL `context_query` timeout in seconds, decoupled from `inference_timeout` so slow queries fail fast with `HYDRATION_FAILED`. |
+| **Max Prompt Bytes** | `max_prompt_bytes` | Number | No | `1048576` | Optional byte limit for the rendered prompt + schema before calling the LLM; emits `PROMPT_BUDGET_EXCEEDED` if exceeded. |
+| **Max Context Tokens** | `max_context_tokens` | Number | No | *Unbounded* | Optional token budget (e.g. matching local Ollama `num_ctx`). Deterministically trims oldest `.history` rows to prevent silent server-side truncation. |
 
 ---
 
@@ -138,7 +141,7 @@ This section defines what events or schedules wake up the reactor, and how the r
 | **Trigger Condition** | `reactor-condition-editor` | CEL String | No | *None* | Optional Google Common Expression Language (CEL) filter. Evaluated against the trigger message. If the expression evaluates to `false`, the message is ignored, avoiding BPR startup and LLM calls. |
 | **Response Type** | `reactor-response-type`| Dropdown | **Yes** | `AIInferenceResult` | The message type that the LLM's response will be packaged into when published to the mesh. Typically resolves to `AIInferenceResult`. |
 | **History Count** | `reactor-history-count`| Number | **Yes** | `5` | Number of previously received messages of the **Trigger Type** to pull from the local database and supply as conversational memory / context. |
-| **Context Query** | `reactor-context-query` | SQL Text | No | *None* | Read-only SQL select query against `v_messages` to gather advanced custom context. **Mandatory if only Cron Trigger Schedule is set**, as no triggering event payload exists. |
+| **Context Query** | `reactor-context-query` | SQL Text | No | *None* | Parameterized read-only SQL select query (`?`, no `{{...}}` interpolation or trailing `;`) against `v_messages` to gather custom context (`raw_json` or projected columns). **Mandatory if only Cron Trigger Schedule is set**, as no triggering event payload exists. |
 
 ### ⚠️ Trigger Validation Constraints & Anti-Recursion Invariant
 

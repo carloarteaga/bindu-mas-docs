@@ -236,7 +236,7 @@ flowchart LR
 
 ### 🗓️ Phase 3: Declarative Message Type Schemas (`poc_message_types.json`)
 1. Formulate JSON schemas for all 11 EPC events + `RfidAntennaTelemetry` + `PortalTransitEvent`.
-2. Configure `retentionMode`, `retentionValue: 1` on state events, and `"routing": ["local", "child", "parent"]`.
+2. Configure `retentionMode`, `retentionValue: 1` on state events, and `"routing": ["local", "parent"]` for bottom-up telemetry (never combine `"parent"` and `"child"`).
 
 ### 🗓️ Phase 4: Deterministic CEL & AI Cognitive Reactors
 1. Author `poc_cel_reactor_config.json` with directionality arbitration, speed calculations, and clamping (`ai.clamp`).

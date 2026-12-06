@@ -123,12 +123,13 @@ Official capability catalog and architectural reference for the Bindu Sovereign 
   Automated solution lifecycle tool (`bindu-studio mas bundle -> deploy -> apply`) enforcing schema synchronization to edge nodes prior to reactor activation.
   * *Reference Docs:* [`bindu_studio_solution_user_guide.md`](./bindu_studio_solution_user_guide.md) · [`mas-deployment-guide.md`](./mas-deployment-guide.md) · [`mas-complete-lifecycle-tutorial/tutorial_guide.md`](./mas-complete-lifecycle-tutorial/tutorial_guide.md)
 
-* **Fleet Provisioning & Mass Drone Deployment (`fleet deploy`):**
-  Native, high-concurrency Go SSH orchestrator (`golang.org/x/crypto/ssh`) for rolling out `bindu-node` across hundreds of drones, edge gateways, or cloud instances in parallel:
-  - **Zero-Disk Streaming:** Direct streaming of the compressed generic payload into remote `tar -xzf -` over SSH stdin, eliminating intermediate `.tar.gz` files and multiple SCP round-trips.
-  - **Semantic Template Cloning:** Clones a template node's hardware platform, assigned plugins, MQTT channels, and CEL reactors into the active mesh topology.
+* **Fleet Provisioning & Zero-Config Release Hot-Swap (`fleet deploy`, `fleet push-binary` / `hot-swap`):**
+  Native, high-concurrency Go SSH orchestrator (`golang.org/x/crypto/ssh`) for provisioning and updating `bindu-node` across hundreds of drones, edge gateways, or cloud instances in parallel:
+  - **Zero-Disk Streaming:** Direct streaming of compressed payloads over SSH stdin, eliminating multiple SCP round-trips.
+  - **Semantic Template Cloning (`fleet deploy`):** Clones a template node's hardware platform, assigned plugins, MQTT channels, and CEL reactors into the active mesh topology.
   - **Dynamic Hardware Discovery:** Automates node naming via patterns including `bn-{ip}`, `drone-{mac}` (inspecting `/sys/class/net`), `drone-{index:03d}`, and `{machine-id}`.
   - **Token Enrollment:** Enrolls nodes using temporary tokens (`X-Enrollment-Token`) to prevent exposing administrative credentials on edge devices.
+  - **Zero-Config Atomic Release Sync (`fleet push-binary` / `hot-swap`):** Auto-discovers `activeVersion` from `<base-dir>/current` and per-node `<os>-<arch>` (`mesh.json` / `NodePresence` / `uname -sm`), validates hosts and SHA-256 in preflight (including `--dry-run`), dynamically discovers `bindu*node*.service` systemd units or `MODE=process` background nodes, supports `sudo -S` stdin elevation with `--ssh-password`, rolls out `--canary` first and then topologically (parents/relays before leaves) while preserving `config/`, `tls/`, `data/`, and `identity/`, and automatically rolls back `.bak` on restart/version verification failure.
   * *Reference Docs:* [`AI Agent Fleet Deployment and Bulk Add Tutorial.md`](./AI Agent Fleet Deployment and Bulk Add Tutorial.md) · [`Bindu Studio — User Guide (Command Overview).md`](./Bindu Studio — User Guide (Command Overview).md)
 
 * **Zero-Noise Security & Vulnerability Auditing (`security audit`):**
@@ -153,4 +154,4 @@ Official capability catalog and architectural reference for the Bindu Sovereign 
 
 * **Web Console Observability & SQL Dashboards:**
   Real-time browser-based dashboard engine (`public/console`) supporting live SQL queries against `v_messages`, configurable canvas zoom physics, and topological inspection.
-  * *Reference Docs:* [`dashboards_user_guide.md`](./dashboards_user_guide.md) · [`ontology_user_guide.md`](./ontology_user_guide.md) · [`viewer_user_manual.md`](./viewer_user_manual.md)
+  * *Reference Docs:* [`dashboards_user_guide.md`](./dashboards_user_guide.md) · [`ontology_user_guide.md`](./ontology_user_guide.md) · [`doctor_benchmark_user_guide.md`](./doctor_benchmark_user_guide.md) · [`viewer_user_manual.md`](./viewer_user_manual.md)

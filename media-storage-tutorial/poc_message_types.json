@@ -3,8 +3,8 @@
     {
       "name": "PatioMonitorMedia",
       "description": "Patio monitoring media capture telemetry",
-      "retentionMode": "days",
-      "retentionValue": 7,
+      "retentionMode": "count",
+      "retentionValue": 20,
       "routing": [
         "local",
         "parent"
@@ -98,7 +98,7 @@
           "type": "integer",
           "required": true,
           "minimum": 0,
-          "maximum": 5000,
+          "maximum": 300000,
           "description": "Average latency computed during the audit period in milliseconds (compiled as a System One Score primitive)"
         },
         {

@@ -31,6 +31,7 @@ What you can do here
   Banner: ✅ **green** (OK) · ⚠️ **yellow** (syntax‑only) · ❌ **red** (errors).
 - **Clickable error list** in the banner focuses the relevant field in the editor.
 - **Send button guards**: enabled only when the JSON **parses**, the **schema is applied**, and there are **zero markers**.
+- **⚡ Doctor Benchmark**: button in the toolbar (`hx-get="/console/benchmark/modal"`) that opens the live Semantic Latency & Bottleneck Dashboard pre-scoped to the selected Message Type and active MAS Scope (CLI parity: `bindu-studio doctor benchmark`). See [`doctor_benchmark_user_guide.md`](./doctor_benchmark_user_guide.md).
 - **RFC‑3339 date‑time** guidance (e.g., `2025-01-01T00:00:00Z`). The editor warns about “smart dashes” or quotes; some builds include a **Normalize dates** action to auto‑fix common copy/paste issues.
 - **Fast feedback**: brief **Validating…** state while Monaco recalculates markers after edits or type changes.
 - *(Optional)* A **Generate $cid** action may be available to insert a UUID in the envelope for app‑level tracing (see “Semantic correlation”).
@@ -196,9 +197,10 @@ With just these, developers and integrators can correlate messages **by intent**
 - Keep `$where`/`$when` accurate; they are the backbone of timelines and SLAs.
 - Prevent loops with `$rebroadcast` (already supported by the platform).
 
-### Optional note on `$cid` and MQTT 5 properties
-- You don’t need any transport‑level property for correlation in Bindu.  
-- If a publisher wants extra, app‑level tracing, it may include an **optional** `$cid` in the envelope; the server can echo it in `ErrorEvent.fields.correlation_id`. This is strictly optional and adds convenience for certain workflows, not capability.  
+### Optional note on `$cid`, Causal Lineage (`$correlation_id`, `$causation_id`, `$trace_timing`), and MQTT 5 properties
+- You don’t need any transport‑level property for correlation in Bindu.
+- When agents (`cel`, `rest`, `semantic-ai`, `bpr`) derive downstream messages, Bindu automatically propagates `$correlation_id`, `$causation_id`, `$trace`, and `$trace_timing` (with UTC `RFC3339Nano` precision) so **`⚡ Doctor Benchmark`** / **`bindu-studio doctor benchmark`** can measure exact step-by-step latencies across `Type1 -> Agent1 -> Type2 -> Agent2 -> Type3`.
+- If a publisher wants extra, app‑level tracing, it may include an **optional** `$cid` in the envelope; the server can echo it in `ErrorEvent.fields.correlation_id`. This is strictly optional and adds convenience for certain workflows, not capability.
 - MQTT 5 features (`Response Topic`, `Correlation Data`) remain available at protocol level if a client chooses to use them; they are **not required** for Bindu’s semantic correlation.
 
 ---

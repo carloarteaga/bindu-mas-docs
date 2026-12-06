@@ -17,6 +17,12 @@
         "date": "2026-11-10"
       },
       {
+        "file": "doctor_benchmark_user_guide.md",
+        "title": "Operator & AI — Doctor Benchmark (Semantic Latency & Bottleneck Guide)",
+        "description": "Measure CEL/REST/AI/BPR agent latencies, Node-to-Root transit, end-to-end flow chains, and AI-ready bottleneck diagnostics via Console and bindu-studio doctor benchmark.",
+        "date": "2026-12-06"
+      },
+      {
         "file": "retention_policies_guide.md",
         "title": "Operator — Retention Policies & Storage Partitions",
         "description": "Canonical deterministic guide for retention policies, semantic partition triplet ($type, $group, $producer), and longevity.",

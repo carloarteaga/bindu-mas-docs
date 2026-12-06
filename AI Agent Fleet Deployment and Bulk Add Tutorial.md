@@ -130,6 +130,38 @@ bindu-studio fleet deploy \
 
 ---
 
+## 3b. Zero-Config Fleet Release Hot-Swap: `bindu-studio fleet push-binary` (alias `hot-swap`)
+
+Once nodes are enrolled in `mesh.json`, `bindu-studio fleet push-binary` (alias `hot-swap`) pushes the active `root` release across heterogeneous edge nodes over native Go SSH (`golang.org/x/crypto/ssh`) without specifying binary paths or target architectures.
+
+### How Zero-Config Discovery & Atomic Rollout Work
+1. **Active Release Resolution:** Reads `<base-dir>/current` (`active.json` / symlink) to obtain `activeVersion` and `<base-dir>/current/releases/<activeVersion>` (or `--version` / `--binary-override` for advanced overrides).
+2. **Per-Node Platform & Host Discovery:** Resolves each target (`--nodes <id1,id2,...>` or `--all-nodes`, excluding `root`) from `mesh.json` and `NodePresence` / `SystemVersion` metadata (validated in both `--dry-run` and live runs); if `<os>-<arch>` is undeclared, preflight probes `uname -sm` over SSH.
+3. **Preflight SHA-256 Gate:** Packages the full node release tree (`bindu-node`, `bindu-install-node`, `public/console/schema/*`, `public/console/html/...`, `manifest.json`, `sha256sums.txt`, and launcher when `--with-launcher` is set) and computes SHA-256 for every required architecture before touching any node. Missing platform binaries fail fast.
+4. **Canary & Topological Waves:** Executes `--canary <node-id>` first and aborts the remaining fleet if the canary fails. Remaining targets run in topological waves (relay/parent nodes before leaf/child nodes, default `--concurrency 4`).
+5. **Dynamic Unit / Process Discovery, Atomic Swap & Auto-Rollback:** Discovers the node's active `systemd` unit (`bindu-node.service` or dynamic `bindu*node*.service` units excluding `*root*`) via `systemctl show -p ExecStart`, or falls back to `MODE=process` (`ps -eo pid=,args=`) for non-systemd background processes. Uploads to `/tmp/bindu-node.<sha256>.tmp` (`0755`), verifies remote `sha256sum`, atomically syncs `releases/<activeVersion>/` and `active.json` (or `.bak` + `mv -f` in direct binary mode) without touching `config/`, `tls/`, `data/`, or `identity/`, restarts the discovered `<unit>` via `sudo -n` (or `sudo -S` over stdin when `--ssh-password` / `BINDU_SSH_PASSWORD` is provided) or relaunches the process (`SIGTERM` + `nohup` with original flags), verifies `systemctl is-active <unit>` / `kill -0` and `--version`, and automatically restores `.bak` (`ROLLED_BACK`) on failure.
+
+### Command Examples
+
+```bash
+# 1. Push the active root release to all non-root nodes, verifying canary first
+bindu-studio fleet push-binary --all-nodes --canary dell-debian1 --yes
+
+# 2. Hot-swap specific multi-arch nodes including the launcher
+bindu-studio fleet hot-swap \
+  --nodes bindu-pi3-uno,bindu-minis \
+  --with-launcher \
+  --concurrency 4 \
+  --yes
+
+# 3. Preview preflight platform resolution and topological waves in JSON
+bindu-studio fleet push-binary --all-nodes --dry-run --json
+```
+
+**Security Defaults:** `--insecure-host-key` defaults to `false` (strict `known_hosts` verification via `--known-hosts` or `~/.ssh/known_hosts`), and all remote shell arguments are POSIX single-quoted.
+
+---
+
 ## 4. Legacy / External Script Orchestration (Python / Shell Reference)
 
 If integrating with external CI/CD or legacy orchestrators, you can still consume `fleet-deploy.json` directly:
