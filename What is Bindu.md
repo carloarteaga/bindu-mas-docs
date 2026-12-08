@@ -67,7 +67,7 @@ When a message enters the network, it is evaluated by Event Processing Agents (E
 
 *   **Context Hydration:** It queries the SQLite database to feed the model a perfectly structured historical narrative, driving down structural token costs while unlocking immediate, high-fidelity real-time reasoning.
 *   **TypeScript Compression Bridge (Token Efficiency):** Instead of injecting verbose JSON Schemas into the prompt, the reactor dynamically compresses the contract into a compact TypeScript interface. This provides a 3x to 4x reduction in structural token consumption, dramatically cutting token costs and protecting the model's context window.
-*   **Grammar-Guided Decoding (High-Fidelity):** To eliminate AI hallucinations on the edge, the reactor forces the model to strictly output matching JSON properties. Because the model only processes pristine, pre-validated facts and outputs strict schemas, it remains ultra-fast, predictable, and highly accurate.
+*   **Grammar-Guided Decoding + Mathematical Authority ("AI Perceives. Math Acts."):** To enforce strict payload structure at the edge, the reactor constrains the model to output matching JSON properties—recognizing that constrained decoding guarantees JSON *shape*, not semantic *truth*. Because the model never holds execution authority, deterministic CEL math validates and clamps every candidate perception before any downstream action occurs.
 
 ```mermaid
 flowchart TD

@@ -37,7 +37,7 @@ Each physical gateway (`node-1`, `bindu-minis`, and `bindu-pi3-uno`) runs a **Se
 ## 2. Decentralized Context Hydration & System One AI Decision Engine
 
 *   **Primary Decision Engine (System One)**: **TypeSafe AI (`jev-latest`)** via `POST https://api.typesafe.ai/v1/systemone`, evaluating parallel `noul` (boolean probability), `choice` (discrete enum), and `score` (ordered rubric) questions with mathematically calibrated confidence (`confidence_threshold: 0.85`).
-*   **Air-Gapped Fallback Option (System Two)**: Local **Qwen 2.5 (0.5B / 1.5B)** via Ollama (`http://192.168.12.160:11434/v1/chat/completions`) using Bindu's grammar-guided JSON decoding.
+*   **Air-Gapped Fallback Option (System Two)**: Local **Qwen 2.5 (0.5B / 1.5B)** via Ollama (`http://192.168.12.160:11434/v1/chat/completions`) using Bindu's schema-constrained JSON decoding (remembering that constrained decoding guarantees JSON *shape*, not semantic *truth*, under Bindu's Core Architectural Thesis: **"AI Perceives. Math Acts."** — *the model never holds execution authority*).
 *   **Endpoint Configuration**:
     *   All gateway nodes (`node-1`, `bindu-minis`, and `bindu-pi3-uno`) run their own local `bindu-semantic-reactor` worker, hydrating historical telemetry from local SQLite (`v_messages`) and invoking `/v1/systemone` to emit `StorageRiskAssessment` events.
 

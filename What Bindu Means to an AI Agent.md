@@ -266,7 +266,7 @@ side effects are controlled
 
 meaning is preserved end‑to‑end
 
-Bindu allows AI agents to operate without hallucinating behavior.
+Bindu enforces **"AI Perceives. Math Acts."**—ensuring AI agents perceive and propose within contracts while never holding unchecked execution authority.
 
 Final Law
 

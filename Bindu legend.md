@@ -144,7 +144,9 @@ Bindu Studio
 │  └─ Export and replay SQL-stored message samples
 │
 ├─ message-types
-│  └─ Inspect defined message types (read-only)
+│  ├─ list / show / validate (inspect defined message types)
+│  ├─ use (audit active dependencies across plugins, reactors, dashboards, and v_messages)
+│  └─ advise / advisor / optimize (deterministic retention & routing advisor + --apply)
 │
 ├─ plugin
 │  ├─ init
@@ -245,7 +247,7 @@ That’s the point.
 Bindu is designed so:
 - humans don’t guess
 - UIs don’t lie
-- AI doesn’t hallucinate
+- AI perceives; math acts (models never hold execution authority)
 
 This legend is the map that keeps everyone oriented.
 ```

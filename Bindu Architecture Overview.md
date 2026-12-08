@@ -67,7 +67,7 @@ Separation avoids mixing binary lifecycle with runtime behavior rollout.
 - Semantic-first: messages are governed facts, not raw transport payloads.
 - Identity-aware mesh: explicit node identity and topology are first-class.
 - Deterministic ops: desired state + explicit artifacts + auditable transitions.
-- AI-safe by design: intent can be automated without bypassing contracts.
+- AI-safe by design (**"AI Perceives. Math Acts."**): the model never holds execution authority; AI perceives, deterministic mathematics acts within immutable contracts.
 - Plugin isolation: extension power without compromising core runtime integrity.
 
 ## 7) Mental Model in One Line

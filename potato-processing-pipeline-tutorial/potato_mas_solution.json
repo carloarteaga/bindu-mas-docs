@@ -8,11 +8,12 @@
     "solution_id": "potato-processing-solution",
     "name": "Potato Processing Thermodynamic Pipeline & Digital Twin",
     "version": "1.0.0",
-    "description": "Autonomous Cold-Induced Sweetening (CIS) mitigation, llava-phi3:latest optical vision analysis, distributed priority scheduling, and Modbus PLC hardware control.",
+    "description": "Autonomous Cold-Induced Sweetening (CIS) mitigation, llava-phi3:latest optical vision analysis on bindu-minis, distributed priority scheduling, and Modbus PLC hardware control on root.",
     "status": "active",
     "artifacts": {
       "mesh_nodes": [
-        "root"
+        "root",
+        "bindu-minis"
       ],
       "message_types": [
         "PotatoBatchIngress@1.0.0",
@@ -29,7 +30,8 @@
         "potato-quarantine-scheduler",
         "potato-silo-climate-actuator",
         "potato-immediate-fryer-actuator",
-        "potato-silo-awakening-fryer-actuator"
+        "potato-silo-awakening-fryer-actuator",
+        "potato-plc-readback-verifier"
       ],
       "rest_reactors": [],
       "semantic_ai_reactors": [

@@ -191,12 +191,26 @@ Dashboards can be declaratively managed, exported, imported, and validated acros
   ```bash
   bindu-studio dashboard import --file ./my-dashboards.json --auth console:password --yes
   ```
-* **Validate dashboard JSON definitions offline**:
+* **Validate dashboard JSON definitions offline (JSON Schema, SQLite `v_messages` syntax/columns, `json_extract` paths against MessageTypes, and view column bindings)**:
   ```bash
   bindu-studio dashboard validate --file ./my-dashboards.json
-  # In developer workspaces without global install, pass base directory:
-  bindu-studio dashboard validate --base-dir . --file ./my-dashboards.json
+  # Cross-check json_extract(raw_json|fields, ...) paths against custom MessageTypes (+ built-in SystemMessageTypes):
+  bindu-studio dashboard validate --file ./poc_dashboards.json --message-types ./poc_message_types.json
   ```
+* **Execute dashboard SQL queries in-engine (`dashboard dry-run`) against synthetic payloads, custom fixtures, or live `bindu-root`**:
+  ```bash
+  # 1. Offline synthetic dry-run (seeds an in-memory SQLite v_messages table from MessageType schemas):
+  bindu-studio dashboard dry-run --file ./poc_dashboards.json --message-types ./poc_message_types.json --strict
+
+  # 2. Offline payload dry-run (seeds SQLite with realistic domain event envelopes):
+  bindu-studio dashboard dry-run --file ./poc_dashboards.json \
+    --payload '{"$type":"SystemScheduledEvent","$producer":"lot-1","fields":{"action":"recondition_wakeup","schedule_type":"delay","delay_seconds":30}}' \
+    --strict
+
+  # 3. Live read-only verification against a running bindu-root /api/v1/messages/sql endpoint:
+  bindu-studio dashboard dry-run --file ./poc_dashboards.json --message-types ./poc_message_types.json --live --auth console:password --json
+  ```
+  > `dry-run` reports SQL column projections, execution latency, returned row counts, sample rows, `ALL_NULL_COLUMN` (for fields that evaluate to `NULL` across all returned rows), and `VIEW_TYPE_MISMATCH` (e.g., string column mapped to numeric chart axes or gauges). Use `--strict` in CI/preflight gates to treat those warnings as hard failures.
 
 ---
 

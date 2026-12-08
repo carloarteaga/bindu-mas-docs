@@ -127,7 +127,7 @@ For standard Amazon conditions ($\text{Temp}=26.2^\circ\text{C}$, $\text{Moistur
 * $\text{CO}_2\text{ Absorbed} = \mathbf{95.08\text{ Metric Tons/ha/yr}}$
 * $\text{O}_2\text{ Liberated} = \mathbf{69.12\text{ Metric Tons/ha/yr}}$
 
-Executed in bare-metal Go memory in **$17.2\,\mu\text{s}$** with **$0$ token cost and $0$ hallucination risk**.
+Executed in bare-metal Go memory in **$17.2\,\mu\text{s}$** with **$0$ token cost and 100% deterministic math authority** (**"AI Perceives. Math Acts."** — *the model never holds execution authority*).
 
 ---
 

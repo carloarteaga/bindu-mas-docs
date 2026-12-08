@@ -3,7 +3,7 @@
 The **Semantic AI Reactor (`AISemanticReactorSet`)** is an autonomous edge intelligence core embedded within the Bindu mesh. It acts as a **Universal Semantic Adapter** and context-aware reasoning bridge between raw physical telemetry (events) and two complementary cognitive AI architectures:
 
 * **System 2 Models (Generative SLMs/LLMs like Llama, Qwen, DeepSeek, GPT):** Utilized for deep abstract reasoning, unstructured text analysis, multimodal vision, and open-ended cognitive tasks (`"provider": "openai"`).
-* **System 1 Models (Decision-Native Models like TypeSafe AI's Jev):** Utilized for ultra-fast, strictly typed operational decisions (booleans, enums, scores) natively trained via *Reinforcement Learning for Calibrated Decisions* (RLCD) to provide mathematically calibrated confidence probabilities with zero structural hallucinations (`"provider": "typesafe"`).
+* **System 1 Models (Decision-Native Models like TypeSafe AI's Jev):** Utilized for ultra-fast, strictly typed operational decisions (booleans, enums, scores) natively trained via *Reinforcement Learning for Calibrated Decisions* (RLCD) to provide mathematically calibrated confidence probabilities with strict structural schema conformance (`"provider": "typesafe"`).
 
 Operators and autonomous agents can switch between a generative LLM and a System 1 decision engine simply by changing `"provider": "typesafe"`, without modifying a single line of the underlying business `MessageType` contracts.
 
@@ -49,8 +49,8 @@ System 1 models **do not generate free-form text**: they do not write explanatio
 * **Domain Rescaling & Google CEL Synthesis (`mapping_template`):** Because the model does not emit text, Bindu evaluates deterministic **CEL** expressions in `mapping_template` to fuse raw numeric/boolean decisions and per-field confidences (`resp.<field>_confidence`, `resp.<field>_noul`) into human-readable diagnostics, root-cause predictions, and domain-rescaled metrics (e.g., rescaling an abstract `0..4` rubric score into `18 minutes` remaining before cargo spoilage).
 * **Strict Schema Coercion & Mesh Emission:** Finally, Bindu guarantees 100% compliance against the target `MessageType` contract before publishing the event back into `bindu/in`.
 
-### 3. Semantics as the Foundation of the "Magic"
-What feels like "magic"—switching between a generative LLM and a mathematical System 1 decision engine without touching application code, with zero hallucinations and millisecond latency—rests on a single architectural law: **in Bindu, Semantics (`MessageType`) governs AI, never the reverse.** While the semantic contract remains the single source of truth, Bindu automatically compresses it into TypeScript for a System 2 LLM or compiles it into parallel probabilistic primitives for a System 1 model.
+### 3. Core Architectural Thesis: "AI Perceives. Math Acts."
+What makes switching between a generative LLM and a mathematical System 1 decision engine work reliably at millisecond latency without modifying application code rests on Bindu's **Core Architectural Thesis**: **"AI Perceives. Math Acts."** (*The model never holds execution authority. AI perceives; mathematics acts.*) In Bindu, Semantics (`MessageType`) and deterministic CEL math govern every action, never the model itself. While the semantic contract remains the single source of truth, Bindu compresses it into TypeScript for a System 2 LLM or compiles it into parallel probabilistic primitives for a System 1 model—retaining 100% of deductive and actuation authority in deterministic CEL math.
 
 ---
 
@@ -280,7 +280,7 @@ The prompt templates are configured using full-featured **Monaco Editors** provi
 
 ## 🤖 Grammar-Guided Decoding & In-Memory Semantic Sanitization
 
-To ensure zero-error schema compliance across diverse AI models (from 1B parameter edge vision models to cloud 70B LLMs), Bindu implements a multi-layered enforcement pipeline in the reactor worker (`bprplugins/semantic_reactor_worker.go`):
+To ensure structural JSON compliance across diverse AI models (from 1B parameter edge vision models to cloud 70B LLMs), Bindu implements a multi-layered enforcement pipeline in the reactor worker (`bprplugins/semantic_reactor_worker.go`). Crucially, **constrained decoding guarantees the structural shape of the JSON, not semantic truth**—which is why **the model never holds execution authority ("AI Perceives. Math Acts.")** and every candidate output passes through `confidence_threshold`, schema coercion, and deterministic CEL `mapping_template` bounds:
 
 ### 1. In-Inference Constrained Decoding (`response_format` with `json_schema`)
 When sending requests to OpenAI, Ollama, or vLLM endpoints, Bindu dynamically builds a strict `json_schema` payload:

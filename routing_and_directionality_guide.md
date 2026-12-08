@@ -223,6 +223,12 @@ Bindu strictly separates control signaling from bulk binary transfer:
 | **Cognitive SLM / Anomaly Alert** | 3 (Alert) | Bottom-Up | `["local", "parent"]` | `LogisticsDiscrepancyAlert`, `DefrostAnomalyAlert` |
 | **Intra-Gateway State / Local Cache** | 4 (Local) | Stationary | `["local"]` | `LocalFeatureVector`, `ReaderBufferSlot` |
 
+### 🔍 Automated Routing Audit (`message-types advise`)
+
+Use the CLI advisor (`bindu-studio message-types advise`, aliases `advisor` / `optimize`) to audit `routing` against active producers, consumers, and dashboards:
+- **Dangerous `"child"` Routing (`CRITICAL`):** Flags telemetry or event schemas that include `"child"` in `routing`, preventing mesh broadcast amplification (`UNKNOWN_TYPE` -> `ErrorEvent` storms).
+- **Unnecessary `"parent"` Routing (`OPTIMIZATION`):** Detects schemas with `"parent"` in `routing` where all producers and consumers reside on the same local non-root gateway (e.g., local `ModbusSet`/`ModbusGet` between a local reactor and BPR plugin) with `0` dashboards, recommending `["local"]`.
+
 ---
 
 *Authored for autonomous AI agents, multi-agent architects, and distributed systems engineers building on the Bindu Platform.*

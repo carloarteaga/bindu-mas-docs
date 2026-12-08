@@ -116,7 +116,7 @@ Open your AI coding assistant **inside the root directory of your solution repos
 > **Few-Shot Grounding for AI Agents and Developers:**  
 > Authoring a Multi-Agent System from an empty JSON template is an anti-pattern. Bindu includes production-grade, end-to-end reference tutorials in `public/console/docs/*-tutorial/`.
 > 
-> When your AI Software Agent (Agy) inspects these reference implementations, it achieves **Few-Shot Grounding with Zero Hallucinations**: it reuses tested CEL functions (such as `ai.clamp`), proven prompt templates, System-1 evaluation questions, and working deployment scripts.
+> When your AI Software Agent (Agy) inspects these reference implementations, it achieves **Contract-Bound Few-Shot Grounding**: it reuses tested CEL functions (such as `ai.clamp`), proven prompt templates, System-1 evaluation questions, and working deployment scripts—enforcing Bindu's Core Architectural Thesis: **"AI Perceives. Math Acts."** (*the model never holds execution authority*).
 
 #### The Archetype Catalog
 

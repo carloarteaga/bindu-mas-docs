@@ -167,9 +167,9 @@ Standard message brokers are semantically blind byte pipes: they transport JSON 
 
 ---
 
-## 4. Cognitive & AI-Native Architecture: Grounding and Bounding Intelligence
+## 4. Cognitive & AI-Native Architecture: Grounding and Bounding Intelligence ("AI Perceives. Math Acts.")
 
-Bindu implements a mathematically rigorous, bounded cognitive architecture designed specifically to prevent non-deterministic model outputs from compromising physical operations.
+Bindu implements a mathematically rigorous, bounded cognitive architecture governed by its Core Architectural Thesis—**"AI Perceives. Math Acts."** (*The model never holds execution authority. AI perceives; mathematics acts.*)—designed specifically to prevent non-deterministic model outputs from compromising physical operations.
 
 ```
 +-----------------------------------------------------------------------------------+
@@ -201,11 +201,11 @@ Bindu implements a mathematically rigorous, bounded cognitive architecture desig
 ### Core Cognitive Capabilities:
 * **The Event-Driven Horn Clause Deductive Engine ($P_1 \land P_2 \dots \rightarrow Q$):** 
   Bindu MAS solutions are formal Horn Clause Deductive Ensembles. Google CEL reactors execute propositional and Datalog Horn clauses in sub-microsecond Go memory with forward-chaining across the reactor DAG. This produces an immutable, auditable derivation proof tree in the WAL ledger (`v_messages`).
-* **The Bounded Role of AI (No Hallucinated Business Logic):**
-  AI models (SLMs, VLMs, TypeSafe `Jev`, local ONNX) **never evaluate business rules or safety thresholds**. They function strictly as:
+* **The Bounded Role of AI — "AI Perceives. Math Acts." (Zero Execution Authority):**
+  Constrained decoding (`json_schema`, `strict: true`) guarantees the *shape* of the JSON output, not semantic truth. Therefore, AI models (SLMs, VLMs, TypeSafe `Jev`, local ONNX) **never hold execution authority and never evaluate business rules or safety thresholds**. They function strictly as:
   1. *Ground Term Extractors:* Translating noisy analog/unstructured streams (video frames, audio, free text) into typed scalar facts ($P_1$).
   2. *Bounded Synthesizers:* Generating operator explanations strictly over context already proven and deduced by the deterministic CEL layer.
-* **Dynamic Zero-RAG Context Hydration:** Eliminates the latency, vector database infrastructure, and hallucination risks of Agentic RAG. Cognitive reactors hydrate their prompt state directly from verified semantic entities in SQLite `v_messages` (e.g., the last known machine calibration, active shift operator, ambient weather) in microseconds.
+* **Dynamic Zero-RAG Context Hydration:** Eliminates the latency, vector database infrastructure, and retrieval drift of Agentic RAG. Cognitive reactors hydrate their prompt state directly from verified semantic entities in SQLite `v_messages` (e.g., the last known machine calibration, active shift operator, ambient weather) in microseconds.
 * **Zero-Plaintext Vault Secrets:** AI API keys (OpenAI, Anthropic, TypeSafe Jev) are stored encrypted in Bindu's local security vaults. Keys are never hardcoded in JSON configuration files, git repositories, or exported bundles, and are injected directly into reactor memory at invocation time.
 * **BPR External Process Plugin Contract:** Computer vision models (YOLOX-S, YOLOv8) and native C++ inference engines (ONNX Runtime) execute as **isolated OS processes**. Communication occurs strictly via standard JSON over `stdin`/`stdout`. A crash or memory leak in a C++ neural inference library can never crash the Bindu Go engine or disrupt mesh routing.
 

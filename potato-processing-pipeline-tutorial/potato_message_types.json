@@ -7,7 +7,7 @@
       "version": "1.0.0",
       "persist": true,
       "retentionMode": "count",
-      "retentionValue": 50,
+      "retentionValue": 5,
       "routing": [
         "local",
         "parent"
@@ -129,7 +129,7 @@
       "version": "1.0.0",
       "persist": true,
       "retentionMode": "count",
-      "retentionValue": 50,
+      "retentionValue": 5,
       "routing": [
         "local",
         "parent"
@@ -449,7 +449,7 @@
       "version": "1.0.0",
       "persist": true,
       "retentionMode": "count",
-      "retentionValue": 50,
+      "retentionValue": 5,
       "routing": [
         "local",
         "parent"

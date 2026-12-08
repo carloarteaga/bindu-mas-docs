@@ -21,9 +21,10 @@ Current top-level commands:
 - `lifecycle` — product import and activation.
 - `mesh` — inspect/update mesh topology and node metadata.
 - `message-samples` — export persisted samples from SQL and replay them through `bindu/in`.
-- `message-types` — inspect, import, export, update, and hot-reload message types.
+- `message-types` — inspect, audit dependencies (`use`), advise retention/routing (`advise` / `advisor` / `optimize`), import, export, update, and hot-reload message types.
 - `plugin` — create/certify/apply/remove/list plugins.
 - `query` — execute read-only SQL queries and rehydrate persisted message state to target gateway nodes via `bindu/in`.
+- `reactors` — semantic & topological advisor (`advise` / `advisor` / `audit-solution` / `validate-solution`) for auditing CEL, Semantic AI, REST reactors, and BPR plugins inside MAS solutions, SQL hydration ASTs, output contracts, and `--smoke-plan` / `--smoke-test` verification.
 - `reset-bindu` — restart `bindu-root` using the current installation's restart mechanism.
 - `rest-reactor` — inspect, export, import, merge, dry-run, and validate REST call reactor configurations.
 - `root-service` — manage `bindu-root` service lifecycle.
@@ -52,7 +53,7 @@ bindu-studio hall --format json
 - Plugin development and assignment:
   `plugin`
 - Declarative CEL, REST, and Semantic AI Reactors:
-  `cel-reactor`, `rest-reactor`, `semantic-ai-reactor`
+  `cel-reactor`, `rest-reactor`, `semantic-ai-reactor`, `reactors` (`advise` / `audit-solution` / `validate-solution`)
   *(Note: All reactor validation commands strictly enforce the Anti-Recursion Safety Invariant `E_REACTOR_RECURSIVE_LOOP` — output/response message types cannot match trigger/input message types).*
 - Distributed Time-Based State Machine & Timers:
   `schedule-event` (`schedule`, `cancel`, `list`, `purge`)
@@ -74,6 +75,7 @@ bindu-studio hall --format json
 - Remote Console & SSH Tunneling: `how-to-manage-bindu-root-ssh.md`
 
 - Plugins: `bindu-studio-plugin-user-guide.md`
+- Reactor & Solution Semantic Advisor: `reactors_advisor_user_guide.md`
 - CEL Reactors: `cel_reactor_user_guide.md`
 - REST Reactors: `rest-reactor-user-manual.md`
 - Semantic AI Reactors: `AISemanticReactorSet Schema & Authoring Guide for AI.md`

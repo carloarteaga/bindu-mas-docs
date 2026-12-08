@@ -94,6 +94,9 @@ bindu-studio solution validate --file ./fleet-solution.json
 # Strict validation for production release packaging
 bindu-studio solution validate --file ./fleet-bundle.json --strict
 
+# Deep Reactor & Solution Semantic Advisor (topology, SQL AST hydration, placement, liveness & smoke-plan)
+bindu-studio reactors advise --solution-file ./fleet-bundle.json --smoke-plan --json
+
 # Structured JSON output (for AI agents and CI/CD automation)
 bindu-studio solution validate --file ./fleet-bundle.json --json
 ```

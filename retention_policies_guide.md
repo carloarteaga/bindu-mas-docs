@@ -172,4 +172,18 @@ go run ./cmd/bindu-studio maintenance run-now --base-dir .
 
 # Inspect total message counts by type in SQLite
 go run ./cmd/bindu-studio query "SELECT \"\$type\", COUNT(1) AS count FROM v_messages GROUP BY \"\$type\" ORDER BY count DESC;"
+
+# Run the deterministic CLI Retention & Routing Advisor (reuses `message-types use` + v_messages counts)
+go run ./cmd/bindu-studio message-types advise --json
+go run ./cmd/bindu-studio message-types advise \
+  --file ./poc_message_types.json \
+  --reactors-file ./poc_reactors.json \
+  --apply --out ./poc_message_types.optimized.json
 ```
+
+### 🧠 Deterministic Retention & Routing Advisor (`message-types advise`)
+
+To audit retention policies against real consumers without adding Web Console overhead, use `bindu-studio message-types advise` (aliases: `advisor`, `optimize`):
+- **Sub-Retention (`CRITICAL`):** Flags any type where a consuming CEL/REST/AI reactor requires `history_count = N` (or a `context_query` with `LIMIT N` / `GROUP BY`) while `persist: false`, `retentionMode: "none"`, or `retentionValue < N`.
+- **Point-Trigger Over-Retention (`OPTIMIZATION`):** When `use` confirms `0` dashboards, `0` `GROUP BY` queries, and all reactor consumers have `history_count == 0` with no historical `context_query` (e.g., `PotatoBatchIngress`), recommends reducing `count >= 20` down to `count: 5`.
+- **Config & Ephemeral RPC Optimization (`OPTIMIZATION`):** Recommends `count: 1` for `*Config` state schemas and `persist: false` for short-lived `*Get`/`*Set` commands (`longevity <= PT1H`) with no historical consumers.

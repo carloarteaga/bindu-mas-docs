@@ -48,7 +48,7 @@ flowchart LR
 ### The 3 Core Tenets of Co-Creation:
 1. **Nothing Happens Unless Declared**: If a behavior cannot be pointed to in a schema, policy, reactor configuration, or manifest, it does not exist.
 2. **Messages Are Immutable Facts**: Telemetry and state updates are historical statements of reality, never imperative commands.
-3. **Deterministic Governance**: AI reasoning is bounded by sub-microsecond CEL mathematical clamping, schema validation, and sandboxed OS execution.
+3. **Deterministic Governance ("AI Perceives. Math Acts.")**: The model never holds execution authority. AI reasoning is strictly bounded to perception and synthesis, while sub-microsecond CEL mathematical clamping, schema validation, and sandboxed OS execution govern every action.
 
 ---
 

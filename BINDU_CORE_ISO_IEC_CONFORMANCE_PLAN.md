@@ -144,15 +144,15 @@ flowchart TD
 
 ---
 
-### Battery 4: ISO/IEC 42001 & ISO/IEC 23894 — AI Safety, Governance & Derivation Integrity
-*Target:* Prove that non-deterministic AI inference cannot corrupt physical operations or execute unvalidated commands.
+### Battery 4: ISO/IEC 42001 & ISO/IEC 23894 — AI Safety, Governance & Derivation Integrity ("AI Perceives. Math Acts.")
+*Target:* Prove Bindu's Core Architectural Thesis (**"AI Perceives. Math Acts."** — *the model never holds execution authority*) so non-deterministic AI inference cannot corrupt physical operations or execute unvalidated commands.
 
 #### Verifiable Requirements:
-1. **ISO/IEC 42001 A.6 (AI System Impact Assessment):** AI models must never evaluate safety thresholds or operational invariants directly.
+1. **ISO/IEC 42001 A.6 (AI System Impact Assessment):** AI models never hold execution authority and must never evaluate safety thresholds or operational invariants directly.
 2. **The 3-Tier Sandwich Enforcement:**
    - *Tier 1 (Pre-CEL):* Deterministic safety clamping and semantic deduplication in compiled Go memory before model invocation.
-   - *Tier 2 (Cognitive Reactor):* Bounded extraction only; output strictly constrained to strongly-typed `MessageType` schemas.
-   - *Tier 3 (Post-CEL):* Horn clause evaluation ($P_1 \land P_2 \dots \rightarrow Q$) verifying output sanity and writing an immutable derivation proof into the SQLite WAL ledger.
+   - *Tier 2 (Cognitive Reactor):* Bounded extraction only; output constrained strictly to strongly-typed `MessageType` schemas (recognizing that constrained decoding guarantees JSON *shape*, not semantic *truth*).
+   - *Tier 3 (Post-CEL):* Horn clause evaluation ($P_1 \land P_2 \dots \rightarrow Q$) holding sole execution authority, verifying output sanity and writing an immutable derivation proof into the SQLite WAL ledger.
 3. **Derivation Proof Tree Auditability:** Every action taken by the multi-agent system must possess a traceable, queryable chain of deduction in `v_messages`.
 
 #### Automated Go Test Implementation (`integrationtests/iso42001_ai_safety_test.go`):

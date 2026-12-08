@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Universal Deployment Script for Potato Processing Pipeline MAS Solution (Root Only)
+# Universal Deployment Script for Potato Processing Pipeline MAS Solution
+# Edge Vision (llava-phi3:latest on bindu-minis) + Root CEL Kinetics & Modbus PLC Control
 set -e
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -17,7 +18,8 @@ while [[ "$#" -gt 0 ]]; do
     -h|--help|help)
       echo "Usage: $0 [options]"
       echo ""
-      echo "Deploys the Potato Processing Thermodynamic Pipeline MAS solution (Root only)."
+      echo "Deploys the Potato Processing Thermodynamic Pipeline MAS solution"
+      echo "(Semantic AI on bindu-minis, CEL Kinetics + Modbus BPR Plugin on root)."
       echo ""
       echo "Options:"
       echo "  --base-dir <dir>       Bindu base directory (default: auto-detected ./.e2e-root/current or repo root)"
@@ -58,6 +60,14 @@ if [ -n "${BASE_DIR}" ]; then
   BASE_DIR_FLAG=("--base-dir" "${BASE_DIR}")
 fi
 
+run_studio() {
+  if [ -x "${BASE_DIR}/bin/bindu-studio" ]; then
+    "${BASE_DIR}/bin/bindu-studio" "$@"
+  else
+    go run ./cmd/bindu-studio "$@"
+  fi
+}
+
 REPORT_FILE=""
 if [ -n "${BASE_DIR}" ]; then
   RUN_PARENT="$(readlink -f "${BASE_DIR}" | sed 's#/root$##')"
@@ -84,6 +94,11 @@ if [ -z "${AUTH}" ]; then
     REP_PASS="$(report_value "${REPORT_FILE}" "console_password")"
     if [ -n "${REP_USER}" ] && [ -n "${REP_PASS}" ]; then
       AUTH="${REP_USER}:${REP_PASS}"
+    else
+      REP_LOGIN="$(report_value "${REPORT_FILE}" "root_console_login")"
+      if [ -n "${REP_LOGIN}" ]; then
+        AUTH="${REP_LOGIN}"
+      fi
     fi
   fi
 fi
@@ -105,146 +120,229 @@ fi
 
 echo "================================================================="
 echo "🥔 BINDU MAS DEPLOYMENT: POTATO PROCESSING THERMODYNAMIC PIPELINE"
-echo "   (Target: ROOT NODE ONLY - Offloading Edge Gateways)"
+echo "   (Semantic AI on bindu-minis | CEL Kinetics & Modbus BPR on root)"
 echo "================================================================="
 echo "Target BaseDir: ${BASE_DIR}"
 echo "Target RootURL: ${ROOT_URL}"
 echo "Auth Principal: ${AUTH%%:*}:******"
 echo "-----------------------------------------------------------------"
 
-# Phase 0: Integration Secrets Preflight & Provisioning (accessControlConfig.brs)
-echo "🔐 Phase 0: Verifying integration secrets in Access Control Vault..."
 cd "$REPO_ROOT"
 
-# Ensure POTATO_VISION_API_KEY secret exists
-if ! go run ./cmd/bindu-studio secrets get POTATO_VISION_API_KEY "${BASE_DIR_FLAG[@]}" >/dev/null 2>&1; then
-    echo "  • Provisioning default POTATO_VISION_API_KEY into vault..."
-    go run ./cmd/bindu-studio secrets set POTATO_VISION_API_KEY --value "ollama-local" --yes "${BASE_DIR_FLAG[@]}"
+# Step 0: Mandatory Offline Preflight Validation Gate & Vault Provisioning
+echo "🔍 Step 0: Running Mandatory Preflight Validation Gate & Vault Check..."
+
+# 0a. Integration Secrets Preflight & Provisioning (accessControlConfig.brs on root)
+if ! run_studio access-control secrets get POTATO_VISION_API_KEY "${BASE_DIR_FLAG[@]}" >/dev/null 2>&1; then
+    echo "  • Provisioning default POTATO_VISION_API_KEY into root vault..."
+    run_studio access-control secrets set POTATO_VISION_API_KEY --value "ollama-local" --yes "${BASE_DIR_FLAG[@]}"
 fi
 
-# Ensure minio_media_secret exists for out-of-band media storage
-if ! go run ./cmd/bindu-studio secrets get minio_media_secret "${BASE_DIR_FLAG[@]}" >/dev/null 2>&1; then
-    echo "  • Provisioning default minio_media_secret into vault..."
-    go run ./cmd/bindu-studio secrets set minio_media_secret --value "bindu-media-123" --yes "${BASE_DIR_FLAG[@]}"
+if ! run_studio access-control secrets get minio_media_secret "${BASE_DIR_FLAG[@]}" >/dev/null 2>&1; then
+    echo "  • Provisioning default minio_media_secret into root vault..."
+    run_studio access-control secrets set minio_media_secret --value "bindu-media-123" --yes "${BASE_DIR_FLAG[@]}"
 fi
 
-go run ./cmd/bindu-studio secrets validate "${BASE_DIR_FLAG[@]}"
-echo "  └── ✅ Integration secrets verified in accessControlConfig.brs!"
+run_studio access-control secrets validate "${BASE_DIR_FLAG[@]}"
+
+# 0b. Deterministic Retention & Routing Advisor (Offline)
+echo "  • Auditing MessageTypes retention & routing against reactors and dashboards..."
+run_studio message-types advise \
+    --file "$SCRIPT_DIR/potato_message_types.json" \
+    --reactors-file "$SCRIPT_DIR/poc_cel_reactor_config.json" \
+    --reactors-file "$SCRIPT_DIR/poc_semantic_reactor_config.json" \
+    --reactors-file "$SCRIPT_DIR/poc_dashboards.json" \
+    --reactors-file "$SCRIPT_DIR/potato_mas_solution.json" \
+    --reactors-file "$SCRIPT_DIR/bindu-modbus-plugin/plugin.json" \
+    "${BASE_DIR_FLAG[@]}"
+
+# 0c. Plugin Static & Build Certification Dry-Run
+echo "  • Certifying bindu-modbus-plugin (dry-run)..."
+run_studio plugin certify \
+    --source "$SCRIPT_DIR/bindu-modbus-plugin" \
+    --config "$SCRIPT_DIR/potato_message_types.json" \
+    --dry-run \
+    "${BASE_DIR_FLAG[@]}"
+
+# 0d. Offline Reactor, Kinetics Dry-Run & Dashboard Validation
+echo "  • Validating & dry-running CEL reactors..."
+run_studio cel-reactor validate \
+    --file "$SCRIPT_DIR/poc_cel_reactor_config.json" \
+    --message-types "$SCRIPT_DIR/potato_message_types.json" \
+    "${BASE_DIR_FLAG[@]}"
+run_studio cel-reactor dry-run \
+    --file "$SCRIPT_DIR/poc_cel_reactor_config.json" \
+    --message-types "$SCRIPT_DIR/potato_message_types.json" \
+    --reactor-id potato-quarantine-scheduler \
+    --payload '{"lot_id":"lot-potato-cold-001","reducing_sugar_index_crs":0.41}' \
+    "${BASE_DIR_FLAG[@]}"
+run_studio cel-reactor dry-run \
+    --file "$SCRIPT_DIR/poc_cel_reactor_config.json" \
+    --message-types "$SCRIPT_DIR/potato_message_types.json" \
+    --reactor-id potato-plc-readback-verifier \
+    --payload '{"command_id":"cmd-preflight-1","target_device":"fryer_controller","register_address":200,"written_value":1785,"status":"SUCCESS","timestamp":"2026-10-04T12:00:01Z"}' \
+    "${BASE_DIR_FLAG[@]}"
+
+echo "  • Validating Semantic AI reactor (bindu-minis)..."
+run_studio semantic-ai-reactor validate \
+    --file "$SCRIPT_DIR/poc_semantic_reactor_config.json" \
+    --config "$SCRIPT_DIR/potato_message_types.json" \
+    "${BASE_DIR_FLAG[@]}"
+
+echo "  • Validating & dry-running Dashboard definitions..."
+run_studio dashboard validate \
+    --file "$SCRIPT_DIR/poc_dashboards.json" \
+    --message-types "$SCRIPT_DIR/potato_message_types.json" \
+    "${BASE_DIR_FLAG[@]}"
+run_studio dashboard dry-run \
+    --file "$SCRIPT_DIR/poc_dashboards.json" \
+    --message-types "$SCRIPT_DIR/potato_message_types.json" \
+    --strict \
+    "${BASE_DIR_FLAG[@]}"
+
+echo "  └── ✅ Preflight Validation Gate Passed!"
 
 # Phase 1: Register Ontology & Message Types (Level 0 - Schemas First)
 echo "📜 Phase 1: Merging potato processing application message schemas into Root..."
-cd "$REPO_ROOT"
-go run ./cmd/bindu-studio message-types merge \
+run_studio message-types merge \
     --in-path "$SCRIPT_DIR/potato_message_types.json" \
     --all \
+    --yes \
     --auth "$AUTH" \
     --root-url "$ROOT_URL" \
     "${BASE_DIR_FLAG[@]}"
 
 # Phase 2: Binary Certification & Native Packaging (Level 1)
 echo "📦 Phase 2: Certifying and packaging bindu-modbus-plugin..."
-cd "$REPO_ROOT"
-go run ./cmd/bindu-studio plugin certify \
+run_studio plugin certify \
     --source "$SCRIPT_DIR/bindu-modbus-plugin" \
+    --config "$SCRIPT_DIR/potato_message_types.json" \
     --out "$SCRIPT_DIR/bindu-modbus-plugin.tar.gz" \
     --target linux/amd64 \
     "${BASE_DIR_FLAG[@]}"
 
-# Phase 3: Preflight Validation of Logic & Dashboards (Level 2)
-echo "🛡️ Phase 3: Running Preflight Validation Gate on reactors & dashboards..."
-cd "$REPO_ROOT"
-
-echo "  • [1/3] Validating CEL Declarative Kinetics & Output Schemas..."
-go run ./cmd/bindu-studio cel-reactor validate \
-    --file "$SCRIPT_DIR/poc_cel_reactor_config.json" \
-    "${BASE_DIR_FLAG[@]}"
-
-echo "  • [2/3] Validating Semantic AI (llava-phi3) Prompts & Rules..."
-go run ./cmd/bindu-studio semantic-ai-reactor validate \
-    --file "$SCRIPT_DIR/poc_semantic_reactor_config.json" \
-    "${BASE_DIR_FLAG[@]}"
-
-echo "  • [3/3] Validating Dashboard Definitions..."
-go run ./cmd/bindu-studio dashboard validate \
-    --file "$SCRIPT_DIR/poc_dashboards.json" \
-    "${BASE_DIR_FLAG[@]}"
-echo "  └── ✅ All preflight validation checks passed against registered schemas!"
-
-# Phase 4: Declarative Application & Solution Bundling (Level 3)
-echo "🚀 Phase 4: Packaging & Applying declarative MAS Solution bundle (Target: root)..."
+# Phase 3: Declarative Application & Solution Deployment (Level 3)
+echo "🚀 Phase 3: Staging plugin, merging reactors/dashboards & applying solution..."
 echo "  • Staging BPR Plugin on root..."
-go run ./cmd/bindu-studio plugin apply \
+run_studio plugin apply \
     --bundle "$SCRIPT_DIR/bindu-modbus-plugin.tar.gz" \
     --target root \
     --auth "$AUTH" \
     --root-url "$ROOT_URL" \
     "${BASE_DIR_FLAG[@]}"
 
-echo "  • Merging Semantic AI, CEL Kinetics & Dashboards..."
-if [ -f "$SCRIPT_DIR/poc_semantic_reactor_config.json" ]; then
-    go run ./cmd/bindu-studio semantic-ai-reactor merge \
-        --file "$SCRIPT_DIR/poc_semantic_reactor_config.json" \
-        --yes \
-        --auth "$AUTH" \
-        --root-url "$ROOT_URL" \
-        "${BASE_DIR_FLAG[@]}" || true
-fi
+# Remove stale root placement if migrating potato-llava-optical-analyzer from root -> bindu-minis
+echo "  • Ensuring stale potato-llava-optical-analyzer is removed from root..."
+run_studio semantic-ai-reactor delete \
+    --node root \
+    --reactor potato-llava-optical-analyzer \
+    --yes \
+    --auth "$AUTH" \
+    --root-url "$ROOT_URL" \
+    "${BASE_DIR_FLAG[@]}" || true
 
-if [ -f "$SCRIPT_DIR/poc_cel_reactor_config.json" ]; then
-    go run ./cmd/bindu-studio cel-reactor merge \
-        --file "$SCRIPT_DIR/poc_cel_reactor_config.json" \
-        --yes \
-        --auth "$AUTH" \
-        --root-url "$ROOT_URL" \
-        "${BASE_DIR_FLAG[@]}" || true
-fi
+echo "  • Merging Semantic AI (bindu-minis), CEL Kinetics (root) & Dashboards..."
+run_studio semantic-ai-reactor merge \
+    --file "$SCRIPT_DIR/poc_semantic_reactor_config.json" \
+    --yes \
+    --auth "$AUTH" \
+    --root-url "$ROOT_URL" \
+    "${BASE_DIR_FLAG[@]}"
 
-if [ -f "$SCRIPT_DIR/poc_dashboards.json" ]; then
-    go run ./cmd/bindu-studio dashboard merge \
-        --file "$SCRIPT_DIR/poc_dashboards.json" \
-        --yes \
-        --auth "$AUTH" \
-        --root-url "$ROOT_URL" \
-        "${BASE_DIR_FLAG[@]}" || true
-fi
+run_studio cel-reactor merge \
+    --file "$SCRIPT_DIR/poc_cel_reactor_config.json" \
+    --yes \
+    --auth "$AUTH" \
+    --root-url "$ROOT_URL" \
+    "${BASE_DIR_FLAG[@]}"
 
-echo "  • Exporting and validating solution bundle..."
+run_studio dashboard merge \
+    --file "$SCRIPT_DIR/poc_dashboards.json" \
+    --yes \
+    --auth "$AUTH" \
+    --root-url "$ROOT_URL" \
+    "${BASE_DIR_FLAG[@]}"
+
+echo "  • Registering solution manifest, exporting & validating bundle..."
+run_studio solution register "$SCRIPT_DIR/potato_mas_solution.json" \
+    --yes \
+    --auth "$AUTH" \
+    --root-url "$ROOT_URL" \
+    "${BASE_DIR_FLAG[@]}"
+
 mkdir -p "$SCRIPT_DIR/bundles"
-go run ./cmd/bindu-studio solution export \
+run_studio solution export \
     --file "$SCRIPT_DIR/potato_mas_solution.json" \
     --out "$SCRIPT_DIR/bundles/potato_mas_solution.bundle.json" \
     --auth "$AUTH" \
     --root-url "$ROOT_URL" \
     "${BASE_DIR_FLAG[@]}"
 
-go run ./cmd/bindu-studio solution validate \
+run_studio solution validate \
     --file "$SCRIPT_DIR/bundles/potato_mas_solution.bundle.json" \
-    --strict
+    --strict \
+    "${BASE_DIR_FLAG[@]}"
 
 echo "  • Applying solution bundle to cluster..."
-go run ./cmd/bindu-studio solution apply \
+run_studio solution apply \
     --file "$SCRIPT_DIR/bundles/potato_mas_solution.bundle.json" \
     --yes \
     --auth "$AUTH" \
     --root-url "$ROOT_URL" \
     "${BASE_DIR_FLAG[@]}"
 
-# Phase 5: The Universal Runtime OTA Triptych (Level 4 - Mandatory for Physical OS Delivery)
-echo "⚡ Phase 5: Executing Universal Runtime OTA Triptych..."
-go run ./cmd/bindu-studio runtime baseline accept \
+# Phase 4: The Universal Runtime OTA Triptych (Level 4 - Mandatory for Physical OS Delivery)
+echo "⚡ Phase 4: Executing Universal Runtime OTA Triptych..."
+run_studio runtime baseline accept \
     --yes \
-    "${BASE_DIR_FLAG[@]}" || true
+    "${BASE_DIR_FLAG[@]}"
 
-go run ./cmd/bindu-studio runtime desired commit \
-    --note "Deploy Potato Processing Pipeline with llava-phi3 & Schedule Dashboards (Root Only)" \
-    "${BASE_DIR_FLAG[@]}" || true
+run_studio runtime desired commit \
+    --note "Deploy Potato Processing Pipeline (AI on bindu-minis, CEL+Modbus on root)" \
+    "${BASE_DIR_FLAG[@]}"
 
-go run ./cmd/bindu-studio runtime update wizard \
+run_studio runtime update wizard \
     --yes \
     --auth "$AUTH" \
     --root-url "$ROOT_URL" \
-    "${BASE_DIR_FLAG[@]}" || true
+    "${BASE_DIR_FLAG[@]}"
+
+# Phase 5: Initial ModbusConfig Dispatch & Live Advisor Verification
+echo "🔌 Phase 5: Publishing initial ModbusConfig and running live advisors..."
+PUBLISHER_GO="${REPO_ROOT}/public/console/docs/semantic-ai-reactor-tutorial/publish_mqtt.go"
+if [ -f "${PUBLISHER_GO}" ] && [ -f "$SCRIPT_DIR/poc_modbus_config.json" ]; then
+  MQTT_HOST="127.0.0.1"
+  MQTT_PORT="38190"
+  if [ -n "${REPORT_FILE}" ]; then
+    REP_MQTT="$(report_value "${REPORT_FILE}" "root_mqtt_integration")"
+    if [ -n "${REP_MQTT}" ]; then
+      MQTT_HOST="${REP_MQTT%%:*}"
+      MQTT_PORT="${REP_MQTT##*:}"
+    fi
+  fi
+  CONFIG_PAYLOAD="$(cat "$SCRIPT_DIR/poc_modbus_config.json")"
+  GOCACHE=/tmp/gocache go run "${PUBLISHER_GO}" \
+    -host "${MQTT_HOST}" \
+    -port "${MQTT_PORT}" \
+    -user "${AUTH%%:*}" \
+    -pass "${AUTH##*:}" \
+    -topic "bindu/in" \
+    -msg "${CONFIG_PAYLOAD}" && \
+    echo "  └── ✅ ModbusConfig published to bindu/in (${MQTT_HOST}:${MQTT_PORT})"
+fi
+
+run_studio message-types advise \
+    --solution potato-processing-solution \
+    --auth "$AUTH" \
+    --root-url "$ROOT_URL" \
+    "${BASE_DIR_FLAG[@]}"
+
+run_studio reactors advise \
+    --solution potato-processing-solution \
+    --auth "$AUTH" \
+    --root-url "$ROOT_URL" \
+    "${BASE_DIR_FLAG[@]}"
 
 echo "================================================================="
-echo "✅ DEPLOYMENT COMPLETE! All schemas, plugins, and reactors live on ROOT."
+echo "✅ DEPLOYMENT COMPLETE! Schemas, plugin, AI (bindu-minis), CEL & dashboards live."
 echo "================================================================="

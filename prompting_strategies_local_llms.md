@@ -2,6 +2,11 @@
 
 This document provides technical guidelines and prompt design strategies for operators, developers, and AI agents. Its goal is to optimize inference with local LLMs (e.g., Qwen 2.5, Llama 3) under the strict grammar-guided decoding constraint (`strict: true`) built into Bindu's **Semantic AI Reactors**.
 
+> [!IMPORTANT]
+> **Core Architectural Thesis — "AI Perceives. Math Acts.":**  
+> **The model never holds execution authority. AI perceives; mathematics acts.**  
+> Grammar-guided decoding (`strict: true`) guarantees the *structural shape* of the JSON output, not semantic *truth*. Always pair constrained perception with deterministic `confidence_threshold` gates, CEL `ai.clamp(...)` bounds, and downstream `CELReactorSet` Horn clauses.
+
 ---
 
 ## ⚙️ Strict Grammar-Guided Decoding (`strict: true`)

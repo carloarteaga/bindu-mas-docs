@@ -75,11 +75,11 @@ Official capability catalog and architectural reference for the Bindu Sovereign 
   * *Reference Docs:* [`BINDU.md`](./BINDU.md) · [`how-to-build-a-bindu-solution.md`](./how-to-build-a-bindu-solution.md) · [`mas-solution-tutorial/tutorial_guide.md`](./mas-solution-tutorial/tutorial_guide.md)
 
 * **Google CEL Kinetic Reactors (Horn Clause Engine):**
-  Sub-microsecond deterministic logic execution evaluating Horn clauses ($P_1 \land P_2 \dots \rightarrow Q$) in compiled Go memory, writing immutable derivation proof trees into SQLite WAL with zero LLM hallucinations.
+  Sub-microsecond deterministic logic execution evaluating Horn clauses ($P_1 \land P_2 \dots \rightarrow Q$) in compiled Go memory, writing immutable derivation proof trees into SQLite WAL under Bindu's Core Architectural Thesis: **"AI Perceives. Math Acts."** (*the model never holds execution authority*).
   * *Reference Docs:* [`cel_reactor_user_guide.md`](./cel_reactor_user_guide.md) · [`cel_context_and_functions_guide.md`](./cel_context_and_functions_guide.md) · [`cle-reactor-tutorial/tutorial_guide.md`](./cle-reactor-tutorial/tutorial_guide.md)
 
 * **Semantic AI Reactors (The 3-Tier CEL+AI Sandwich):**
-  Bounded cognitive inference where SLMs and VLMs function strictly as Ground Term Extractors ($P_1$) or Bounded Synthesizers over pre-proven context, featuring dynamic Zero-RAG hydration and Zero-Plaintext vault secrets.
+  Bounded cognitive inference where SLMs and VLMs hold zero execution authority and function strictly as Ground Term Extractors ($P_1$) or Bounded Synthesizers over pre-proven context, featuring dynamic Zero-RAG hydration, schema-constrained decoding (for JSON shape), and Zero-Plaintext vault secrets.
   * *Reference Docs:* [`semantic_reactor_user_guide.md`](./semantic_reactor_user_guide.md) · [`AISemanticReactorSet Schema & Authoring Guide for AI.md`](./AISemanticReactorSet Schema & Authoring Guide for AI.md) · [`semantic-ai-reactor-tutorial/tutorial_guide.md`](./semantic-ai-reactor-tutorial/tutorial_guide.md)
 
 * **BPR External Process Plugin Contract:**

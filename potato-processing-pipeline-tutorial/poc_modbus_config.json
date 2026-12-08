@@ -1,0 +1,15 @@
+{
+  "$type": "ModbusConfig",
+  "$node-dest": "root",
+  "$group": "config",
+  "$producer": "root",
+  "$user": "console",
+  "$when": "2026-10-04T12:00:00Z",
+  "fields": {
+    "gateway_node_id": "root",
+    "server_host": "127.0.0.1",
+    "server_port": 5020,
+    "unit_id": 1,
+    "timeout_ms": 2000
+  }
+}

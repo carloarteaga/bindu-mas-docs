@@ -10,7 +10,7 @@ In this hands-on guide, you will learn how to combine **Google Common Expression
 
 In industrial and agricultural telemetry, you need **both** deterministic microsecond math and calibrated probabilistic judgement:
 * **Google CEL** is deterministic, strictly typed, sandboxed, and executes in sub-microseconds ($<1\,\mu\text{s}$).
-* **TypeSafe AI (`Jev` / System One)** is a decision-native model trained via *Reinforcement Learning for Calibrated Decisions (RLCD)* that evaluates parallel typed questions (`noul` booleans, `choice` enums, and `score` metrics) in milliseconds with **0.00% structural hallucinations** and mathematically calibrated confidence probabilities.
+* **TypeSafe AI (`Jev` / System One)** is a decision-native model trained via *Reinforcement Learning for Calibrated Decisions (RLCD)* that evaluates parallel typed questions (`noul` booleans, `choice` enums, and `score` metrics) in milliseconds with **100% structural schema conformance** and mathematically calibrated confidence probabilities—enforcing Bindu's Core Architectural Thesis: **"AI Perceives. Math Acts."** (*the model never holds execution authority*).
 
 Because System One models do **not** generate free-form text, **Google CEL in `mapping_template` completes the cognitive loop** by synthesizing human-readable agronomic recommendations directly from Jev's typed decisions!
 
@@ -241,6 +241,6 @@ Run the bundled simulation script:
 | :--- | :--- | :--- |
 | **Trigger Execution** | Invokes model on every reading | Sub-microsecond CEL Gating (Drops ~90% of nominal noise) |
 | **Inference Paradigm** | Autoregressive text generation (slow, prone to JSON errors) | Parallel RLCD evaluation (`noul`, `choice`, `score`) in ms |
-| **Confidence Gating** | Uncalibrated or hallucinated self-scores | Mathematically calibrated probabilities (`confidence_threshold`) |
+| **Confidence Gating** | Uncalibrated self-reported confidence scores | Mathematically calibrated probabilities (`confidence_threshold`) + CEL execution authority (**AI Perceives. Math Acts.**) |
 | **Text Synthesis** | Free-form LLM prose (variable & costly) | Deterministic Google CEL synthesis in `mapping_template` |
 | **Developer Experience**| Proprietary SDK glue code | Zero-config `MessageType` auto-compilation + optional overrides |

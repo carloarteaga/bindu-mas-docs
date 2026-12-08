@@ -9,14 +9,15 @@
         "id": "potato-reconditioning-schedule-dashboard",
         "name": "🥔 Potato Silo Reconditioning & Awakening Schedules",
         "query": {
-          "sql": "SELECT \"$when\" AS scheduled_at, \"$producer\" AS lot_id, json_extract(raw_json, '$.fields.job_id') AS job_id, CAST(json_extract(raw_json, '$.fields.delay_seconds') AS INTEGER) AS duration_seconds, json_extract(raw_json, '$.fields.target_type') AS wakeup_target, 'ACTIVE_QUARANTINE' AS status FROM v_messages WHERE \"$type\" = 'SystemScheduledEvent' ORDER BY \"$when\" DESC LIMIT 20"
+          "sql": "SELECT \"$when\" AS scheduled_at, \"$id\" AS event_id, \"$producer\" AS lot_id, json_extract(raw_json, '$.fields.action') AS action, json_extract(raw_json, '$.fields.schedule_type') AS schedule_type, CAST(json_extract(raw_json, '$.fields.delay_seconds') AS INTEGER) AS duration_seconds, 'ACTIVE_QUARANTINE' AS status FROM v_messages WHERE \"$type\" = 'SystemScheduledEvent' ORDER BY \"$when\" DESC LIMIT 20"
         },
         "labels": {
           "scheduled_at": "Scheduled At",
+          "event_id": "Scheduled Event ID",
           "lot_id": "Potato Batch (Lot ID)",
-          "job_id": "Timer Job ID",
+          "action": "Action",
+          "schedule_type": "Schedule Type",
           "duration_seconds": "Duration (s)",
-          "wakeup_target": "Wakeup Message Type",
           "status": "Quarantine Status"
         },
         "view": {

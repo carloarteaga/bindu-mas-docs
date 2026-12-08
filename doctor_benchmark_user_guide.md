@@ -63,8 +63,9 @@ You can launch the interactive Benchmark modal from three places in the Bindu Co
   * **KPI Strip**: System Health Score (`0-100`), Events/Throughput (`msg/s`), Flow Completion `%` (separating intentional **`Gated`** CEL trigger-condition branches from pipeline failures), E2E `p50/p95`, Node → Root `p50/p95`, and Data Quality (`CorrelationMode`, Sub-second `%`, measurable agent count).
   * **Charts**: Stacked bar chart breaking down per-agent latency (`Hydration`, `Eval/CEL`, `External IO`, `Other/IPC`), plus Node → Root `p50`/`p95` overlaid against `Ping Half-RTT`.
   * **Diagnostic Advisor**: Severity-graded cards (`🔴 Critical`, `🟡 Warning`, `🔵 Info`) with concrete **Reconfiguration Hints**. Exact error attribution (`origin_producer`, `ReactorID:`, JSON `plugin_id`/`reactor_id`, and whole-token boundaries) prevents prefix collisions between agents.
+  * **🧪 What-If CEL Pre-Filter Simulator**: Enter a candidate CEL `trigger_condition` (with optional Input Type and Target AI Agent ID) to evaluate counterfactual event shedding, token savings, and global decision latency drops (`p50` / `p95`) directly against real ledger samples without running live LLM inference.
 * **🤖 Agents (CEL / REST / AI / BPR)**: Summary cards per active runtime category and full per-agent matrix formatted cleanly in **`µs`**, **`ms`**, **`s`**, or **`—`** (when unmeasured). Real installed BPR bundles are loaded from `<plugin-id>/<version>/manifest.json` (excluding internal core system plugins and synthetic orchestrator adapters), including execution accounting for pure cron/source BPR emitters.
-* **📡 Node → Root Transit**: Edge-to-root latency table, queue overhead (`p50 - PingHalfRTT`), clock skew flags, and per-`MessageType` transit badges.
+* **📡 Node → Root Transit**: Edge-to-root latency table, queue overhead (`p50 - PingHalfRTT`), live node **RAM Free** telemetry from `MessageState`, clock skew flags, and per-`MessageType` transit badges.
 * **🧬 End-to-End Flows & Traces**: Select any discovered chain to render an annotated **Mermaid** latency flowchart (`% E2E`, `p50`, `p95`), step waterfall table, `selective gate` badges for zero-error conditional Horn-clause branches, and expandable **Sample Trace Instances** (slowest and dropped traces).
 * **🤖 Copy AI Context / ⬇️ JSON / ⬇️ Markdown**: Copies or downloads the compact AI-ready summary or full `BenchmarkReport` for LLM root-cause analysis.
 
@@ -89,6 +90,9 @@ bindu-studio doctor benchmark --samples-file ./message-samples.json --format md 
 
 # 5. CI / E2E SLO gate (fails with exit != 0 if critical bottleneck or E2E p95 > 500ms)
 bindu-studio doctor benchmark --range 1h --fail-on-issue --slo-ms 500
+
+# 6. Counterfactual What-If CEL pre-filter simulation over a production snapshot
+bindu-studio doctor benchmark --samples-file ./message-samples.json --message-types ./poc_message_types.json --what-if-cel "payload.temp > 80.0" --what-if-type TempReading
 ```
 
 ### Flags Reference
@@ -105,6 +109,10 @@ bindu-studio doctor benchmark --range 1h --fail-on-issue --slo-ms 500
 | `--flow` | | `""` | Substring filter for chain signature (`Type1 -> ...`). |
 | `--include-idle` | | `false` | Include configured agents with `0` executions in active benchmark tables. |
 | `--samples-file` | | `""` | Analyze an offline `message-samples` JSON file without querying live root. |
+| `--message-types` | | `""` | Optional `poc_message_types.json` path for offline schema ontology resolution with `--samples-file`. |
+| `--what-if-cel` | | `""` | Simulate inserting a CEL `trigger_condition` gate before a Semantic AI reactor (quantifies shed rate, tokens saved, and global p50/p95 drop). |
+| `--what-if-agent` | | `""` | Target Semantic AI reactor ID for `--what-if-cel` (auto-inferred when omitted). |
+| `--what-if-type` | | `""` | Target trigger `MessageType` for `--what-if-cel` (auto-inferred when omitted). |
 | `--limit` | | `5000` | Maximum number of recent ledger rows to analyze. |
 | `--match-window` | | `5s` | Heuristic correlation window for legacy samples. |
 | `--json` | | `false` | Emit structured JSON (`BenchmarkReport` + `ai_context_summary`). |
@@ -122,8 +130,12 @@ bindu-studio doctor benchmark --range 1h --fail-on-issue --slo-ms 500
 | `subsecond-precision-loss` | Legacy samples lack `RFC3339Nano` fractional digits. | Upgrade nodes/root to emit `RFC3339Nano` timestamps. |
 | `clock-skew-*` | `$arriveTime < $when` on root for messages from an edge node. | Enable/sync NTP (`chrony` / `systemd-timesyncd`) on gateway and root. |
 | `transport-backlog-*` | `Node -> Root` `p95` is >5x `PingHalfRTT` (or >1000ms). | Check BadgerDB/routingQueue backlog and ensure telemetry never sets `"child"` routing. |
-| `heavy-hydration-*` | SQLite `context_query` takes >50ms or >35% of reactor runtime. | Filter by `"$type"` and `"$producer"` with bounded `LIMIT` to hit `idx_messages_triplet_arrive`. |
-| `ai-ungated-*` / `ai-latency-*` | LLM/SLM reactor is triggered directly by raw high-rate telemetry or `p95 > 5s`. | Insert a sub-millisecond CEL Horn Clause pre-filter (`Msg -> CEL -> Trigger -> AI`) or use a local edge SLM. |
+| `heavy-hydration-*` | SQLite `context_query` takes >50ms or >35% of reactor runtime (enriched with `MessageState` RAM telemetry when low free RAM contributes to page-cache eviction). | Filter by `"$type"` and `"$producer"` with bounded `LIMIT` to hit `idx_messages_triplet_arrive`; reduce `history_count` if node free RAM is low. |
+| `node-memory-pressure-*` | Node `MessageState` reports `< 128 MB` available RAM or `>= 90%` memory usage (`critical` at `< 64 MB` / `>= 95%`). | Keep local SLM `max_concurrency=1`, use `retentionMode="count"`, or offload Semantic AI inference to root. |
+| `ai-ungated-*` / `ai-latency-*` | LLM/SLM reactor is triggered directly by raw high-rate telemetry or `p95 > 5s`. | Insert a sub-millisecond CEL Horn Clause pre-filter (`Msg -> CEL -> Trigger -> AI`) and quantify savings with `--what-if-cel`, or use a local edge SLM. |
+| `ai-semantic-drift-*` | `>= 20%` of Semantic AI/REST runs require post-hoc schema coercion (`coerced_fields` in `AICognitiveProfile`). | Tighten `system_instruction`, `response_format` `json_schema`, or System One `questions`, then run `semantic-ai-reactor dry-run`. |
+| `ai-prefix-cache-bust-*` | Dynamic per-event placeholders (`{{.trigger_event}}`, `{{.history}}`, etc.) are placed inside `system_instruction`. | Keep `system_instruction` static so local SLM radix/KV prefix caches hit across requests; move volatile fields into `semantic_prompt_template`. |
+| `ai-latency-regression-*` | Second-half `inference_latency_ms` `p50` jumped `>= 2x` (`+200ms`) without a proportional `prompt_tokens` increase. | Inspect local SLM keep-alive, prefix-cache invalidation, model reloads, or concurrent contention. |
 | `rest-retries-*` | >=10% of REST reactor calls trigger HTTP retries. | Tune `request.timeout` / `retry_policy`, inspect external API health, or debounce with CEL. |
 | `cel-slow-*` | CEL reactor `p95 > 25ms` (exceeding microsecond budget). | Optimize `context_query` and verify `MessageType` retention uses `count` instead of `days`. |
 | `fanout-*` | Output/input ratio > `3.0x` on an agent. | Add `trigger_condition` gating or debounce bursts to avoid queue amplification. |

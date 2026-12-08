@@ -2,7 +2,7 @@
 
 The **CEL Declarative Reactor & Message Transformer** is a Go-native, high-performance, in-process stream processor. It allows edge nodes and the root server to automatically intercept incoming mesh messages, validate or query database context, evaluate conditional guards, transform payloads, and publish new structured events in real-time.
 
-All evaluation is done using **Google Common Expression Language (CEL)**, which is compiled and cached in memory for sub-millisecond execution with zero garbage collection overhead.
+All evaluation is done using **Google Common Expression Language (CEL)**, which is compiled and cached in memory for sub-millisecond execution with zero garbage collection overhead—enforcing Bindu's Core Architectural Thesis: **"AI Perceives. Math Acts."** (*the model never holds execution authority; CEL mathematics holds sole deductive and actuation authority*).
 
 ---
 

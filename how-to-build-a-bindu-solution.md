@@ -49,7 +49,7 @@ flowchart TD
 > **CRITICAL ARCHITECTURAL GUARDRAILS:**
 > 1. **❌ NEVER use HTTP POST for event ingestion:** Bindu does **NOT** expose `/api/v1/publish`, `/api/v1/events`, or `/api/v1/telemetry`. All external event ingress enters strictly through the **MQTT broker** (`bindu/in`).
 > 2. **❌ NEVER deploy an AI Reactor to a node before synchronizing its Message Types:** Edge nodes validate incoming reactor configurations against their local in-memory registry. If the schema is missing on that node, the reactor is rejected with `REACTOR_CONFIG_INVALID`.
-> 3. **❌ NEVER omit CEL output clamping:** Raw LLM outputs are non-deterministic and can hallucinate out-of-bounds floats (e.g., `1.35` for a $[0.0, 1.0]$ probability). Always bound numerical values using `ai.clamp(double(resp.field), min, max)` in the `mapping_template`.
+> 3. **❌ NEVER omit CEL output clamping ("AI Perceives. Math Acts."):** Constrained decoding guarantees the *shape* of the JSON, not its truth—raw LLM outputs are non-deterministic and can emit out-of-bounds floats (e.g., `1.35` for a $[0.0, 1.0]$ probability). The model must never hold execution authority; always bound numerical values using `ai.clamp(double(resp.field), min, max)` in the `mapping_template`.
 > 4. **❌ NEVER invent envelope metadata:** All incoming events must strictly follow the Bindu Message Envelope with `$type`, `$id`, `$when`, `$where`, `$producer`, `$user`, and `$group: "mesh"`.
 > 5. **❌ NEVER deploy artifacts without offline CLI validation:** In Bindu, declarative JSON files are source code. Always run `bindu-studio <artifact> validate`, `bindu-studio plugin certify --dry-run`, and `bindu-studio solution validate --strict` as a mandatory preflight compilation step.
 
@@ -81,7 +81,7 @@ agy   # or open in your IDE: code .
 
 ### 📚 The Golden Reference Archetype Library
 
-Before authoring contracts from scratch, inspect the working reference implementations in `public/console/docs/*-tutorial/`. Using an existing archetype as a starting point eliminates errors, prevents hallucination by AI coding agents, and provides battle-tested templates:
+Before authoring contracts from scratch, inspect the working reference implementations in `public/console/docs/*-tutorial/`. Using an existing archetype as a starting point eliminates errors, grounds AI coding agents in verified contracts, and provides battle-tested templates:
 
 * **Baseline MAS Lifecycle**: [`mas-complete-lifecycle-tutorial/`](./mas-complete-lifecycle-tutorial/) & [`mas-solution-tutorial/`](./mas-solution-tutorial/) — All 6 artifacts, BPR plugin, CEL, AI, REST, and deploy/purge scripts.
 * **Industrial Control & PLCs (Modbus)**: [`potato-processing-pipeline-tutorial/`](./potato-processing-pipeline-tutorial/) — Full factory pipeline: ingress $\to$ CEL $\to$ AI prediction $\to$ Modbus PLC dispatch.
@@ -312,7 +312,7 @@ Deploy the **Semantic AI Reactor** to orchestrate local LLMs (via Ollama or llam
 ### 🛡️ Why the 3-Step CEL Pipeline is Essential:
 1. **Pre-Inference Gating (`trigger_condition`)**: Evaluates `payload.temperature_c > 85.0` in $<1\mu\text{s}$. If nominal, the LLM is skipped, saving 100% GPU memory.
 2. **Deterministic Context Fallback**: If LLM forgets `device_id`, CEL smoothly extracts it from `payload.device_id`.
-3. **Mathematical Interval Clamping**: `ai.clamp(double(resp.failure_probability), 0.0, 1.0)` guarantees mathematical safety against LLM hallucinations.
+3. **Mathematical Interval Clamping ("AI Perceives. Math Acts.")**: `ai.clamp(double(resp.failure_probability), 0.0, 1.0)` ensures the model never holds execution authority—deterministic CEL math enforces physical and probabilistic bounds even when a model emits out-of-bounds scalars inside a valid JSON payload.
 
 ---
 

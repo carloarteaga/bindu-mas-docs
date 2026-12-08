@@ -1,5 +1,5 @@
 # 🥔 Tutorial Plan: Predictive Thermodynamic Control for Potato Processing Pipeline
-### Distributed Time-Based State Machine, llava-phi3:latest Vision AI & Modbus PLC Actuation (Root-Only)
+### Distributed Time-Based State Machine, llava-phi3:latest Edge Vision AI (`bindu-minis`) & Modbus PLC Actuation (`root`)
 
 ---
 
@@ -13,7 +13,7 @@ The system automates the mitigation of **Cold-Induced Sweetening (CIS)** in post
 3. **Deterministic Thermodynamic Kinetics (CEL Reactors):** Computing first-order reconditioning times (Model A), Arrhenius frying oil temperatures (Model B), and Fickian moisture diffusion conveyor speeds (Model C).
 4. **Distributed Time-Based State Machine:** Scheduling and waking up digital twins using Bindu's Go Core engine (`SystemScheduledEvent`, `SystemScheduledEventCancel`, `SystemCronJob`).
 5. **Universal Modbus Hardware Actuation (BPR Plugin):** Writing holding registers to Silo climate controllers and Fryer VFDs over Modbus TCP.
-6. **Root-Only Deployment:** Entire MAS executes on the `root` control plane (`target_nodes: ["root"]`), offloading edge gateways.
+6. **Co-Located Edge Vision + Root Control Deployment:** Executes `llava-phi3:latest` (`AISemanticReactorSet`) on `bindu-minis` (`192.168.12.160`, co-located with Ollama and MinIO, protected by a CEL `trigger_condition` gate), while running deterministic CEL kinetics (`potato-quarantine-scheduler`, `potato-silo-climate-actuator`, `potato-immediate-fryer-actuator`, `potato-silo-awakening-fryer-actuator`, `potato-plc-readback-verifier`) and `bindu-modbus-plugin` on `root` (`mesh_nodes: ["root", "bindu-minis"]`).
 7. **Schedule Dashboards:** Dedicated `DashboardDefinition` entities monitoring active reconditioning timers and awakening events.
 8. **Digital Twin Awakening Simulator (`simulate_cron_job.go` / `simulate_cron_job.sh`):** Dedicated CLI tool to test and demonstrate instant `SystemCronJob` dispatching and downstream Fryer PLC actuation without timer delays.
 
@@ -58,7 +58,7 @@ flowchart TD
 | **Prompt: MAS in Bindu (Step 1)** | Suggested using a cron-triggered agent dispatching `ModbusGet` to poll truck temperature. | In real agricultural intake, trucks arrive unpredictably; periodic polling disconnects temperature from batch optical slice inspection. | **Mobile Dock Ingress Event (`PotatoBatchIngress`):** The dock technician scans the batch using a mobile device/tablet, publishing an event with the optical slice photo and datalogger average transit temperature directly to `bindu/in` via MQTT. |
 | **Prompt: MAS in Bindu (Step 3)** | Vaguely proposed "a dynamic scheduling agent that sets a new cron job based on calculated storage time". | Did not define persistence, reboot resilience, or digital twin partition preservation. | **Distributed Time-Based State Machine Core (`SystemScheduledEvent` & `SystemCronJob`):** Replaced with Bindu's native Min-Heap priority queue scheduler in Go core, persisting intentions to SQLite and awakening downstream CEL reactors with preserved `$producer = lot_id`. |
 | **Vision Model** | Not specified in original prompts. | Need an edge-compatible, high-accuracy multimodal SLM. | **`llava-phi3:latest` via `AISemanticReactorSet`:** Local Ollama vision model analyzing starch opacity and dark translucent rings. |
-| **Node Workload** | Ambiguous target nodes. | Edge gateways already burdened with other tasks. | **Root-Only Deployment (`target_nodes: ["root"]`):** Concentrates all vision analysis, kinetic modeling, and Modbus TCP bridge on `root`. |
+| **Node Workload** | Ambiguous target nodes. | Calling `192.168.12.160:11434` (Ollama) from `root` triggers `NODE_PLACEMENT_MISMATCH` (`bindu-minis` hosts `192.168.12.160`). | **Co-Located Placement (`mesh_nodes: ["root", "bindu-minis"]`):** Places `potato-llava-optical-analyzer` on `bindu-minis` with a CEL `trigger_condition` gate, and executes CEL kinetics + `bindu-modbus-plugin` on `root`. |
 | **Schedule Observability** | Missing UI for schedule tracking. | Operators cannot inspect scheduled timers in flight. | **Declarative Schedule Dashboards (`DashboardDefinition`):** Dedicated SQL queries monitoring active reconditioning timers and awakening events. |
 | **API Keys & Credentials** | Plaintext tokens in reactor configurations (`ollama-local`). | Exposing plaintext credentials on the wire or in database ledgers violates the Zero-Plaintext Security Model. | **Centralized Secrets Vault (`accessControlConfig.brs`):** Uses canonical secret references `secret:POTATO_VISION_API_KEY` and `secret:minio_media_secret` managed via `bindu-studio access-control secrets`, guaranteeing zero plaintext in wire messages or git artifacts. |
 
@@ -122,10 +122,11 @@ go run ./cmd/bindu-studio access-control secrets validate
 -- 1. Active Reconditioning Schedules
 SELECT 
     "$when" AS scheduled_at,
+    "$id" AS event_id,
     "$producer" AS lot_id,
-    json_extract(raw_json, '$.fields.job_id') AS job_id,
-    CAST(json_extract(raw_json, '$.fields.delay_seconds') AS INTEGER) AS duration_seconds,
-    json_extract(raw_json, '$.fields.target_type') AS wakeup_target
+    json_extract(raw_json, '$.fields.action') AS action,
+    json_extract(raw_json, '$.fields.schedule_type') AS schedule_type,
+    CAST(json_extract(raw_json, '$.fields.delay_seconds') AS INTEGER) AS duration_seconds
 FROM v_messages 
 WHERE "$type" = 'SystemScheduledEvent'
 ORDER BY "$when" DESC;

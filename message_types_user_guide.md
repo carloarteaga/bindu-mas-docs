@@ -219,6 +219,13 @@ Useful CLI distinction:
   - generates compliant sample JSON messages from schemas into `examples/out/<MessageType>.json`
   - validates generated fixtures against both dynamic schema and generic message envelope
   - pre-feeds `bindu-studio plugin certify` for automatic Level 1 verification
+- `bindu-studio message-types use [name]` (aliases: `usages`, `who-uses`, `references`)
+  - inspects active dependencies across BPR plugins, CEL/REST/AI reactors, dashboards, `MASSolutionSet`, and `v_messages` row counts
+- `bindu-studio message-types advise [name]` (aliases: `advisor`, `optimize`)
+  - deterministic CLI Retention & Routing Advisor (reuses the `message-types use` dependency engine, with zero Web Console overhead)
+  - supports live `bindu-root` inspection or offline analysis (`--file <message_types.json>` with optional `--reactors-file <path>`)
+  - detects sub-retention (`CRITICAL` when `history_count` / `LIMIT N` / `GROUP BY` exceeds `persist` or `retentionValue`), over-retention on point triggers (`count >= 20` -> `5` when `0` dashboards, `0` `GROUP BY`, and `history_count == 0`), over-retention on `*Config` (`count: 1`) and short-lived `*Get`/`*Set` RPC (`longevity <= PT1H` -> `persist: false`), unnecessary `"parent"` routing on node-local flows (`["local"]`), and dangerous `"child"` routing on telemetry/events (`CRITICAL`)
+  - supports `--solution <id>`, `--types <t1,t2>`, AI-ready `--json` (`current`, `recommended`, `severity`, `reason`, `usages_summary`, `ai_prompt_patch`), and `--apply --out <path>` for offline files
 
 Examples:
 
@@ -251,6 +258,18 @@ bindu-studio message-types gen-go \
 bindu-studio message-types gen-examples \
   --config ./poc_message_types.json \
   --out ./bindu-my-plugin/examples/out
+
+# Inspect where a message type is used across plugins, reactors, dashboards, and v_messages
+bindu-studio message-types use PotatoBatchIngress --json
+
+# Run deterministic Retention & Routing Advisor (live cluster or offline files)
+bindu-studio message-types advise --types PotatoBatchIngress,ModbusSet --json
+bindu-studio message-types advise \
+  --file ./poc_message_types.json \
+  --reactors-file ./poc_reactors.json \
+  --solution my-solution-v1 \
+  --apply \
+  --out ./poc_message_types.optimized.json
 ```
 
 ### Validate compatibility before plugin deploy

@@ -6,15 +6,17 @@
   "reactors_sets": [
     {
       "$type": "AISemanticReactorSet",
+      "$node-dest": "bindu-minis",
       "$group": "mesh",
-      "$producer": "root",
+      "$producer": "bindu-minis",
       "$user": "admin",
       "$when": "2026-10-04T12:00:00Z",
       "fields": {
-        "gateway_node_id": "root",
+        "gateway_node_id": "bindu-minis",
         "reactors": [
           {
             "reactor_id": "potato-llava-optical-analyzer",
+            "provider": "openai",
             "api_endpoint": "http://192.168.12.160:11434/v1/chat/completions",
             "api_key_secret": "secret:POTATO_VISION_API_KEY",
             "model_id": "llava-phi3:latest",
@@ -23,6 +25,7 @@
             "trigger_message_types": [
               "PotatoBatchIngress"
             ],
+            "trigger_condition": "has(payload.optical_slice_image_uri) && size(string(payload.optical_slice_image_uri)) > 0 && has(payload.intake_weight_kg) && double(payload.intake_weight_kg) > 0.0",
             "history_count": 0,
             "context_query": "",
             "response_message_type": "PotatoOpticalAnalysis",

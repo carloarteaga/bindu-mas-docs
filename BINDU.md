@@ -80,11 +80,11 @@ flowchart TD
 * **Mesh is the Source of Topology Truth:** Node addresses, TLS endpoints, parent/child relationships, and plugin assignments live in `runtime/config/mesh.json`.
 * **Zero Hardcoding in Logic:** Plugins and reactors must NEVER hardcode camera RTSP URLs, device paths, thresholds, or frame rates. All dynamic knobs must be read from input configuration messages (e.g. `EdgeCVSet`, `FreezerConfig`) or queried from local state.
 * **Process Isolation for External Plugins (BPR):** Plugins run as independent OS processes communicating strictly via framed JSON over `stdin/stdout`. No background HTTP daemons or hidden sockets.
-* **Event-Driven Horn Clause Deductive Engine Contract ($P_1 \land P_2 \dots \rightarrow Q$):** Bindu MAS solutions are formal **Event-Driven Horn Clause Deductive Ensembles**, NOT probabilistic "RAG + classifier + LLM" plumbing. Google CEL reactors execute real-time propositional and Datalog Horn clauses ($P_1 \land P_2 \land \dots \rightarrow Q$) in sub-microsecond Go memory (< 2 µs) with deterministic forward-chaining across the reactor DAG, writing an immutable derivation proof tree into the SQLite WAL ledger (`v_messages`). AI models (SLMs, VLMs, TypeSafe `Jev`, ONNX) MUST NEVER evaluate business logic, safety thresholds, or domain invariants; they are strictly **Ground Term Extractors** (translating noisy analog streams into typed scalar facts $P_1$) or **Bounded Synthesizers** (generating operator text strictly over context already deduced and proven by the Horn layer). Never let an LLM "guess" an operational decision.
+* **Core Architectural Thesis ("AI Perceives. Math Acts.") & The Horn Clause Contract ($P_1 \land P_2 \dots \rightarrow Q$):** **The model never holds execution authority. AI perceives; mathematics acts.** Bindu MAS solutions are formal **Event-Driven Horn Clause Deductive Ensembles**, NOT probabilistic "RAG + classifier + LLM" plumbing. Google CEL reactors execute real-time propositional and Datalog Horn clauses ($P_1 \land P_2 \land \dots \rightarrow Q$) in sub-microsecond Go memory (< 2 µs) with deterministic forward-chaining across the reactor DAG, writing an immutable derivation proof tree into the SQLite WAL ledger (`v_messages`). AI models (SLMs, VLMs, TypeSafe `Jev`, ONNX) MUST NEVER hold execution authority or evaluate business logic, safety thresholds, or domain invariants; they are strictly **Ground Term Extractors** (translating noisy analog streams into typed scalar facts $P_1$) or **Bounded Synthesizers** (generating operator text strictly over context already deduced and proven by the Horn layer). Never let an LLM "guess" an operational decision.
 * **The Deterministic Sandwich Contract (`CEL -> AI -> CEL`):**
   - **Inbound Guardrail ($P_1$):** Sub-microsecond Google CEL Horn clauses evaluate input triggers and invariants, short-circuiting routine telemetry (~90%–95%) at zero token cost.
-  - **Grammar-Guided Inference:** AI models (SLMs, VLMs, TypeSafe System 1) are executed strictly under grammar-constrained decoding (CFG) or native RLCD decision auto-compilation (`noul`, `choice`, `score`), guaranteeing 100% structural schema compliance on the first forward pass.
-  - **Outbound Blast Radius Clamping ($P_2 \land \dots \rightarrow Q$):** Outbound CEL mapping templates and confidence threshold checks verify mathematical invariants and calibrated confidence probabilities before downstream emission or hardware actuation, algebraically bounding the blast radius to zero.
+  - **Grammar-Guided Inference:** AI models (SLMs, VLMs, TypeSafe System 1) are executed strictly under schema-constrained decoding (CFG) or native RLCD decision auto-compilation (`noul`, `choice`, `score`), guaranteeing 100% structural JSON shape conformance on the first forward pass (while recognizing that constrained decoding guarantees JSON *shape*, not semantic *truth*).
+  - **Outbound Blast Radius Clamping ($P_2 \land \dots \rightarrow Q$):** Outbound CEL mapping templates and confidence threshold checks hold sole execution authority, verifying mathematical invariants and calibrated confidence probabilities before downstream emission or hardware actuation, algebraically bounding the blast radius to zero.
 * **Distributed Edge Node Sovereignty & Idempotent Mechanics:**
   - **Sovereign SQLite WAL:** Every node maintains an autonomous SQLite WAL database backed by an in-memory BadgerDB write spooler. There are NO distributed database locks or cross-node Raft consensus over SQLite; each edge cell operates independently.
   - **Delivery & Idempotency:** Transport over the mTLS mesh is at-least-once. The runtime achieves effectively-once execution through a rolling 24-hour deduplication ledger (`sql_seen` index on `$id`).
@@ -174,13 +174,13 @@ Every single Bindu declarative artifact has a dedicated offline compiler/validat
 
 | Artifact Category | Target File / Directory | Mandatory Compilation / Validation Command | What is Verified by the Compiler |
 |---|---|---|---|
-| **1. Message Types** | `poc_message_types.json` | `go run ./cmd/bindu-studio solution validate --file ./solution.json`<br>`message-types gen-go --config <path>`<br>`message-types gen-examples --config <path>` | Validates schema conformance against `https://bindunet.io/schema/messageTypeItem.json`, semantic field types, `persist`, `retentionMode`, and `"routing"`. Use `gen-go` to generate strongly-typed Go structs (`types_gen.go`) shifting validation to compile time. Use `gen-examples` to generate valid JSON fixtures (`examples/out/*.json`). |
+| **1. Message Types** | `poc_message_types.json` | `go run ./cmd/bindu-studio solution validate --file ./solution.json`<br>`message-types gen-go --config <path>`<br>`message-types gen-examples --config <path>`<br>`message-types advise --file <path> --reactors-file <path> --json` | Validates schema conformance against `https://bindunet.io/schema/messageTypeItem.json`, semantic field types, `persist`, `retentionMode`, and `"routing"`. Use `gen-go` to generate strongly-typed Go structs (`types_gen.go`). Use `gen-examples` to generate valid JSON fixtures (`examples/out/*.json`). Use `advise` (`advisor`, `optimize`) to run deterministic retention & routing checks against reactors/dashboards and optionally emit an optimized file via `--apply --out <path>`. |
 | **2. CEL Stream Reactors** | `poc_cel_reactor_config.json` | `go run ./cmd/bindu-studio cel-reactor validate --file <path>`<br>`cel-reactor dry-run --file <path> --payload <json>` | Compiles CEL AST syntax, verifies `trigger_condition`, SQL `context_query`, and `ai.clamp` bounds. `dry-run` executes the real CEL core engine with mock payloads and DB rows to verify deterministic kinetics before deploy. |
 | **3. Semantic AI Reactors** | `poc_semantic_reactor_config.json` | `go run ./cmd/bindu-studio semantic-ai-reactor validate --file <path>`<br>`semantic-ai-reactor dry-run --file <path> --payload <json>` | Validates `AISemanticReactorSet` structure, prompt templates, and output JSON schemas. **Mandatory `dry-run`**: executes the real inference engine against the LLM endpoint (Ollama), confirming model availability (catches missing model 404s) and schema coercion. |
 | **4. REST Call Reactors** | `poc_rest_reactor_config.json` | `go run ./cmd/bindu-studio rest-reactor validate --file <path>`<br>`rest-reactor dry-run --file <path> --payload <json>` | Validates `RESTReactorSet` schema, CEL `secret('KEY')` headers, and endpoint URLs. `dry-run` executes the real HTTP egress bridge against mock payloads to test webhook reachability, response status handling, and output message mapping. |
-| **5. Dashboard Definitions** | `poc_dashboards.json` | `go run ./cmd/bindu-studio dashboard validate --file <path>` | Validates `DashboardDefinition` schema, unique `$producer` slug alignment, SQL queries against SQLite `v_messages` view, widget configurations (telemetry, gauges, logs, charts), and grid coordinates. |
+| **5. Dashboard Definitions** | `poc_dashboards.json` | `go run ./cmd/bindu-studio dashboard validate --file <path> --message-types <types.json>`<br>`dashboard dry-run --file <path> --message-types <types.json>` | Validates `DashboardDefinition` schema, unique `$producer` slug alignment, SQLite `v_messages` syntax/columns, `json_extract()` paths against System & custom `MessageType` schemas, and `view.*` / `labels` column bindings. `dry-run` executes queries in-process (`:memory:` SQLite seeded via synthetic schemas or `--payload`) or against live `root` (`--live`) to catch `ALL_NULL_COLUMN` and `VIEW_TYPE_MISMATCH`. |
 | **6. Native Go BPR Plugins** | `bindu-<name>-plugin/` | `go run ./cmd/bindu-studio plugin certify --source <dir> --dry-run` | Validates `plugin.json` schema, semantic closure against message schemas, Go compilation of `types_gen.go`, automatic validation of `examples/out/*.json` fixtures, cross-compilation capability (`linux/amd64`, `linux/arm64`), strict stdio isolation, and **enforces an active in-process dry-run simulation gate** verifying that emitted messages match registered JSON schemas before any bundle is generated. |
-| **7. MAS Solution Bundles** | `solution.json`<br>`solution.bundle.json` | `go run ./cmd/bindu-studio solution validate --file <path> --strict` | **Full graph closure validator**: Validates that all consumed/produced message types exist, all reactor rules are syntactically valid, all referenced plugins are packaged, all target `mesh_nodes` exist in topology, and role assignments are correct. |
+| **7. MAS Solution Bundles** | `solution.json`<br>`solution.bundle.json` | `go run ./cmd/bindu-studio solution validate --file <path> --strict`<br>`bindu-studio reactors advise --solution-file <path> --smoke-plan --json` | **Full graph closure & semantic wiring validator**: `solution validate` checks schema closure, syntax, plugins, and `mesh_nodes`. `reactors advise` (`audit-solution`, `validate-solution`) additionally audits `DEAD_TRIGGER`, `NODE_PLACEMENT_MISMATCH`, `UNGATED_TRIGGER`, SQL hydration (`RETENTION_UNDERFLOW`, `UNBOUNDED_HYDRATION`, `MISSING_INDEX_PREDICATE`, `CONTEXT_TOKEN_OVERFLOW`), output contracts (`MISSING_REQUIRED_OUTPUT_FIELD`, `PLAINTEXT_SECRET_MAPPING`), live `RUNTIME_LIVENESS` over `v_messages`, and `--smoke-test --yes`. |
 | **8. Centralized Secrets Vault** | `runtime/config/accessControlConfig.brs` | `go run ./cmd/bindu-studio access-control secrets validate`<br>`access-control secrets get <KEY>` | Validates vault file encryption integrity (AES-256-GCM), header format (`v2:`), and secret key references across configured semantic reactors, REST bridges, and storage sets. Ensures zero dangling `secret:KEY` pointers before deployment. |
 
 ### 📖 The Ground-Truth Contract Oracle (`public/console/schema/`)
@@ -361,6 +361,9 @@ echo "ts_live_abcdef123" | ./bin/bindu-studio access-control secrets set TYPESAF
 
 #### **Phase 1: Ontology & Schema Ingestion (Level 0 - Schemas First)**
 ```bash
+# 0. (Recommended) Audit retention & routing deterministically before deployment
+./bin/bindu-studio message-types advise --file ./poc_message_types.json --reactors-file ./poc_reactors.json --json
+
 # 1. Non-destructively merge message types into live in-memory registry FIRST
 ./bin/bindu-studio message-types merge --in-path ./poc_message_types.json --all --yes --auth console:StrongPass123
 ```
@@ -393,7 +396,7 @@ echo "ts_live_abcdef123" | ./bin/bindu-studio access-control secrets set TYPESAF
 ./bin/bindu-studio cel-reactor validate --file ./poc_cel_reactor_config.json --config ./poc_message_types.json
 ./bin/bindu-studio semantic-ai-reactor validate --file ./poc_semantic_reactor_config.json --config ./poc_message_types.json
 ./bin/bindu-studio rest-reactor validate --file ./poc_rest_reactor_config.json --config ./poc_message_types.json
-./bin/bindu-studio dashboard validate --file ./poc_dashboards.json --config ./poc_message_types.json
+./bin/bindu-studio dashboard validate --file ./poc_dashboards.json --message-types ./poc_message_types.json
 
 # 2. In-Engine Execution Simulation (Dry-Run against Real Engines & Endpoints - MANDATORY)
 # a. Verify Google CEL formula evaluation & kinetic clamping:
@@ -422,6 +425,12 @@ echo "ts_live_abcdef123" | ./bin/bindu-studio access-control secrets set TYPESAF
   --source ./plugins/my-plugin \
   --trigger scan-antenna \
   --timeout 5s
+
+# e. Verify Dashboard SQL execution, schema paths, and view column bindings against synthetic/live v_messages:
+./bin/bindu-studio dashboard dry-run \
+  --file ./poc_dashboards.json \
+  --message-types ./poc_message_types.json \
+  --strict
 ```
 
 #### **Phase 4: Declarative Application & Solution Bundling (Level 3)**
@@ -533,9 +542,12 @@ if [ -f "$SCRIPT_DIR/poc_rest_reactor_config.json" ]; then
     go run "$ROOT_DIR/cmd/bindu-studio" rest-reactor dry-run --file "$SCRIPT_DIR/poc_rest_reactor_config.json" --config "$SCRIPT_DIR/poc_message_types.json" --payload '<mock_json>'
 fi
 
-# 5. Validate Dashboards
+# 5. Validate Dashboards (Schema, SQL/v_messages Paths, View Column Bindings & Dry-Run)
 if [ -f "$SCRIPT_DIR/poc_dashboards.json" ]; then
-    go run "$ROOT_DIR/cmd/bindu-studio" dashboard validate --file "$SCRIPT_DIR/poc_dashboards.json"
+    MT_FLAG=""
+    [ -f "$SCRIPT_DIR/poc_message_types.json" ] && MT_FLAG="--message-types $SCRIPT_DIR/poc_message_types.json"
+    go run "$ROOT_DIR/cmd/bindu-studio" dashboard validate --file "$SCRIPT_DIR/poc_dashboards.json" $MT_FLAG
+    go run "$ROOT_DIR/cmd/bindu-studio" dashboard dry-run --file "$SCRIPT_DIR/poc_dashboards.json" $MT_FLAG --strict
 fi
 
 # 6. Validate Solution Manifest Graph Closure (Strict Mode)
@@ -655,6 +667,9 @@ echo "ts_live_abcdef123" | ./bin/bindu-studio access-control secrets set TYPESAF
 
 # Deep strict validation
 ./bin/bindu-studio solution validate --file ./solution.bundle.json --strict
+
+# Semantic, SQL hydration, placement & smoke-plan audit (offline or live)
+./bin/bindu-studio reactors advise --solution-file ./solution.bundle.json --smoke-plan --json
 
 # Deploy solution bundle atomically
 ./bin/bindu-studio solution apply --file ./solution.bundle.json --yes --auth console:StrongPass123

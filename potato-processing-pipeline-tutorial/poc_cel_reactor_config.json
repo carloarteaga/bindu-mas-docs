@@ -69,6 +69,22 @@
           "scale_factor": "10.0",
           "description": "'Post-reconditioning fryer oil temperature setpoint (178.5 C)'"
         }
+      },
+      {
+        "reactor_id": "potato-plc-readback-verifier",
+        "input_message_type": "ModbusStatus",
+        "cron": "",
+        "trigger_condition": "has(payload.status) && payload.status == 'SUCCESS' && has(payload.register_address)",
+        "context_query": "",
+        "output_message_type": "ModbusGet",
+        "transformation_expression": {
+          "target_device": "string(payload.target_device)",
+          "register_type": "'holding'",
+          "register_address": "int(payload.register_address)",
+          "quantity": "1",
+          "scale_factor": "(int(payload.register_address) == 100 || int(payload.register_address) == 200) ? 10.0 : 1.0",
+          "request_id": "'verify-' + string(payload.command_id)"
+        }
       }
     ]
   }

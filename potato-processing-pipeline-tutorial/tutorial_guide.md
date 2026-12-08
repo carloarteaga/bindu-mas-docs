@@ -3,7 +3,7 @@
 
 Welcome to the **Potato Processing Thermodynamic Pipeline** tutorial.
 
-This hands-on guide walks you step-by-step through designing, deploying, and operating a distributed edge intelligence solution in Bindu. You will learn how to automate industrial potato chip manufacturing, mitigate **Cold-Induced Sweetening (CIS)**, utilize the **Distributed Time-Based State Machine** (`SystemScheduledEvent`, `SystemScheduledEventCancel`, `SystemCronJob`), inspect **Schedule Dashboards**, execute local vision reasoning using **`llava-phi3:latest`**, and interface with real-world **Modbus TCP PLCs** running entirely on the **`root`** node.
+This hands-on guide walks you step-by-step through designing, deploying, and operating a distributed edge intelligence solution in Bindu. You will learn how to automate industrial potato chip manufacturing, mitigate **Cold-Induced Sweetening (CIS)**, utilize the **Distributed Time-Based State Machine** (`SystemScheduledEvent`, `SystemScheduledEventCancel`, `SystemCronJob`), inspect **Schedule Dashboards**, execute local edge vision reasoning using **`llava-phi3:latest`** on **`bindu-minis`**, and interface with real-world **Modbus TCP PLCs** via **`root`**.
 
 ---
 
@@ -22,14 +22,14 @@ flowchart TD
         DashMT["📊 DashboardDefinition (Schedule & Actuation Views)"]
     end
 
-    subgraph L2 ["2. Runtime Layer (Root-Only Execution)"]
-        LLM["🧠 Semantic AI: llava-phi3:latest Vision Analyzer"]
-        CEL1["⚡ CEL: Optical AI Fallback & Starch Analyzer"]
-        CEL2["⚡ CEL: Model A Reconditioning Kinetics Engine"]
-        CEL3["⚡ CEL: Model B & C Direct Fryer Calculator"]
-        CEL4["⚡ CEL: Post-Quarantine Digital Twin Awakener"]
-        BPR["⚙️ BPR Plugin: Universal Modbus TCP Client"]
-        Sched["⏰ Core: Min-Heap Priority Queue & SQLite Ledger"]
+    subgraph L2 ["2. Runtime Layer (Edge Vision on bindu-minis + Root Kinetics/PLC)"]
+        LLM["🧠 Semantic AI (bindu-minis): llava-phi3:latest Vision Analyzer"]
+        CEL2["⚡ CEL (root): Model A Reconditioning Kinetics Engine"]
+        CEL3["⚡ CEL (root): Model B & C Direct Fryer Calculator"]
+        CEL4["⚡ CEL (root): Post-Quarantine Digital Twin Awakener"]
+        CEL5["⚡ CEL (root): PLC Write Readback Verifier (ModbusGet)"]
+        BPR["⚙️ BPR Plugin (root): Universal Modbus TCP Client"]
+        Sched["⏰ Core (root): Min-Heap Priority Queue & SQLite Ledger"]
     end
 
     subgraph L3 ["3. Operations Layer (Control & Observability)"]
@@ -50,7 +50,7 @@ flowchart TD
 
 ## 🎯 Architectural Highlights
 
-1. **Root-Only MAS Deployment (`target_nodes: ["root"]`):** Concentrates the heavy vision inference (`llava-phi3:latest`), kinetic calculations, priority scheduling queue, and Modbus TCP communications on the `root` control plane, completely offloading busy edge nodes.
+1. **Core Architectural Thesis ("AI Perceives. Math Acts.") & Co-Located Edge Deployment (`mesh_nodes: ["root", "bindu-minis"]`):** The model never holds execution authority—`llava-phi3:latest` runs on **`bindu-minis`** (`192.168.12.160`, co-located with Ollama and MinIO, protected by a CEL `trigger_condition` gate) strictly for optical perception (`C_RS`), while **`root`** concentrates deterministic CEL Horn-clause kinetics, priority scheduling, and Modbus TCP PLC actuation.
 2. **Dual-Profile Mobile Ingress Simulator:** The dock scanner simulator supports preset options (`-potato 1` vs `-potato 2`) that demonstrate diametrically opposed physical and operational outcomes:
    * **Profile 1 (`papas-1.png`):** Cold-damaged tuber ($T_{\text{transit}} = 4.8^\circ\text{C} < 8.0^\circ\text{C}$) $\implies$ High sugar $C_{RS} \approx 0.41 > 0.20 \implies$ Model A triggers a 30s Silo Reconditioning Timer (`SystemScheduledEvent`) and sets Silo PLC Reg 100 to $18.0^\circ\text{C}$. When awakened via `SystemCronJob`, commands Fryer PLC Reg 200 to $178.5^\circ\text{C}$.
    * **Profile 2 (`Papas-2.png`):** Fresh, optimal harvest ($T_{\text{transit}} = 11.5^\circ\text{C} \ge 8.0^\circ\text{C}$) $\implies$ Low sugar $C_{RS} \approx 0.12 \le 0.20 \implies$ Direct fry approved! No silo quarantine needed; directly commands Fryer PLC Reg 200 to $181.4^\circ\text{C}$ and Reg 201 to $35 \text{ mm/s}$.
@@ -100,14 +100,15 @@ We declare two dedicated dashboards in [`poc_dashboards.json`](./poc_dashboards.
     "id": "potato-reconditioning-schedule-dashboard",
     "name": "🥔 Potato Silo Reconditioning & Awakening Schedules",
     "query": {
-      "sql": "SELECT \"$when\" AS scheduled_at, \"$producer\" AS lot_id, json_extract(raw_json, '$.fields.job_id') AS job_id, CAST(json_extract(raw_json, '$.fields.delay_seconds') AS INTEGER) AS duration_seconds, json_extract(raw_json, '$.fields.target_type') AS wakeup_target, 'ACTIVE_QUARANTINE' AS status FROM v_messages WHERE \"$type\" = 'SystemScheduledEvent' ORDER BY \"$when\" DESC LIMIT 20"
+      "sql": "SELECT \"$when\" AS scheduled_at, \"$id\" AS event_id, \"$producer\" AS lot_id, json_extract(raw_json, '$.fields.action') AS action, json_extract(raw_json, '$.fields.schedule_type') AS schedule_type, CAST(json_extract(raw_json, '$.fields.delay_seconds') AS INTEGER) AS duration_seconds, 'ACTIVE_QUARANTINE' AS status FROM v_messages WHERE \"$type\" = 'SystemScheduledEvent' ORDER BY \"$when\" DESC LIMIT 20"
     },
     "labels": {
       "scheduled_at": "Scheduled At",
+      "event_id": "Scheduled Event ID",
       "lot_id": "Potato Batch (Lot ID)",
-      "job_id": "Timer Job ID",
+      "action": "Action",
+      "schedule_type": "Schedule Type",
       "duration_seconds": "Duration (s)",
-      "wakeup_target": "Wakeup Message Type",
       "status": "Quarantine Status"
     },
     "view": {
@@ -125,15 +126,17 @@ We declare two dedicated dashboards in [`poc_dashboards.json`](./poc_dashboards.
 
 ## 🧠 2. Multimodal AI Vision Configuration (`llava-phi3:latest`)
 
-In [`poc_semantic_reactor_config.json`](./poc_semantic_reactor_config.json), we configure the `AISemanticReactorSet` targeting the local Ollama vision endpoint:
+In [`poc_semantic_reactor_config.json`](./poc_semantic_reactor_config.json), we configure the `AISemanticReactorSet` on **`bindu-minis`** targeting its local Ollama vision endpoint (`192.168.12.160:11434`) with a deterministic CEL `trigger_condition` gate:
 
 ```json
 {
   "reactor_id": "potato-llava-optical-analyzer",
+  "provider": "openai",
   "api_endpoint": "http://192.168.12.160:11434/v1/chat/completions",
   "api_key_secret": "secret:POTATO_VISION_API_KEY",
   "model_id": "llava-phi3:latest",
   "trigger_message_types": ["PotatoBatchIngress"],
+  "trigger_condition": "has(payload.optical_slice_image_uri) && size(string(payload.optical_slice_image_uri)) > 0 && has(payload.intake_weight_kg) && double(payload.intake_weight_kg) > 0.0",
   "response_message_type": "PotatoOpticalAnalysis",
   "system_instruction": "You are a specialized industrial computer vision analyzer for potato processing. Inspect raw sliced potato images and transit datalogger history to detect Cold-Induced Sweetening (CIS). Return raw JSON with: lot_id, reducing_sugar_index_crs, sugar_risk_level, starch_uniformity_score, translucent_defect_percent, optical_model_confidence, rationale."
 }
@@ -163,12 +166,10 @@ The deterministic mathematics (Models A, B, and C), threshold decisions, safety 
         "trigger_condition": "has(payload.reducing_sugar_index_crs) && double(payload.reducing_sugar_index_crs) > 0.20",
         "output_message_type": "SystemScheduledEvent",
         "transformation_expression": {
-          "job_id": "'silo-quarantine-' + string(payload.lot_id)",
+          "action": "'recondition_wakeup'",
+          "schedule_type": "'delay'",
           "delay_seconds": "30",
-          "target_type": "'PotatoReconditioningWakeup'",
-          "target_group": "'mesh'",
-          "target_producer": "string(payload.lot_id)",
-          "payload": "'{\"lot_id\":\"' + string(payload.lot_id) + '\",\"silo_id\":\"silo-01\",\"target_oil_temp\":178.5,\"target_belt_speed\":32.0}'"
+          "custom_payload": "'{\"lot_id\":\"' + string(payload.lot_id) + '\",\"silo_id\":\"silo-01\",\"target_oil_temp\":178.5,\"target_belt_speed\":32.0}'"
         }
       },
       {
@@ -202,7 +203,7 @@ The deterministic mathematics (Models A, B, and C), threshold decisions, safety 
       {
         "reactor_id": "potato-silo-awakening-fryer-actuator",
         "input_message_type": "SystemCronJob",
-        "trigger_condition": "has(payload.job_id) && payload.job_id.startsWith('silo-quarantine-')",
+        "trigger_condition": "(has(payload.scheduled_event_id) && payload.scheduled_event_id.startsWith('silo-quarantine-')) || (has(payload.job_id) && payload.job_id.startsWith('silo-quarantine-')) || (has(payload.action) && payload.action == 'recondition_wakeup')",
         "output_message_type": "ModbusSet",
         "transformation_expression": {
           "target_device": "'fryer_controller'",
@@ -211,6 +212,20 @@ The deterministic mathematics (Models A, B, and C), threshold decisions, safety 
           "value": "178.5",
           "scale_factor": "10.0",
           "description": "'Post-reconditioning fryer oil temperature setpoint (178.5 C)'"
+        }
+      },
+      {
+        "reactor_id": "potato-plc-readback-verifier",
+        "input_message_type": "ModbusStatus",
+        "trigger_condition": "has(payload.status) && payload.status == 'SUCCESS' && has(payload.register_address)",
+        "output_message_type": "ModbusGet",
+        "transformation_expression": {
+          "target_device": "string(payload.target_device)",
+          "register_type": "'holding'",
+          "register_address": "int(payload.register_address)",
+          "quantity": "1",
+          "scale_factor": "(int(payload.register_address) == 100 || int(payload.register_address) == 200) ? 10.0 : 1.0",
+          "request_id": "'verify-' + string(payload.command_id)"
         }
       }
     ]
@@ -253,28 +268,38 @@ Application contracts are declared in [`potato_message_types.json`](./potato_mes
 
 ---
 
-### Step 2: Ingest Schemas & Import Plugins
+### Step 2: Ingest Schemas & Certify/Import Plugins
 ```bash
-# 1. Merge application schemas
-go run ./cmd/bindu-studio message-types merge \
+# 1. Audit retention & routing offline
+./.e2e-root/current/bin/bindu-studio message-types advise \
+    --file ./public/console/docs/potato-processing-pipeline-tutorial/potato_message_types.json \
+    --reactors-file ./public/console/docs/potato-processing-pipeline-tutorial/poc_cel_reactor_config.json \
+    --reactors-file ./public/console/docs/potato-processing-pipeline-tutorial/poc_semantic_reactor_config.json \
+    --reactors-file ./public/console/docs/potato-processing-pipeline-tutorial/poc_dashboards.json \
+    --reactors-file ./public/console/docs/potato-processing-pipeline-tutorial/potato_mas_solution.json \
+    --reactors-file ./public/console/docs/potato-processing-pipeline-tutorial/bindu-modbus-plugin/plugin.json
+
+# 2. Merge application schemas
+./.e2e-root/current/bin/bindu-studio message-types merge \
     --in-path ./public/console/docs/potato-processing-pipeline-tutorial/potato_message_types.json \
-    --all \
+    --all --yes \
     --auth console:StrongPass123
 
-# 2. Package and import the Modbus BPR plugin
-cd public/console/docs/potato-processing-pipeline-tutorial/bindu-modbus-plugin
-GOCACHE=/tmp/gocache go build -o bindu-modbus-plugin .
-tar -czf ../bindu-modbus-plugin.tar.gz bindu-modbus-plugin plugin.json
-cd ../../../..
+# 3. Certify and import the Modbus BPR plugin
+./.e2e-root/current/bin/bindu-studio plugin certify \
+    --source ./public/console/docs/potato-processing-pipeline-tutorial/bindu-modbus-plugin \
+    --config ./public/console/docs/potato-processing-pipeline-tutorial/potato_message_types.json \
+    --out ./public/console/docs/potato-processing-pipeline-tutorial/bindu-modbus-plugin.tar.gz \
+    --target linux/amd64
 
-go run ./cmd/bindu-studio plugin import \
+./.e2e-root/current/bin/bindu-studio plugin import \
     ./public/console/docs/potato-processing-pipeline-tutorial/bindu-modbus-plugin.tar.gz \
     --auth console:StrongPass123
 ```
 
 ---
 
-### Step 3, 4 & 5: Apply Root-Only Solution Bundle & Execute the OTA Triptych
+### Step 3, 4 & 5: Apply Solution Bundle, Execute OTA Triptych & Publish `ModbusConfig`
 
 Deploy everything in a single automated step using [`deploy_mas_solution.sh`](./deploy_mas_solution.sh):
 
@@ -335,10 +360,11 @@ Trace the active reconditioning schedules and hardware executions in `v_messages
 ```sql
 SELECT 
     "$when" AS scheduled_at,
+    "$id" AS event_id,
     "$producer" AS lot_id,
-    json_extract(raw_json, '$.fields.job_id') AS job_id,
-    CAST(json_extract(raw_json, '$.fields.delay_seconds') AS INTEGER) AS duration_seconds,
-    json_extract(raw_json, '$.fields.target_type') AS wakeup_target
+    json_extract(raw_json, '$.fields.action') AS action,
+    json_extract(raw_json, '$.fields.schedule_type') AS schedule_type,
+    CAST(json_extract(raw_json, '$.fields.delay_seconds') AS INTEGER) AS duration_seconds
 FROM v_messages 
 WHERE "$type" = 'SystemScheduledEvent'
 ORDER BY "$when" DESC LIMIT 5;
@@ -364,6 +390,6 @@ ORDER BY "$when" ASC;
 ## 🛡️ Guardrail Compliance Summary
 
 1. **Strict MQTT Ingress:** Dock scanner events are published strictly to `bindu/in` via TLS.
-2. **Root-Only Isolation:** All AI vision, scheduling, and Modbus communications run strictly on `root` (`target_nodes: ["root"]`), leaving edge nodes unburdened.
+2. **Co-Located Edge Vision & Root Actuation:** `potato-llava-optical-analyzer` executes on `bindu-minis` (co-located with `192.168.12.160:11434` Ollama and gated via CEL `trigger_condition`), while CEL Horn-clause kinetics, scheduling, and `bindu-modbus-plugin` run on `root` (`mesh_nodes: ["root", "bindu-minis"]`).
 3. **Semantic Partitioning:** `$producer` is strictly preserved as `lot-potato-XXXX` throughout the lifecycle, ensuring pristine Zero-RAG SQL isolation.
-4. **Mathematical Clamping:** All CEL thermodynamic derivations are bounded with `ai.clamp(..., min, max)` to guarantee safe industrial operating envelopes.
+4. **Mathematical Clamping & Closed-Loop Readback:** All CEL thermodynamic derivations are bounded with `ai.clamp(..., min, max)` and successful PLC writes trigger `ModbusGet` readback verification (`potato-plc-readback-verifier`).

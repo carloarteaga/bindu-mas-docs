@@ -5,8 +5,8 @@
 In Bindu, an **Ontology** is not an abstract, academic RDF/OWL file disconnected from operations. It is the **living, formal model of reality** running across the edge mesh:
 
 * **Concept Nodes (Ground Terms & Invariants)**: Formally declared in `poc_message_types.json` / `MessageTypeConfig` schemas (with strict typing, retention policies, longevity, and directionality rules).
-* **Deductive Horn Clauses ($P_1 \land P_2 \dots \rightarrow Q$)**: Google CEL reactors evaluating real-time propositions in sub-microsecond Go memory.
-* **Ground Term Extractors**: Semantic AI reactors (SLMs, VLMs) translating analog sensor inputs into structured facts.
+* **Deductive Horn Clauses ($P_1 \land P_2 \dots \rightarrow Q$)**: Google CEL reactors evaluating real-time propositions in sub-microsecond Go memory and holding sole execution authority (**"AI Perceives. Math Acts."**).
+* **Ground Term Extractors**: Semantic AI reactors (SLMs, VLMs) translating analog sensor inputs into structured facts with zero execution authority.
 * **Empirical Ledger Event Activity**: The immutable SQLite WAL transaction log (`v_messages`), recording every assertion, producer, and derivation timestamp.
 
 ---
