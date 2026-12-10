@@ -1,0 +1,152 @@
+# Bindu Intel N95 Evaluation Kit (v1.0.0 — `linux/amd64`)
+
+Self-contained edge evaluation sandbox for **Intel N95 / low-wattage x86_64 industrial gateways**.
+This kit installs the **complete, full-featured Bindu Core runtime** (identical to production builds—no disabled engine modules, protocols, or auditing capabilities); its only restrictions are the evaluation topology limit (`max_nodes=2`) and the evaluation usage terms specified in [EVALUATION_LICENSE.md](./EVALUATION_LICENSE.md).
+
+---
+
+## 1. Kit Contents
+
+| Path | Purpose |
+|---|---|
+| `bin/bindu-root` | Core Root control plane, MQTT/TLS broker, SQLite WAL ledger, CEL & AI orchestrators (`v1.0.0`) |
+| `bin/bindu-node` | Edge gateway runtime (`node-1`) linked to `root` over mTLS (`v1.0.0`) |
+| `bin/bindu-studio` | Declarative compiler, validator, vault, benchmark, ISO auditor, and OTA CLI (`v1.0.0`) |
+| `bin/bindu-eval-setup` | Orchestrator for licensing, IP/presence reconciliation, AI backend setup, service lifecycle, and auditing |
+| `bin/bindu-eval-sim` | Industrial MQTT telemetry simulator (`bindu/in` over TLS) + lightweight OpenAI-compatible mock server |
+| `solutions/grid-substation-guard/` | Complete microgrid protection MAS (`solution.json`, `solution.bundle.json`, schemas, CEL/AI reactors, dashboards) |
+| `ota-offline-pack/` | Pre-certified `bindu-grid-watchdog-plugin-1.0.0.tar.gz` + script for 100% offline OTA rollout |
+| `config/license.key` | Bundled 60-day evaluation license (`max_nodes=2`: `root` + `node-1`; refreshed automatically from GitHub when online) |
+| `EVALUATION_LICENSE.md` | Evaluation terms, non-production disclaimer, and USPTO **Patent Pending (`64/215,969`)** notice |
+| `EVAL_KIT_ARCHITECTURE_AND_CONTEXT.md` | Explains Bindu's AI-Agent authoring model, how `bindu-eval-setup` wraps `bindu-studio`, and why the canned solution exists |
+
+---
+
+## 2. Verification & Quick Start
+
+Verify the release archive integrity before extracting (`linux/amd64` only):
+```bash
+sha256sum -c bindu-n95-eval-kit-linux-amd64.tar.gz.sha256
+tar -xzf bindu-n95-eval-kit-linux-amd64.tar.gz
+cd bindu-n95-eval-kit
+```
+
+Run from the extracted kit directory (`./bindu-n95-eval-kit/`):
+
+> **Local Sandbox Credentials Note:** `console / StrongPass123` is pre-configured strictly for the local loopback sandbox (`127.0.0.1`). Do not expose default evaluation credentials on untrusted networks.
+
+### Option A — Interactive Wizard
+```bash
+./bindu-eval-setup
+```
+
+### Option B — Local Ollama (`auto` or `ollama`)
+Recommended on Intel N95 (16 GB RAM, 4 cores) with `qwen2.5:0.5b` or `llama3.2:1b`:
+```bash
+# Auto-detects Ollama at http://127.0.0.1:11434/api/tags (falls back to mock if absent)
+./bindu-eval-setup --ai-mode=auto
+
+# Or pin an explicit Ollama model:
+./bindu-eval-setup --ai-mode=ollama --ai-model=qwen2.5:0.5b
+```
+
+### Option C — Cloud OpenAI-Compatible Endpoint (`cloud`)
+Stores the API key encrypted in `root/runtime/config/accessControlConfig.brs` (`secret:EVAL_CLOUD_API_KEY`) — never written in plaintext:
+```bash
+export MY_CLOUD_KEY="sk-..."
+./bindu-eval-setup \
+  --ai-mode=cloud \
+  --ai-endpoint="https://api.openai.com/v1/chat/completions" \
+  --ai-model="gpt-4o-mini" \
+  --ai-key-env=MY_CLOUD_KEY
+```
+
+### Option D — Offline Mock Mode (`mock`)
+Zero-internet evaluation using the built-in OpenAI-compatible mock inference server:
+```bash
+./bindu-eval-setup --refresh-license=false --ai-mode=mock
+```
+
+### Running Under `systemd`
+```bash
+./bindu-eval-setup --systemd=true --ai-mode=auto
+```
+
+---
+
+## 3. Running the Microgrid Telemetry Simulator (`bindu-eval-sim`)
+
+The canned `grid-substation-guard` scenario implements:
+1. **`SubstationTelemetry`** (`routing: ["local", "parent"]`, `retentionMode: "count"`, `retentionValue: 50`) ingested over MQTT TLS (`bindu/in`).
+2. **Pre-Inference CEL Gate (`grid-telemetry-cel-gate`):** Short-circuits nominal readings (`59.85 <= frequency_hz <= 60.15 && transformer_temp_c < 75.0`) in `<1 ms` with **0 LLM tokens**; emits `GridAnomalyTrigger` only on excursions.
+3. **Isolated AI Perception (`grid-risk-assessor`):** Hydrates the last 5 `SubstationTelemetry` readings for `$producer` via bounded SQL (`LIMIT 5`) and emits `GridRiskAssessment`.
+4. **Post-Inference Mathematical Authority (`grid-breaker-clamp-actuator`):** Applies `ai.clamp` (`[13.1, 14.5] kV`, `[25.0, 100.0] %`) and emits `BreakerSetpointCmd` (`routing: ["local", "child"]`, `$node-dest: "node-1"`) with `$correlation_id`, `$causation_id`, and `$trace`.
+
+Run a 30-sample mixed run (90% nominal, 10% anomalies):
+```bash
+./bindu-eval-sim --count 30 --interval 200ms --scenario mixed
+```
+
+Useful simulator options:
+- Continuous stream until `Ctrl+C`: `./bindu-eval-sim --count 0 --interval 500ms`
+- Stress-test anomalies only: `./bindu-eval-sim --count 10 --interval 1s --scenario anomaly`
+- Nominal-only 0-token gate verification: `./bindu-eval-sim --count 50 --interval 100ms --scenario nominal`
+
+---
+
+## 4. Air-Gap / Zero-Egress Audit & Report Generation
+
+Run automated benchmarking, ISO/IEC conformance checks, causal lineage SQL verification, and `/proc` socket zero-egress auditing:
+```bash
+./bindu-eval-setup --audit --test-airgap
+```
+This produces `./EVALUATION_REPORT.md` containing:
+- Message ledger counts across `SubstationTelemetry`, `GridAnomalyTrigger`, `GridRiskAssessment`, `BreakerSetpointCmd`, `AICognitiveProfile`, `NodePresence`, and `ParentPresence`
+- Full causal derivation table (`$correlation_id`, `$causation_id`, `$trace`, `$node-dest`, clamped tap/breaker setpoints)
+- `bindu-studio mesh health` snapshot
+- `bindu-studio doctor benchmark` latency & bottleneck report
+- `bindu-studio iso audit all` conformance summary (IEC 62443, ISO/IEC 25010, 27001, 42001, 20922, ISO 19111)
+- `--test-airgap` `/proc/<pid>/fd` + `/proc/net/{tcp,tcp6,udp,udp6}` socket audit confirming zero external connections outside localhost/LAN
+
+---
+
+## 5. Offline OTA Rollout Validation (`./ota-offline-pack/`)
+
+Validate the full `runtime baseline accept -> runtime desired commit -> runtime update wizard` pipeline **100% offline** by deploying the pre-certified `bindu-grid-watchdog-plugin` (`1.0.0`) onto `node-1`:
+```bash
+./ota-offline-pack/run-ota-offline.sh
+```
+Check node convergence afterward:
+```bash
+./bin/bindu-studio mesh health --base-dir ./root
+```
+
+---
+
+## 6. Lifecycle Control (`--stop`, `--reset`)
+
+- **Stop processes / services cleanly:**
+  ```bash
+  ./bindu-eval-setup --stop
+  ```
+- **Reset sandbox data/logs to repeat from a clean state:**
+  ```bash
+  ./bindu-eval-setup --reset
+  ```
+
+---
+
+## 7. Intel N95 Tuning Notes
+
+- **Concurrency (`max_concurrency: 1`):** Prevents CPU thrashing on 4-core Alder Lake-N (N95) when running local SLMs alongside Go core reactors.
+- **Zero-Token CEL Pre-Gate:** Dropping ~90% of nominal 500ms telemetry in sub-millisecond CEL reduces local SLM CPU/thermal load by an order of magnitude.
+- **Sliding Window Retention (`count: 50`):** Prevents unbounded SQLite WAL growth on embedded eMMC/NVMe storage while matching the bounded `LIMIT 5` `context_query`.
+- **Context Window Budget:** Keep `history_count <= 5` when running quantized `qwen2.5:0.5b` or `llama3.2:1b` on N95 to stay well within default `num_ctx` and keep inference latency sub-second.
+
+---
+
+## 8. Licensing, Monthly Renewal & Patent Notice
+
+- **Rolling 60-Day Evaluation License (`max_nodes=2`):** The bundled `./config/license.key` authorizes `root` + 1 local edge gateway (`node-1`) for 60 days. Updated evaluation keys are published on the 1st of every month to `https://raw.githubusercontent.com/carloarteaga/bindu-mas-docs/main/eval-kit/license.key`; re-running `./bindu-eval-setup` automatically refreshes `./config/license.key` unless `--refresh-license=false` is passed for air-gap testing.
+- **Patent Pending Notice:** **U.S. Provisional Patent Application No. `64/215,969`** (filed December 9, 2026 — *Deterministic Edge Operating Substrate with Cognitive Admission Control and Bounded Context Compilation for Distributed Multi-Agent Systems*, Inventor: Carlos Arteaga Barrueto).
+- See [EVALUATION_LICENSE.md](./EVALUATION_LICENSE.md) for complete non-commercial evaluation terms and safety disclaimers.
