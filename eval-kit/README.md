@@ -1,7 +1,7 @@
 # Bindu Intel N95 Evaluation Kit (v1.0.0 — `linux/amd64`)
 
 Self-contained edge evaluation sandbox for **Intel N95 / low-wattage x86_64 industrial gateways**.
-This kit installs the **complete, full-featured Bindu Core runtime** (identical to production builds—no disabled engine modules, protocols, or auditing capabilities); its only restrictions are the evaluation topology limit (`max_nodes=2`) and the evaluation usage terms specified in [EVALUATION_LICENSE.md](./EVALUATION_LICENSE.md).
+This kit installs the **complete, full-featured Bindu Core runtime** (identical to production builds—no disabled engine modules, protocols, or auditing capabilities); its only restrictions are the evaluation topology limit (`max_nodes=2`, where `root` and `node-1` count as the 2 nodes) and the evaluation usage terms specified in [EVALUATION_LICENSE.md](./EVALUATION_LICENSE.md).
 
 ---
 
@@ -16,7 +16,7 @@ This kit installs the **complete, full-featured Bindu Core runtime** (identical 
 | `bin/bindu-eval-sim` | Industrial MQTT telemetry simulator (`bindu/in` over TLS) + lightweight OpenAI-compatible mock server |
 | `solutions/grid-substation-guard/` | Complete microgrid protection MAS (`solution.json`, `solution.bundle.json`, schemas, CEL/AI reactors, dashboards) |
 | `ota-offline-pack/` | Pre-certified `bindu-grid-watchdog-plugin-1.0.0.tar.gz` + script for 100% offline OTA rollout |
-| `config/license.key` | Bundled 60-day evaluation license (`max_nodes=2`: `root` + `node-1`; refreshed automatically from GitHub when online) |
+| `config/license.key` | Bundled 60-day evaluation license (`max_nodes=2`: `root` + `node-1` count as the 2 licensed nodes; offline by default; pass `--refresh-license=true` to check GitHub) |
 | `EVALUATION_LICENSE.md` | Evaluation terms, non-production disclaimer, and USPTO **Patent Pending (`64/215,969`)** notice |
 | `EVAL_KIT_ARCHITECTURE_AND_CONTEXT.md` | Explains Bindu's AI-Agent authoring model, how `bindu-eval-setup` wraps `bindu-studio`, and why the canned solution exists |
 
@@ -33,7 +33,7 @@ cd bindu-n95-eval-kit
 
 Run from the extracted kit directory (`./bindu-n95-eval-kit/`):
 
-> **Local Sandbox Credentials Note:** `console / StrongPass123` is pre-configured strictly for the local loopback sandbox (`127.0.0.1`). Do not expose default evaluation credentials on untrusted networks.
+> **Local Sandbox Credentials Note:** On first setup, `bindu-eval-setup` generates a random console password for user `console` and stores it in `./run/eval-state.json` (printed at the end of setup). You can override it with `--auth user:pass`. Do not expose evaluation credentials on untrusted networks.
 
 ### Option A — Interactive Wizard
 ```bash
@@ -62,9 +62,9 @@ export MY_CLOUD_KEY="sk-..."
 ```
 
 ### Option D — Offline Mock Mode (`mock`)
-Zero-internet evaluation using the built-in OpenAI-compatible mock inference server:
+Zero-internet evaluation using the built-in OpenAI-compatible mock inference server (and locally vendored Web Console assets in `public/console/vendor/`):
 ```bash
-./bindu-eval-setup --refresh-license=false --ai-mode=mock
+./bindu-eval-setup --ai-mode=mock
 ```
 
 ### Running Under `systemd`
@@ -105,7 +105,7 @@ This produces `./EVALUATION_REPORT.md` containing:
 - Full causal derivation table (`$correlation_id`, `$causation_id`, `$trace`, `$node-dest`, clamped tap/breaker setpoints)
 - `bindu-studio mesh health` snapshot
 - `bindu-studio doctor benchmark` latency & bottleneck report
-- `bindu-studio iso audit all` conformance summary (IEC 62443, ISO/IEC 25010, 27001, 42001, 20922, ISO 19111)
+- `bindu-studio iso audit all` technical controls self-check (controls aligned with IEC 62443, ISO/IEC 25010, 27001, 42001, 20922, ISO 19111; not an external certification)
 - `--test-airgap` `/proc/<pid>/fd` + `/proc/net/{tcp,tcp6,udp,udp6}` socket audit confirming zero external connections outside localhost/LAN
 
 ---
@@ -116,9 +116,9 @@ Validate the full `runtime baseline accept -> runtime desired commit -> runtime 
 ```bash
 ./ota-offline-pack/run-ota-offline.sh
 ```
-Check node convergence afterward:
+Check node convergence afterward (use the credentials printed by `bindu-eval-setup` or stored in `./run/eval-state.json`):
 ```bash
-./bin/bindu-studio mesh health --base-dir ./root
+./root/bin/bindu-studio mesh health --base-dir ./root --auth console:<password>
 ```
 
 ---
@@ -147,6 +147,6 @@ Check node convergence afterward:
 
 ## 8. Licensing, Monthly Renewal & Patent Notice
 
-- **Rolling 60-Day Evaluation License (`max_nodes=2`):** The bundled `./config/license.key` authorizes `root` + 1 local edge gateway (`node-1`) for 60 days. Updated evaluation keys are published on the 1st of every month to `https://raw.githubusercontent.com/carloarteaga/bindu-mas-docs/main/eval-kit/license.key`; re-running `./bindu-eval-setup` automatically refreshes `./config/license.key` unless `--refresh-license=false` is passed for air-gap testing.
+- **Rolling 60-Day Evaluation License (`max_nodes=2`):** The bundled `./config/license.key` authorizes **2 nodes total (`root` + `node-1` count as the 2 nodes)**. Updated evaluation keys are published on the 1st of every month to `https://raw.githubusercontent.com/carloarteaga/bindu-mas-docs/main/eval-kit/license.key`; by default `--refresh-license=false` keeps the sandbox 100% offline, and passing `--refresh-license=true` checks GitHub for a newer key.
 - **Patent Pending Notice:** **U.S. Provisional Patent Application No. `64/215,969`** (filed December 9, 2026 — *Deterministic Edge Operating Substrate with Cognitive Admission Control and Bounded Context Compilation for Distributed Multi-Agent Systems*, Inventor: Carlos Arteaga Barrueto).
 - See [EVALUATION_LICENSE.md](./EVALUATION_LICENSE.md) for complete non-commercial evaluation terms and safety disclaimers.

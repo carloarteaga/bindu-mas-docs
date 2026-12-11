@@ -24,7 +24,7 @@ Evaluating Bindu on edge hardware (such as an Intel N95 mini PC) should not requ
 
 `bindu-eval-setup` and the canned `solutions/grid-substation-guard/` bundle eliminate that barrier:
 - **Zero-Agent Evaluation:** An AI Software Agent (**Agy**) authored and certified the `grid-substation-guard` artifacts once using Bindu's Pedagogical Corpus and `bindu-studio` dry-run toolchain. Those validated artifacts ship directly inside `solutions/grid-substation-guard/`.
-- **Deterministic Automation in Go:** `cmd/bindu-eval-setup` encapsulates what an interactive agent session would normally do—PKI generation, mTLS mesh wiring, secret vault storage, schema propagation, reactor deployment, presence verification, and ISO/air-gap auditing—into a single standalone binary so hardware evaluators can go from zero to a live 2-node cluster in under two minutes.
+- **Deterministic Automation in Go:** `cmd/bindu-eval-setup` encapsulates what an interactive agent session would normally do—PKI generation, mTLS mesh wiring, secret vault storage, schema propagation, reactor deployment, presence verification, and ISO/air-gap auditing—into a single standalone binary so hardware evaluators can go from zero to a live 2-node cluster (`root` + `node-1` count as the 2 nodes) in under two minutes.
 
 ---
 
@@ -33,7 +33,7 @@ Evaluating Bindu on edge hardware (such as an Intel N95 mini PC) should not requ
 Rather than hiding proprietary magic, `./bin/bindu-eval-setup` (`cmd/bindu-eval-setup/`) simply orchestrates standard Bindu configurations and invokes the exact same **`bindu-studio`** CLI commands an AI Developer Agent executes:
 
 ### Phase A — Sandbox Materialization & PKI Bootstrap (`tls_mesh.go`)
-1. Validates or refreshes `./config/license.key` (`--refresh-license=true` downloads from GitHub with a 5s timeout; offline/air-gapped hosts keep the bundled key) and stages canonical split-layout directories under `./root/` and `./node-1/`, copying the license to `./root/runtime/installer-token.json`.
+1. Validates `./config/license.key` (offline by default with `--refresh-license=false`; passing `--refresh-license=true` checks GitHub with a 5s timeout) and stages canonical split-layout directories under `./root/` and `./node-1/`, copying the license to `./root/runtime/installer-token.json`.
 2. Detects host IPv4 (`--ip`), allocates non-conflicting local ports for Console, Studio, mTLS mesh MQTT, MQTT integration ingress (`bindu/in`), WebSocket, and REST SQL query, writing `binduConfig.json`, `mesh.json`, and `last_parent.json`.
 3. Generates an offline sandbox Root CA (`ca.crt`) and leaf mTLS certificates (`root.crt`/`root.key` for `root`; `server.crt`/`server.key` for `node-1`).
 4. Resolves the inference backend (`auto`, `ollama`, `cloud`, or `mock`). When `--ai-mode=cloud` is selected, secrets are never written in plaintext to JSON manifests; `bindu-eval-setup` invokes:

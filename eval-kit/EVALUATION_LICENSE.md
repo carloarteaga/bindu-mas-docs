@@ -18,8 +18,8 @@ Subject to compliance with the terms below, you are granted a revocable, non-exc
 
 ### Bundled Token Constraints
 - **Deployment Scope:** Dedicated public evaluation deployment (`Public Eval Kit`)
-- **Topology Ceiling:** `max_nodes = 2` (covers `root` control plane + **1** local edge gateway `node-1`)
-- **Validity Window:** **60 days** per issued token (`eval-kit/license.key`). Tokens are refreshed every **30 days** at the beginning of each month in the official documentation repository; running `./bindu-eval-setup` (with default `--refresh-license=true`) automatically retrieves the latest active token when internet access is present, or preserves the bundled token in `--refresh-license=false` / air-gapped environments.
+- **Topology Ceiling:** `max_nodes = 2` (`root` control plane + `node-1` edge gateway count together as the 2 licensed nodes)
+- **Validity Window:** **60 days** per issued token (`eval-kit/license.key`). Tokens are refreshed every **30 days** at the beginning of each month in the official documentation repository; `--refresh-license=false` is the offline default, and passing `--refresh-license=true` retrieves the latest active token when internet access is present.
 
 ---
 
