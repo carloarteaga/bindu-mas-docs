@@ -11,7 +11,7 @@ All rights not expressly granted under this Evaluation Agreement are reserved.
 
 ## 2. Evaluation License Grant (60-Day Rolling Window)
 
-Subject to compliance with the terms below, you are granted a revocable, non-exclusive, non-transferable, non-sublicensable license to install and execute the compiled binaries included in the **Bindu Intel N95 Evaluation Kit (`linux/amd64`)** solely for:
+Subject to compliance with the terms below, you are granted a revocable, non-exclusive, non-transferable, non-sublicensable license to install and execute the compiled binaries included in the **Bindu Intel N95 Evaluation Kit (`linux/amd64` and `linux/arm64`)** solely for:
 
 1. **Technical evaluation, functional validation, and performance benchmarking** in an isolated lab or sandbox environment;
 2. **Non-commercial research and proof-of-concept testing** of the bundled `grid-substation-guard` scenario and custom MAS schemas/reactors.

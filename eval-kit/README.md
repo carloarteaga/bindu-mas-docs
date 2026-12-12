@@ -1,6 +1,6 @@
-# Bindu Intel N95 Evaluation Kit (v1.0.0 — `linux/amd64`)
+# Bindu Intel N95 & ARM64 Evaluation Kit (v1.0.0 — `linux/amd64`, `linux/arm64`)
 
-Self-contained edge evaluation sandbox for **Intel N95 / low-wattage x86_64 industrial gateways**.
+Self-contained edge evaluation sandbox for **Intel N95 / x86_64 industrial gateways** (`linux/amd64`) and **ARM64 gateways / Apple Silicon VMs** (`linux/arm64`).
 This kit installs the **complete, full-featured Bindu Core runtime** (identical to production builds—no disabled engine modules, protocols, or auditing capabilities); its only restrictions are the evaluation topology limit (`max_nodes=2`, where `root` and `node-1` count as the 2 nodes) and the evaluation usage terms specified in [EVALUATION_LICENSE.md](./EVALUATION_LICENSE.md).
 
 ---
@@ -24,8 +24,9 @@ This kit installs the **complete, full-featured Bindu Core runtime** (identical 
 
 ## 2. Verification & Quick Start
 
-Verify the release archive integrity before extracting (`linux/amd64` only):
+Verify the release archive integrity before extracting (`linux/amd64` or `linux/arm64`):
 ```bash
+# For Intel N95 / x86_64 (replace amd64 with arm64 for ARM64 gateways / Apple Silicon Linux VMs)
 sha256sum -c bindu-n95-eval-kit-linux-amd64.tar.gz.sha256
 tar -xzf bindu-n95-eval-kit-linux-amd64.tar.gz
 cd bindu-n95-eval-kit
@@ -41,13 +42,13 @@ Run from the extracted kit directory (`./bindu-n95-eval-kit/`):
 ```
 
 ### Option B — Local Ollama (`auto` or `ollama`)
-Recommended on Intel N95 (16 GB RAM, 4 cores) with `qwen2.5:0.5b` or `llama3.2:1b`:
+Recommended on Intel N95 (16 GB RAM, 4 cores) with `qwen2.5:1.5b` or `llama3.2:1b` (`1.5b`–`3b` recommended for >90% JSON schema completion; `qwen2.5:0.5b` can also be used for ultra-fast CPU latency & fail-closed gating checks):
 ```bash
 # Auto-detects Ollama at http://127.0.0.1:11434/api/tags (falls back to mock if absent)
 ./bindu-eval-setup --ai-mode=auto
 
 # Or pin an explicit Ollama model:
-./bindu-eval-setup --ai-mode=ollama --ai-model=qwen2.5:0.5b
+./bindu-eval-setup --ai-mode=ollama --ai-model=qwen2.5:1.5b
 ```
 
 ### Option C — Cloud OpenAI-Compatible Endpoint (`cloud`)
@@ -82,7 +83,7 @@ The canned `grid-substation-guard` scenario implements:
 3. **Isolated AI Perception (`grid-risk-assessor`):** Hydrates the last 5 `SubstationTelemetry` readings for `$producer` via bounded SQL (`LIMIT 5`) and emits `GridRiskAssessment`.
 4. **Post-Inference Mathematical Authority (`grid-breaker-clamp-actuator`):** Applies `ai.clamp` (`[13.1, 14.5] kV`, `[25.0, 100.0] %`) and emits `BreakerSetpointCmd` (`routing: ["local", "child"]`, `$node-dest: "node-1"`) with `$correlation_id`, `$causation_id`, and `$trace`.
 
-Run a 30-sample mixed run (90% nominal, 10% anomalies):
+Run a 30-sample mixed run (90% nominal, 10% anomalies; `--verify-timeout` auto-scales to `180s` when `ai_mode=ollama` is active in `./run/eval-state.json` and returns a non-zero exit code if any anomaly fails to complete):
 ```bash
 ./bindu-eval-sim --count 30 --interval 200ms --scenario mixed
 ```
@@ -141,7 +142,7 @@ Check node convergence afterward (use the credentials printed by `bindu-eval-set
 - **Concurrency (`max_concurrency: 1`):** Prevents CPU thrashing on 4-core Alder Lake-N (N95) when running local SLMs alongside Go core reactors.
 - **Zero-Token CEL Pre-Gate:** Dropping ~90% of nominal 500ms telemetry in sub-millisecond CEL reduces local SLM CPU/thermal load by an order of magnitude.
 - **Sliding Window Retention (`count: 50`):** Prevents unbounded SQLite WAL growth on embedded eMMC/NVMe storage while matching the bounded `LIMIT 5` `context_query`.
-- **Context Window Budget:** Keep `history_count <= 5` when running quantized `qwen2.5:0.5b` or `llama3.2:1b` on N95 to stay well within default `num_ctx` and keep inference latency sub-second.
+- **Context Window Budget:** Keep `history_count <= 5` when running quantized `qwen2.5:1.5b`–`3b` or `llama3.2:1b` (or `qwen2.5:0.5b`) on N95 to stay well within default `num_ctx` and balance >90% JSON schema completion with low CPU latency.
 
 ---
 

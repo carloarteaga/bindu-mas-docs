@@ -76,9 +76,9 @@ Once `bindu-root` responds on `/api/v1/lifecycle/status`, `bindu-eval-setup` dri
 ### Phase C — Audit, Conformance & Zero-Egress Verification (`audit_airgap.go`)
 When `--audit` / `--test-airgap` is run, `bindu-eval-setup` executes native `bindu-studio` tooling and kernel socket inspection:
 ```bash
-bindu-studio doctor benchmark --root-url http://127.0.0.1:<studio_port> --format md
-bindu-studio iso audit all --base-dir ./root --format json
-bindu-studio mesh health --base-dir ./root
+bindu-studio doctor benchmark --root-url http://127.0.0.1:<studio_port> --auth <user:pass> --format md
+bindu-studio iso audit --standard all --base-dir ./root --format json
+bindu-studio mesh health --base-dir ./root --auth <user:pass>
 ```
 Alongside read-only SQL queries against `POST /api/v1/messages/sql` (`v_messages` lineage inspection for `$correlation_id`, `$causation_id`, `$trace`) and `/proc/<pid>/fd` + `/proc/net/{tcp,tcp6,udp,udp6}` socket inspection to produce `./EVALUATION_REPORT.md`.
 
@@ -108,11 +108,14 @@ To demonstrate zero-internet edge software delivery, `./ota-offline-pack/run-ota
      --all --yes --base-dir ./root --auth <user:pass>
    cp ./root/runtime/config/messageTypesConfiguration.json ./node-1/runtime/config/messageTypesConfiguration.json
    ```
-2. **`[2/5]` Import and Assign the Certified BPR Plugin Bundle (`linux/amd64`):**
+2. **`[2/5]` Stage and Assign the Certified BPR Plugin Bundle (`linux/amd64` or `linux/arm64`) to `node-1` only:**
    ```bash
-   ./root/bin/bindu-studio plugin apply \
-     --bundle ./ota-offline-pack/bindu-grid-watchdog-plugin-1.0.0.tar.gz \
-     --target node --node node-1 --base-dir ./root --auth <user:pass>
+   ./root/bin/bindu-studio plugin import \
+     ./ota-offline-pack/bindu-grid-watchdog-plugin-1.0.0.tar.gz \
+     --base-dir ./root
+   ./root/bin/bindu-studio plugin register \
+     --plugin bindu-grid-watchdog-plugin --target node --node node-1 \
+     --base-dir ./root
    ```
 3. **`[3/5]` Accept Pre-Rollout Runtime Baseline:**
    ```bash
@@ -155,4 +158,4 @@ After validating Bindu with the packaged runtime and tools (`bin/bindu-root`, `b
 2. Describe your domain invariants, telemetry cadence, and downstream actions.
 3. The agent authors new `poc_*.json` manifests and BPR plugins, validates every hop with `bindu-studio ... dry-run`, and deploys cleanly via `bindu-studio`—without changing a single line of the Bindu core engine.
 
-*(In the core repository, two maintainer helper scripts reproduce and maintain these release artifacts: `scripts/build-n95-eval-kit.sh` compiles all 5 `linux/amd64` binaries with `-trimpath`, issues the 60-day `license.key`, validates MAS artifacts & certifies `bindu-grid-watchdog-plugin`, and packages the `.tar.gz` + `.sha256`; `scripts/refresh-eval-license.sh` renews `license.key` via `cmd/bindu-lic` for monthly publication.)*
+*(In the core repository, two maintainer helper scripts reproduce and maintain these release artifacts: `scripts/build-n95-eval-kit.sh [amd64|arm64|all]` compiles all 5 binaries with `-trimpath`, issues the 60-day `license.key`, validates MAS artifacts & certifies `bindu-grid-watchdog-plugin` for the target architecture, and packages the `.tar.gz` + `.sha256`; `scripts/refresh-eval-license.sh` renews `license.key` via `cmd/bindu-lic` for monthly publication.)*
