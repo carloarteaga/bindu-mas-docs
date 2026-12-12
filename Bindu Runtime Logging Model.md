@@ -32,15 +32,28 @@ Bindu runtime logging is declared in the central `binduConfig.json` under `"logg
 - `retention_days`: Maximum time window in days retained by the host platform (default: `7`).
 - `max_size_mb`: Total disk quota ceiling in megabytes allocated to logs (default: `500`).
 - `output`: Stream destination (`stdout` or `stderr`; default: `stdout`).
+- `error_events`: Optional automatic forwarding of error logs into `ErrorEvent` messages (`enabled`: `true`/`false`, default `true`; `min_level`: `"ERROR"` or `"WARN"`, default `"ERROR"`; `cooldown_seconds`: `1..3600`, default `5`).
 
 ```json
 "logging": {
   "format": "json",
   "level": "INFO",
   "retention_days": 7,
-  "max_size_mb": 500
+  "max_size_mb": 500,
+  "error_events": {
+    "enabled": true,
+    "min_level": "ERROR",
+    "cooldown_seconds": 5
+  }
 }
 ```
+
+### Automatic `slog` → `ErrorEvent` Hook
+
+Bindu wraps the default `slog.Handler` with `ErrorEventSlogHandler` (`hookutils.NewErrorEventSlogHandler`):
+- **Lifecycle Gate**: Inactive during early startup (`InitRuntime`), activated only once the MQTT broker and `BinduHook` start (`StartMQTTServer`), and disabled immediately at the start of `waitForShutdown` before closing HTTP/MQTT/DBWriter.
+- **Non-Blocking & Anti-Recursion**: Enqueues into a bounded async worker (`256`), enforces per-signature cooldowns, redacts sensitive keys (`password`, `secret`, `token`, `api_key`, `authorization`, `auth`, `key`), and skips internal error-pipeline prefixes (`error-event.*`, `dbwriter.*`, `db.save.failed`, `shutdown.*`) as well as logs carrying `skip_error_event=true` or `WithSuppressLogErrorEvent(ctx)`.
+- **Structured Mapping**: Maps `slog.Record` into a canonical `ErrorEvent` with guaranteed `$id`, `severity`, `status: "active"`, `source_component: "logger"`, `error_type: LOG_<UPPER_SNAKE(msg)>`, `group_id` inferred from subsystem, and `origin_producer` resolved from `reactor_id` / `plugin_id` / `origin_producer` / `localNodeID`. See [error_events_user_guide.md](./error_events_user_guide.md).
 
 Bindu does **not** use file logging as the normal runtime model for root or node. The engine emits structured logs to stdout/stderr, where Linux `systemd` / `journald` collects, indexes, and enforces retention.
 

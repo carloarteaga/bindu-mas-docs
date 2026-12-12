@@ -12,6 +12,7 @@ Current top-level commands:
 - `config-state` — show whether config changes require restart.
 - `dashboards` — export, import, list, and validate declarative dashboards.
 - `doctor` — diagnostics commands (`paths`, `benchmark` / `bench` / `perf` for semantic latency and bottleneck analysis).
+- `error-event` (aliases `error-events`, `errors`, `err`) — inspect, filter, mark `fixed` or `deleted`, and purge `ErrorEvent` records (`list`, `summary`, `inspect`, `fix`, `purge`).
 - `fleet` — mass provision (`deploy`) and zero-config atomic release hot-swap (`push-binary`, alias `hot-swap`) for Bindu node fleets via concurrent Go SSH (`golang.org/x/crypto/ssh`).
 - `geo-locagram` — manage global WGS84 coordinates (`NodeGeoLocation`), indoor Cartesian planes (`NodeLocalGeometry`), batch import/export, offline validation, and spatial event queries.
 - `hall` — hierarchical command/flag help tree.
@@ -68,7 +69,7 @@ bindu-studio hall --format json
 - Configuration and policy:
   `system-config`, `access-control`, `license`
 - Operational tooling & security:
-  `doctor` (`paths`, `benchmark`), `security`, `iso`, `config-state`, `root-service`, `reset-bindu`, `self-update`
+  `doctor` (`paths`, `benchmark`), `error-event` (`list`, `summary`, `inspect`, `fix`, `purge`), `security`, `iso`, `config-state`, `root-service`, `reset-bindu`, `self-update`
 
 ## Guide Map
 
@@ -82,6 +83,7 @@ bindu-studio hall --format json
 - Scheduled Events & Time Engine: `scheduled_events_user_guide.md`
 - Geo-Locagram & Spatial Semantics: `bindu-studio-geo-locagram-user-guide.md`
 - Dashboards: `dashboards_user_guide.md`
+- Error Events & Resolution: `error_events_user_guide.md`
 - Doctor Benchmark & Semantic Latency: `doctor_benchmark_user_guide.md`
 - SQL Queries & State Rehydration: `queries_user_guide.md`
 - Mesh: `Bindu Studio Mesh User Manual.md`

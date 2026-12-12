@@ -37,7 +37,12 @@ To trace chains `MessageType1 -> Agent1 -> MessageType2 -> Agent2 -> MessageType
 * **`profile_linked`**: Linked through `AICognitiveProfile.source_event_id` and `RESTExecutionProfile.source_event_id`.
 * **`heuristic` / `mixed`**: Fallback for legacy samples lacking `$causation_id`; matches `MessageType1 -> MessageType2` by `$producer` / `$node-exec` within `--match-window` (default `5s`).
 * **Non-Dilution of Legacy Samples**: When exact `$trace_timing` spans (or `RFC3339Nano` transit timestamps) exist for an agent or node, `1s`-truncated legacy samples are excluded from latency percentiles (`p50/p95/p99`) so historical `0.00ms` rounding does not distort real sub-millisecond performance.
+* **Authoritative Error Rate & Resolved `ErrorEvent` Exclusion**:
+  * Agents with authoritative execution profiles (`RESTExecutionProfile`, `AICognitiveProfile`) compute `EXECS` and `ERR%` directly from `execution_status` on the measured profile set rather than double-counting `ErrorEvent` rows on top of successful profile latencies.
+  * Active `ErrorEvent` queries are bounded independently from profile queries so error bursts never evict `RESTExecutionProfile` or `AICognitiveProfile` rows from the analysis window.
+  * `ErrorEvent` records marked `status = "fixed"` or `status = "deleted"` (via Console or `bindu-studio error-event fix`) are immediately excluded from `Summary.ErrorEvents`, agent error attribution, and advisor checks. Runtime `slog` errors (`source_component = "logger"`) without an explicit `reactor_id` or `plugin_id` do not inflate agent `ERR%`.
 * **Data Coverage Diagnostics (`skip_reasons`)**: Explains when domain messages lack `$trace_timing`, when legacy `1s` transitions were excluded/rounded, or when all traffic originated locally on root.
+* **Clearer Header Counters**: CLI reports `Measurable: agents=<active_agents> (samples=<latency_samples>)` so distinct active agent count and sample count are unambiguous. Once an underlying bug is resolved, run `bindu-studio error-event fix --origin-producer <agent> --yes` (or use **✏️ Edit / Fix** in the Console Error Events modal) to clear stale active errors immediately. See [error_events_user_guide.md](./error_events_user_guide.md).
 
 ---
 

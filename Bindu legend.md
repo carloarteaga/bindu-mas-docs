@@ -58,7 +58,7 @@ Bindu Console
 ├─ Top Header
 │  ├─ 📦 MAS Scope Selector (filter Console views by active MAS solution)
 │  ├─ Hide / Show Mesh Monitor toggle
-│  ├─ ❗ Error Events drawer (live ErrorEvent notifications & connection status)
+│  ├─ ❗ Error Events modal (filter by severity/origin/type/status, inspect diagnostics, and ✏️ Edit/Fix/Delete resolved errors)
 │  └─ 🚪 Session / Logout
 │
 ├─ Left Sidebar (17 Modules)

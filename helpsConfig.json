@@ -20,7 +20,13 @@
         "file": "doctor_benchmark_user_guide.md",
         "title": "Operator & AI — Doctor Benchmark (Semantic Latency & Bottleneck Guide)",
         "description": "Measure CEL/REST/AI/BPR agent latencies, Node-to-Root transit, end-to-end flow chains, and AI-ready bottleneck diagnostics via Console and bindu-studio doctor benchmark.",
-        "date": "2026-12-06"
+        "date": "2026-12-12"
+      },
+      {
+        "file": "error_events_user_guide.md",
+        "title": "Operator & AI — ErrorEvent Lifecycle, Filtering & Resolution Guide",
+        "description": "Canonical guide for ErrorEvent schema ($id, severity, status), Console modal filtering & Edit/Fix mode, bindu-studio error-event CLI, REST APIs, and slog-to-ErrorEvent forwarding.",
+        "date": "2026-12-12"
       },
       {
         "file": "retention_policies_guide.md",

@@ -84,7 +84,7 @@ Below is the definitive catalog of all 31 system message types in Bindu, their p
 | **`SystemScheduledEvent`** | `system` | `digital_twin_id` | `true` | `count: 10` | `P1D` | **Scheduler Intent**: Recent registered timer intents per digital twin. |
 | **`SystemScheduledEventCancel`**| `system`| `digital_twin_id` | `false` | `count: 1` | `PT2H` | **Scheduler Control**: Transient cancellation command for pending timers. |
 | **`SystemCronJob`** | `system` | `digital_twin_id` | `true` | `count: 10` | `PT6H` | **Execution Pulse**: Recent timer awakening trigger pulses per twin. |
-| **`ErrorEvent`** | `system` | `origin_producer` | `true` | `count: 20` | `P7D` | **Audit & Diagnostics**: Ring buffer of recent error events for root-cause diagnosis. |
+| **`ErrorEvent`** | `system` | `node_id` (`$producer`) | `true` | `count: 100` | `P7D` | **Audit & Diagnostics**: Recent error events (`$id`, `severity`, `status`). Resolved `deleted` rows are purged first in maintenance; `fixed` rows expire after 24h audit grace without wiping active node errors. |
 | **`SystemAlert`** | `system` | `component` | `true` | `count: 100` | `P7D` | **Audit Log**: Mesh operational lifecycle and hardware watchdog alert stream. |
 | **`AICognitiveProfile`** | `system` | `reactor_id` | `true` | `count: 100` | `N/A` | **Performance Metrics**: AI model inference latency, token counts, and hydration time. |
 | **`RESTExecutionProfile`** | `system` | `reactor_id` | `true` | `count: 100` | `N/A` | **Performance Metrics**: HTTP connector roundtrip latency, status codes, and bytes. |

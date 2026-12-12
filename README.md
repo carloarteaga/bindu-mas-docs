@@ -43,6 +43,7 @@ Deep-dive references for specific platform mechanics:
 - **[Comprehensive MAS Feature List](./MAS_FEATURE_LIST.md):** Granular breakdown of 100% distributed systems requirements, Semantic EPN, and AI tooling.
 - **[Routing & Mesh Directionality Guide](./routing_and_directionality_guide.md):** Decision tree across bottom-up sensor telemetry (`["local", "parent"]`), top-down control (`["local", "child"]`), peer gossip, and private local states.
 - **[Retention Policies & Semantic Partitioning Guide](./retention_policies_guide.md):** The Triplet contract `($type, $group, $producer)` and sliding-window count vs calendar day pruning.
+- **[ErrorEvent Lifecycle, Resolution & Diagnostics Guide](./error_events_user_guide.md):** Guaranteed `$id`, multi-criteria resolution (`fixed`/`deleted`), maintenance purging, lifecycle-gated `slog` hook, `bindu-studio error-event` CLI, Console modal toolbar, and clean benchmark error attribution.
 - **[Distributed Scheduled Events & Timers](./scheduled_events_user_guide.md):** Precision time-based state machines (`SystemScheduledEvent`, `SystemCronJob`, `SystemScheduledEventCancel`).
 - **[Secrets Management & Vault Security](./secrets_management_user_guide.md):** Hardware-bound encrypted key vault (`accessControlConfig.brs`) and the Zero-Plaintext Wire guarantee.
 - **[Out-of-Band Media & S3 Storage](./media_storage_user_guide.md):** Detached binary storage (MinIO/S3), presigned URLs, and multimodal AI vision pipelines.

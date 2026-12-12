@@ -286,6 +286,7 @@ When editing `logging` in `binduConfig.json`:
 - `retention_days` (integer): Maximum retention duration in days enforced by daily maintenance (default: `7`).
 - `max_size_mb` (integer): Maximum total log storage quota in megabytes (default: `500`).
 - `output` (string): Output stream (`stdout` or `stderr`; default: `stdout`).
+- `error_events` (object, optional): Automatic `slog` → `ErrorEvent` forwarding settings (`enabled` boolean, `min_level` `"ERROR"`/`"WARN"`, `cooldown_seconds` integer `1..3600`).
 
 Example configuration:
 ```json
@@ -293,7 +294,12 @@ Example configuration:
   "format": "json",
   "level": "INFO",
   "retention_days": 7,
-  "max_size_mb": 500
+  "max_size_mb": 500,
+  "error_events": {
+    "enabled": true,
+    "min_level": "ERROR",
+    "cooldown_seconds": 5
+  }
 }
 ```
 
