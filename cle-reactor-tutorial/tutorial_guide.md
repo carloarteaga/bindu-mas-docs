@@ -65,10 +65,10 @@ Below is the complete `CELReactorSet` JSON payload designed to audit performance
         "input_message_type": "",
         "cron": "@every 1m",
         "output_message_type": "AIExecutionCognivityAuditory",
-        "context_query": "SELECT (SELECT COALESCE(json_extract(raw_json, '$.fields.target_model'), 'moondream:latest') FROM v_messages WHERE \"$type\" = 'AICognitiveProfile' AND json_extract(raw_json, '$.fields.reactor_id') = 'patio-flower-counter' ORDER BY \"$when\" DESC LIMIT 1) AS model_id, (SELECT COALESCE(AVG(CAST(json_extract(raw_json, '$.fields.hydration_latency_ms') AS REAL) + CAST(json_extract(raw_json, '$.fields.inference_latency_ms') AS REAL)), 0) FROM (SELECT raw_json FROM v_messages WHERE \"$type\" = 'AICognitiveProfile' AND json_extract(raw_json, '$.fields.reactor_id') = 'patio-flower-counter' ORDER BY \"$when\" DESC LIMIT 5)) AS avg_latency",
+        "context_query": "SELECT COALESCE((SELECT json_extract(raw_json, '$.fields.target_model') FROM v_messages WHERE \"$type\" = 'AICognitiveProfile' AND json_extract(raw_json, '$.fields.reactor_id') = 'patio-flower-counter' ORDER BY \"$when\" DESC LIMIT 1), 'moondream:latest') AS model_id, (SELECT COALESCE(AVG(CAST(json_extract(raw_json, '$.fields.hydration_latency_ms') AS REAL) + CAST(json_extract(raw_json, '$.fields.inference_latency_ms') AS REAL)), 0) FROM (SELECT raw_json FROM v_messages WHERE \"$type\" = 'AICognitiveProfile' AND json_extract(raw_json, '$.fields.reactor_id') = 'patio-flower-counter' ORDER BY \"$when\" DESC LIMIT 5)) AS avg_latency",
         "trigger_condition": "true",
         "transformation_expression": {
-          "model_id": "has(db.rows) && size(db.rows) > 0 ? string(db.rows[0].fields.model_id) + ' (patio)' : 'moondream:latest (patio)'",
+          "model_id": "has(db.rows) && size(db.rows) > 0 && db.rows[0].fields.model_id != null ? string(db.rows[0].fields.model_id) + ' (patio)' : 'moondream:latest (patio)'",
           "avg_latency_ms": "has(db.rows) && size(db.rows) > 0 ? int(double(db.rows[0].fields.avg_latency)) : 0",
           "audit_status": "has(db.rows) && size(db.rows) > 0 ? (double(db.rows[0].fields.avg_latency) < 1500.0 ? 'OPTIMAL' : (double(db.rows[0].fields.avg_latency) < 3000.0 ? 'ACCEPTABLE' : (double(db.rows[0].fields.avg_latency) < 5000.0 ? 'DEGRADED' : 'ANOMALOUS'))) : 'OPTIMAL'",
           "efficiency_summary": "has(db.rows) && size(db.rows) > 0 ? (double(db.rows[0].fields.avg_latency) < 1500.0 ? 'Execution efficiency is optimal. Edge SLM is performing within target bounds.' : 'Execution latency is elevated. Consider model right-sizing or local compute optimization.') : 'No telemetry data found. System nominal.'"
@@ -79,10 +79,10 @@ Below is the complete `CELReactorSet` JSON payload designed to audit performance
         "input_message_type": "",
         "cron": "@every 1m",
         "output_message_type": "AIExecutionCognivityAuditory",
-        "context_query": "SELECT (SELECT COALESCE(json_extract(raw_json, '$.fields.target_model'), 'llava-phi3:latest') FROM v_messages WHERE \"$type\" = 'AICognitiveProfile' AND json_extract(raw_json, '$.fields.reactor_id') = 'patio-flower-counter-llava:7b' ORDER BY \"$when\" DESC LIMIT 1) AS model_id, (SELECT COALESCE(AVG(CAST(json_extract(raw_json, '$.fields.hydration_latency_ms') AS REAL) + CAST(json_extract(raw_json, '$.fields.inference_latency_ms') AS REAL)), 0) FROM (SELECT raw_json FROM v_messages WHERE \"$type\" = 'AICognitiveProfile' AND json_extract(raw_json, '$.fields.reactor_id') = 'patio-flower-counter-llava:7b' ORDER BY \"$when\" DESC LIMIT 5)) AS avg_latency",
+        "context_query": "SELECT COALESCE((SELECT json_extract(raw_json, '$.fields.target_model') FROM v_messages WHERE \"$type\" = 'AICognitiveProfile' AND json_extract(raw_json, '$.fields.reactor_id') = 'patio-flower-counter-llava:7b' ORDER BY \"$when\" DESC LIMIT 1), 'llava-phi3:latest') AS model_id, (SELECT COALESCE(AVG(CAST(json_extract(raw_json, '$.fields.hydration_latency_ms') AS REAL) + CAST(json_extract(raw_json, '$.fields.inference_latency_ms') AS REAL)), 0) FROM (SELECT raw_json FROM v_messages WHERE \"$type\" = 'AICognitiveProfile' AND json_extract(raw_json, '$.fields.reactor_id') = 'patio-flower-counter-llava:7b' ORDER BY \"$when\" DESC LIMIT 5)) AS avg_latency",
         "trigger_condition": "true",
         "transformation_expression": {
-          "model_id": "has(db.rows) && size(db.rows) > 0 ? string(db.rows[0].fields.model_id) + ' (patio-llava)' : 'llava-phi3:latest (patio-llava)'",
+          "model_id": "has(db.rows) && size(db.rows) > 0 && db.rows[0].fields.model_id != null ? string(db.rows[0].fields.model_id) + ' (patio-llava)' : 'llava-phi3:latest (patio-llava)'",
           "avg_latency_ms": "has(db.rows) && size(db.rows) > 0 ? int(double(db.rows[0].fields.avg_latency)) : 0",
           "audit_status": "has(db.rows) && size(db.rows) > 0 ? (double(db.rows[0].fields.avg_latency) < 1500.0 ? 'OPTIMAL' : (double(db.rows[0].fields.avg_latency) < 3000.0 ? 'ACCEPTABLE' : (double(db.rows[0].fields.avg_latency) < 5000.0 ? 'DEGRADED' : 'ANOMALOUS'))) : 'OPTIMAL'",
           "efficiency_summary": "has(db.rows) && size(db.rows) > 0 ? (double(db.rows[0].fields.avg_latency) < 1500.0 ? 'Execution efficiency is optimal. Edge SLM is performing within target bounds.' : 'Execution latency is elevated. Consider model right-sizing or local compute optimization.') : 'No telemetry data found. System nominal.'"
@@ -93,10 +93,10 @@ Below is the complete `CELReactorSet` JSON payload designed to audit performance
         "input_message_type": "",
         "cron": "@every 1m",
         "output_message_type": "AIExecutionCognivityAuditory",
-        "context_query": "SELECT (SELECT COALESCE(json_extract(raw_json, '$.fields.target_model'), 'qwen2.5-coder:0.5b') FROM v_messages WHERE \"$type\" = 'AICognitiveProfile' AND json_extract(raw_json, '$.fields.reactor_id') = 'freezer-cold-chain-guard' ORDER BY \"$when\" DESC LIMIT 1) AS model_id, (SELECT COALESCE(AVG(CAST(json_extract(raw_json, '$.fields.hydration_latency_ms') AS REAL) + CAST(json_extract(raw_json, '$.fields.inference_latency_ms') AS REAL)), 0) FROM (SELECT raw_json FROM v_messages WHERE \"$type\" = 'AICognitiveProfile' AND json_extract(raw_json, '$.fields.reactor_id') = 'freezer-cold-chain-guard' ORDER BY \"$when\" DESC LIMIT 5)) AS avg_latency",
+        "context_query": "SELECT COALESCE((SELECT json_extract(raw_json, '$.fields.target_model') FROM v_messages WHERE \"$type\" = 'AICognitiveProfile' AND json_extract(raw_json, '$.fields.reactor_id') = 'freezer-cold-chain-guard' ORDER BY \"$when\" DESC LIMIT 1), 'qwen2.5-coder:0.5b') AS model_id, (SELECT COALESCE(AVG(CAST(json_extract(raw_json, '$.fields.hydration_latency_ms') AS REAL) + CAST(json_extract(raw_json, '$.fields.inference_latency_ms') AS REAL)), 0) FROM (SELECT raw_json FROM v_messages WHERE \"$type\" = 'AICognitiveProfile' AND json_extract(raw_json, '$.fields.reactor_id') = 'freezer-cold-chain-guard' ORDER BY \"$when\" DESC LIMIT 5)) AS avg_latency",
         "trigger_condition": "true",
         "transformation_expression": {
-          "model_id": "has(db.rows) && size(db.rows) > 0 ? string(db.rows[0].fields.model_id) + ' (freezer)' : 'qwen2.5-coder:0.5b (freezer)'",
+          "model_id": "has(db.rows) && size(db.rows) > 0 && db.rows[0].fields.model_id != null ? string(db.rows[0].fields.model_id) + ' (freezer)' : 'qwen2.5-coder:0.5b (freezer)'",
           "avg_latency_ms": "has(db.rows) && size(db.rows) > 0 ? int(double(db.rows[0].fields.avg_latency)) : 0",
           "audit_status": "has(db.rows) && size(db.rows) > 0 ? (double(db.rows[0].fields.avg_latency) < 1500.0 ? 'OPTIMAL' : (double(db.rows[0].fields.avg_latency) < 3000.0 ? 'ACCEPTABLE' : (double(db.rows[0].fields.avg_latency) < 5000.0 ? 'DEGRADED' : 'ANOMALOUS'))) : 'OPTIMAL'",
           "efficiency_summary": "has(db.rows) && size(db.rows) > 0 ? (double(db.rows[0].fields.avg_latency) < 1500.0 ? 'Execution efficiency is optimal. Edge SLM is performing within target bounds.' : 'Execution latency is elevated. Consider model right-sizing or local compute optimization.') : 'No telemetry data found. System nominal.'"
@@ -107,10 +107,10 @@ Below is the complete `CELReactorSet` JSON payload designed to audit performance
         "input_message_type": "",
         "cron": "@every 1m",
         "output_message_type": "AIExecutionCognivityAuditory",
-        "context_query": "SELECT (SELECT COALESCE(json_extract(raw_json, '$.fields.target_model'), 'qwen2.5-coder:0.5b') FROM v_messages WHERE \"$type\" = 'AICognitiveProfile' AND json_extract(raw_json, '$.fields.reactor_id') = 'compressor-maintenance-guard' ORDER BY \"$when\" DESC LIMIT 1) AS model_id, (SELECT COALESCE(AVG(CAST(json_extract(raw_json, '$.fields.hydration_latency_ms') AS REAL) + CAST(json_extract(raw_json, '$.fields.inference_latency_ms') AS REAL)), 0) FROM (SELECT raw_json FROM v_messages WHERE \"$type\" = 'AICognitiveProfile' AND json_extract(raw_json, '$.fields.reactor_id') = 'compressor-maintenance-guard' ORDER BY \"$when\" DESC LIMIT 5)) AS avg_latency",
+        "context_query": "SELECT COALESCE((SELECT json_extract(raw_json, '$.fields.target_model') FROM v_messages WHERE \"$type\" = 'AICognitiveProfile' AND json_extract(raw_json, '$.fields.reactor_id') = 'compressor-maintenance-guard' ORDER BY \"$when\" DESC LIMIT 1), 'qwen2.5-coder:0.5b') AS model_id, (SELECT COALESCE(AVG(CAST(json_extract(raw_json, '$.fields.hydration_latency_ms') AS REAL) + CAST(json_extract(raw_json, '$.fields.inference_latency_ms') AS REAL)), 0) FROM (SELECT raw_json FROM v_messages WHERE \"$type\" = 'AICognitiveProfile' AND json_extract(raw_json, '$.fields.reactor_id') = 'compressor-maintenance-guard' ORDER BY \"$when\" DESC LIMIT 5)) AS avg_latency",
         "trigger_condition": "true",
         "transformation_expression": {
-          "model_id": "has(db.rows) && size(db.rows) > 0 ? string(db.rows[0].fields.model_id) + ' (compressor)' : 'qwen2.5-coder:0.5b (compressor)'",
+          "model_id": "has(db.rows) && size(db.rows) > 0 && db.rows[0].fields.model_id != null ? string(db.rows[0].fields.model_id) + ' (compressor)' : 'qwen2.5-coder:0.5b (compressor)'",
           "avg_latency_ms": "has(db.rows) && size(db.rows) > 0 ? int(double(db.rows[0].fields.avg_latency)) : 0",
           "audit_status": "has(db.rows) && size(db.rows) > 0 ? (double(db.rows[0].fields.avg_latency) < 1500.0 ? 'OPTIMAL' : (double(db.rows[0].fields.avg_latency) < 3000.0 ? 'ACCEPTABLE' : (double(db.rows[0].fields.avg_latency) < 5000.0 ? 'DEGRADED' : 'ANOMALOUS'))) : 'OPTIMAL'",
           "efficiency_summary": "has(db.rows) && size(db.rows) > 0 ? (double(db.rows[0].fields.avg_latency) < 1500.0 ? 'Execution efficiency is optimal. Edge SLM is performing within target bounds.' : 'Execution latency is elevated. Consider model right-sizing or local compute optimization.') : 'No telemetry data found. System nominal.'"
@@ -121,10 +121,10 @@ Below is the complete `CELReactorSet` JSON payload designed to audit performance
         "input_message_type": "",
         "cron": "@every 1m",
         "output_message_type": "AIExecutionCognivityAuditory",
-        "context_query": "SELECT (SELECT COALESCE(json_extract(raw_json, '$.fields.target_model'), 'qwen2.5:0.5b') FROM v_messages WHERE \"$type\" = 'AICognitiveProfile' AND json_extract(raw_json, '$.fields.reactor_id') = 'cognitive-execution-auditor' ORDER BY \"$when\" DESC LIMIT 1) AS model_id, (SELECT COALESCE(AVG(CAST(json_extract(raw_json, '$.fields.hydration_latency_ms') AS REAL) + CAST(json_extract(raw_json, '$.fields.inference_latency_ms') AS REAL)), 0) FROM (SELECT raw_json FROM v_messages WHERE \"$type\" = 'AICognitiveProfile' AND json_extract(raw_json, '$.fields.reactor_id') = 'cognitive-execution-auditor' ORDER BY \"$when\" DESC LIMIT 5)) AS avg_latency",
+        "context_query": "SELECT COALESCE((SELECT json_extract(raw_json, '$.fields.target_model') FROM v_messages WHERE \"$type\" = 'AICognitiveProfile' AND json_extract(raw_json, '$.fields.reactor_id') = 'cognitive-execution-auditor' ORDER BY \"$when\" DESC LIMIT 1), 'qwen2.5:0.5b') AS model_id, (SELECT COALESCE(AVG(CAST(json_extract(raw_json, '$.fields.hydration_latency_ms') AS REAL) + CAST(json_extract(raw_json, '$.fields.inference_latency_ms') AS REAL)), 0) FROM (SELECT raw_json FROM v_messages WHERE \"$type\" = 'AICognitiveProfile' AND json_extract(raw_json, '$.fields.reactor_id') = 'cognitive-execution-auditor' ORDER BY \"$when\" DESC LIMIT 5)) AS avg_latency",
         "trigger_condition": "true",
         "transformation_expression": {
-          "model_id": "has(db.rows) && size(db.rows) > 0 ? string(db.rows[0].fields.model_id) + ' (auditor)' : 'qwen2.5:0.5b (auditor)'",
+          "model_id": "has(db.rows) && size(db.rows) > 0 && db.rows[0].fields.model_id != null ? string(db.rows[0].fields.model_id) + ' (auditor)' : 'qwen2.5:0.5b (auditor)'",
           "avg_latency_ms": "has(db.rows) && size(db.rows) > 0 ? int(double(db.rows[0].fields.avg_latency)) : 0",
           "audit_status": "has(db.rows) && size(db.rows) > 0 ? (double(db.rows[0].fields.avg_latency) < 1500.0 ? 'OPTIMAL' : (double(db.rows[0].fields.avg_latency) < 3000.0 ? 'ACCEPTABLE' : (double(db.rows[0].fields.avg_latency) < 5000.0 ? 'DEGRADED' : 'ANOMALOUS'))) : 'OPTIMAL'",
           "efficiency_summary": "has(db.rows) && size(db.rows) > 0 ? (double(db.rows[0].fields.avg_latency) < 1500.0 ? 'Execution efficiency is optimal. Edge SLM is performing within target bounds.' : 'Execution latency is elevated. Consider model right-sizing or local compute optimization.') : 'No telemetry data found. System nominal.'"
@@ -163,7 +163,7 @@ To avoid writing complex loop calculations in CEL, we leverage SQLite's built-in
 These sandboxed expressions compile into binary instructions in memory and map values to the output properties:
 * **`model_id`**: Safety checks that rows exist, converts the column value to string, or falls back to a default value.
   ```javascript
-  has(db.rows) && size(db.rows) > 0 ? string(db.rows[0].fields.model_id) : 'moondream:latest'
+  has(db.rows) && size(db.rows) > 0 && db.rows[0].fields.model_id != null ? string(db.rows[0].fields.model_id) : 'moondream:latest'
   ```
 * **`avg_latency_ms`**: Converts the double average latency float returned by SQLite into a strict 64-bit integer required by the schema.
   ```javascript

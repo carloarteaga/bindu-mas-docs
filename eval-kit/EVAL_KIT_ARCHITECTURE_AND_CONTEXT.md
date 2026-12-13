@@ -82,6 +82,13 @@ bindu-studio mesh health --base-dir ./root --auth <user:pass>
 ```
 Alongside read-only SQL queries against `POST /api/v1/messages/sql` (`v_messages` lineage inspection for `$correlation_id`, `$causation_id`, `$trace`) and `/proc/<pid>/fd` + `/proc/net/{tcp,tcp6,udp,udp6}` socket inspection to produce `./EVALUATION_REPORT.md`.
 
+> **Interpreting `doctor benchmark` & Expected Mid-Window OTA Warning:**
+> Because `grid-telemetry-cel-gate` is a **selective gate**, nominal `SubstationTelemetry` readings are intentionally absorbed with `0` LLM calls and do **not** continue downstream. Therefore `Started` vs. end-to-end completion (`~10%` in `--scenario mixed`) measures selective admission filtering, **not** message drops.
+>
+> Likewise, if you run `bindu-eval-sim` **before** `./ota-offline-pack/run-ota-offline.sh`, those pre-OTA anomalies complete up to `BreakerSetpointCmd` on `root` while `bindu-grid-watchdog-plugin` is not yet installed on `node-1`. Running `bindu-eval-sim` again after the OTA rollout and executing `--audit` evaluates both pre-OTA and post-OTA anomalies in the same ledger window, so `doctor benchmark` emits an expected warning such as:
+> `[WARNING] Post-gate completion <X>% (<post-OTA>/<total anomalies> passed gate)` (e.g., `27.3% (3/11)` with `Health Score: 92/100`).
+> To isolate a pure post-OTA 100% pipeline check (`Health Score: 100/100`), run `./bindu-eval-setup --reset` after validating OTA (or run OTA before the simulator, or measure after a fresh window) so every triggered anomaly executes with `bindu-grid-watchdog-plugin` already active on `node-1`.
+
 *(Lifecycle helpers in the same binary—an interactive wizard when launched without arguments on a TTY, `--systemd=true` unit installation for `bindu-eval-root.service` and `bindu-eval-node.service`, `--stop`, and `--reset`—control `bindu-root`, `bindu-node`, and `bindu-eval-mock` via `./run/` PID files or systemd.)*
 
 ---

@@ -122,6 +122,8 @@ Check node convergence afterward (use the credentials printed by `bindu-eval-set
 ./root/bin/bindu-studio mesh health --base-dir ./root --auth console:<password>
 ```
 
+> **Note on `doctor benchmark` after mid-window OTA:** If you ran `bindu-eval-sim` *before* running `./ota-offline-pack/run-ota-offline.sh` and then ran telemetry + `--audit` afterward, anomalies emitted pre-OTA did not yet have `bindu-grid-watchdog-plugin` deployed on `node-1` to emit `GridWatchdogHeartbeat`. In that mixed pre/post-OTA ledger window, `doctor benchmark` reports an expected `[WARNING] Post-gate completion <X>% (<post-OTA>/<total>)` advisory (`Health Score: 92/100`). Run `--reset` + `setup` + OTA before `bindu-eval-sim` if you want a clean `100/100` post-OTA baseline.
+
 ---
 
 ## 6. Lifecycle Control (`--stop`, `--reset`)
