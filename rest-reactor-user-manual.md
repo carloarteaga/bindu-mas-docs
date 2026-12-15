@@ -362,29 +362,35 @@ LIMIT 10;
 The CLI mirrors the standard `cel-reactor` and `semantic-ai-reactor` operational workflows:
 
 > [!WARNING]
-> **Destructive Overwrite Notice (`import` vs. `merge`)**:  
+> **Destructive Overwrite Notice (`import` vs. `merge`) & `reactor_id` Uniqueness**:  
 > Running `rest-reactor import` publishes a `RESTReactorSet` with `retentionValue: 1`. In SQLite `v_messages`, this completely **wipes and replaces** the active REST reactor set for the target node. Any existing REST integrations not in the imported JSON will be removed.  
-> `bindu-studio` prints a prominent warning and asks for interactive confirmation `(y/N)`. Pass `--yes` (`-y`) to confirm non-interactively.  
-> **Always use `rest-reactor merge`** to perform safe, non-destructive upserts that preserve existing rules.
+> `bindu-studio` prints a prominent warning and asks for interactive confirmation `(y/N)`. Pass `--yes` (`-y` or `--all`) to confirm non-interactively.  
+> **Always use `rest-reactor merge`** to perform safe, non-destructive, order-preserving case-insensitive upserts (supports `reactors_sets` wrappers, JSON arrays `[...]`, single `RESTReactorSet` messages, `--file`/`--in-path`, and interactive selection when `--yes` is omitted). Duplicate `reactor_id`s within a node or across multiple sets in one file are rejected in `import`/`merge` (use `--move` or `--allow-duplicate` for cross-node migration/replication).
 
 ```bash
-# 1. List active deployments across the mesh
+# 1. List active deployments across the mesh (highlights cross-node duplicates; filter with --node)
 bindu-studio rest-reactor list --auth console:SuperSecret1
+bindu-studio rest-reactor list --node vessel-tasa-41 --auth console:SuperSecret1
 
 # 2. Export configurations to a JSON file
 bindu-studio rest-reactor export --out-path ./marine-reactors.json --auth console:SuperSecret1
 
-# 3. Validate configuration offline (syntax, CEL compilation, schema)
+# 3. Validate configuration offline (syntax, CEL compilation, schema, intra-node uniqueness)
 bindu-studio rest-reactor validate --file ./marine-reactors.json
 
-# 4. Dry-run REST reactor against test trigger payload
+# 4. Dry-run REST reactor against test trigger payload (pass --node when resolving --id across duplicate nodes in live cluster or multi-node files)
 bindu-studio rest-reactor dry-run --file ./marine-reactors.json --reactor-id poller-1 --payload '{"temp": 28.5}'
+bindu-studio rest-reactor dry-run --id poller-1 --node vessel-tasa-41 --payload '{"temp": 28.5}'
 
-# 5. Non-destructive merge of new reactors (Recommended - Safe Upsert)
+# 5. Non-destructive merge of new reactors (Recommended - Safe Upsert; use --move to migrate or --allow-duplicate for multi-node copies)
 bindu-studio rest-reactor merge --file ./new-reactor.json --auth console:SuperSecret1 --yes
+bindu-studio rest-reactor merge --file ./new-reactor.json --move --auth console:SuperSecret1 --yes
 
 # 6. Destructive full overwrite (prompts for confirmation unless --yes is passed)
 bindu-studio rest-reactor import --file ./marine-reactors.json --auth console:SuperSecret1 --yes
+
+# 7. Delete specific reactor (--node auto-resolves when unique; allows duplicate cleanup while protecting last active instance in MASSolutionSet)
+bindu-studio rest-reactor delete --node vessel-tasa-41 --reactor poller-1 --auth console:SuperSecret1 --yes
 ```
 
 ---

@@ -250,17 +250,24 @@ bindu-studio semantic-ai-reactor import --in-path ./export-reactors.json --auth 
 ```
 
 ### 3. Merge & Incrementally Deploy Configurations (Safe Non-Destructive Upsert — Recommended)
-Queries `v_messages` on the live cluster, merges new or updated reactor definitions with the active set running on the target gateway node by `reactor_id`, and redeploys the unified set while preserving all other existing reactors.
+Queries `v_messages` on the live cluster, merges new or updated reactor definitions with the active set running on the target gateway node by `reactor_id` (case-insensitive, preserving slice order), and redeploys the unified set while preserving all other existing reactors. Non-empty `reactor_id` is required, intra-node and intra-file `reactor_id` duplicates are rejected, and cross-node `reactor_id` collisions are blocked by default; pass `--move` to migrate a reactor from its previous node or `--allow-duplicate` to keep copies on multiple nodes. Removed reactors during `delete` or `--move` are hot-stopped and unregistered in-process by `SemanticReactorOrchestrator`.
 
 ```bash
 # Safely merge configurations into target nodes
 bindu-studio semantic-ai-reactor merge --in-path ./new-reactors.json --auth console:SuperSecret1 --all --yes
+
+# Migrate an existing reactor_id from another node to the new target node
+bindu-studio semantic-ai-reactor merge --in-path ./new-reactors.json --move --yes --auth console:SuperSecret1
 ```
 
-### 4. Inspect Deployment Status
-Displays the live operational state of AI reactors running across all mesh nodes.
+### 4. Inspect Deployment Status & Clean Up Duplicates
+Displays the live operational state of AI reactors running across all mesh nodes, flagging cross-node `reactor_id` duplicates (`DUPLICATE (also on: ...)`).
 
 ```bash
-bindu-studio semantic-ai-reactor status --auth console:SuperSecret1
+bindu-studio semantic-ai-reactor list --auth console:SuperSecret1
+bindu-studio semantic-ai-reactor status --node bindu-minis --auth console:SuperSecret1
+
+# Remove a reactor (--node auto-resolves when unique; allows deleting duplicate copies while protecting the last active instance in MASSolutionSet)
+bindu-studio semantic-ai-reactor delete --node root --reactor <reactor_id> --yes --auth console:SuperSecret1
 ```
 

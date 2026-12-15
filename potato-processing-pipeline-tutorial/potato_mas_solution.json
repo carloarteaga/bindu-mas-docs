@@ -27,6 +27,7 @@
         "ModbusData@1.0.0"
       ],
       "cel_reactors": [
+        "potato-missing-image-guard",
         "potato-quarantine-scheduler",
         "potato-silo-climate-actuator",
         "potato-immediate-fryer-actuator",

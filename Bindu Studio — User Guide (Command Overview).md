@@ -7,11 +7,11 @@
 Current top-level commands:
 
 - `access-control` — access-control configuration tools.
-- `cel-reactor` — inspect, export, import, merge, and validate CEL declarative transformation rules.
+- `cel-reactor` — inspect (`list --node`), export, import/merge (`--move`, `--allow-duplicate`), delete, dry-run (`--node`), and validate CEL declarative transformation rules.
 - `completion` — shell completion scripts.
 - `config-state` — show whether config changes require restart.
 - `dashboards` — export, import, list, and validate declarative dashboards.
-- `doctor` — diagnostics commands (`paths`, `benchmark` / `bench` / `perf` for semantic latency and bottleneck analysis).
+- `doctor` — diagnostics commands (`paths`, `memory` for live runtime Go heap/pprof memory diagnostics, and `benchmark` / `bench` / `perf` for semantic latency and bottleneck analysis).
 - `error-event` (aliases `error-events`, `errors`, `err`) — inspect, filter, mark `fixed` or `deleted`, and purge `ErrorEvent` records (`list`, `summary`, `inspect`, `fix`, `purge`).
 - `fleet` — mass provision (`deploy`) and zero-config atomic release hot-swap (`push-binary`, alias `hot-swap`) for Bindu node fleets via concurrent Go SSH (`golang.org/x/crypto/ssh`).
 - `geo-locagram` — manage global WGS84 coordinates (`NodeGeoLocation`), indoor Cartesian planes (`NodeLocalGeometry`), batch import/export, offline validation, and spatial event queries.
@@ -28,14 +28,14 @@ Current top-level commands:
 - `query` — execute read-only SQL queries and rehydrate persisted message state to target gateway nodes via `bindu/in`.
 - `reactors` — semantic & topological advisor (`advise` / `advisor` / `audit-solution` / `validate-solution`) for auditing CEL, Semantic AI, REST reactors, and BPR plugins inside MAS solutions, SQL hydration ASTs, output contracts, and `--smoke-plan` / `--smoke-test` verification.
 - `reset-bindu` — restart `bindu-root` using the current installation's restart mechanism.
-- `rest-reactor` — inspect, export, import, merge, dry-run, and validate REST call reactor configurations.
+- `rest-reactor` — inspect (`list --node`), export, import/merge (`--move`, `--allow-duplicate`), delete, dry-run (`--node`), and validate REST call reactor configurations.
 - `root-service` — manage `bindu-root` service lifecycle.
 - `runtime` — runtime desired snapshots, runtime update delivery, and OTA delivery URL (`ota-config`).
 - `schedule-event` — schedule, cancel, list, and purge distributed time-based events, timers, and digital twin awakening state machines.
 - `secrets` (alias `integration-passwords`) — manage encrypted integration credentials, third-party API keys, and storage tokens in `accessControlConfig.brs`.
 - `security` (alias `audit`, `scan`) — audit Go runtime and third-party dependencies for reachable vulnerabilities via static call-graph reachability analysis.
 - `self-update` — update `bindu-studio` binary.
-- `semantic-ai-reactor` — validate (Pre- & Post-AI CEL ASTs, schemas, questions), dry-run (including `output_condition` / `error_mapping` veto simulation), export, import, merge, and inspect active semantic AI reactor deployments.
+- `semantic-ai-reactor` — validate (Pre- & Post-AI CEL ASTs, schemas, questions), dry-run (`--node`, including `output_condition` / `error_mapping` veto simulation), export, import/merge (`--move`, `--allow-duplicate`), delete, and inspect (`list --node` / `status --node`) active semantic AI reactor deployments.
 - `solution` — declarative MAS solution manifests and bundles (`MASSolutionSet`) for AI-driven deployment and cloning.
 - `system-config` — inspect and manage `binduConfig.json` through functional subcommands (`show`, `server`, `console-access`, `studio`, `logging`, `storage`, `execution`, `smtp`, `system-plugins`, `plugin-policy`, `mesh-security`) and low-level schema/transfer tools (`validate`, `get`, `set`, `plan`, `list`, `export`, `import`, `merge`).
 
@@ -70,7 +70,7 @@ bindu-studio hall --format json
 - Configuration and policy:
   `system-config`, `access-control`, `license`
 - Operational tooling & security:
-  `doctor` (`paths`, `benchmark`), `error-event` (`list`, `summary`, `inspect`, `fix`, `purge`), `security`, `iso`, `config-state`, `root-service`, `reset-bindu`, `self-update`
+  `doctor` (`paths`, `memory`, `benchmark`), `error-event` (`list`, `summary`, `inspect`, `fix`, `purge`), `security`, `iso`, `config-state`, `root-service`, `reset-bindu`, `self-update`
 
 ## Guide Map
 
@@ -319,9 +319,10 @@ bindu-studio solution apply --file ./my-solution.bundle.json --yes --auth consol
 ```
 
 > [!WARNING]
-> **Operational Best Practice: Non-Destructive `merge` vs Destructive `import`**
+> **Operational Best Practice: Non-Destructive `merge` vs Destructive `import` & Mesh-Wide `reactor_id` Uniqueness**
 > * For all aggregated artifact commands (`cel-reactor`, `semantic-ai-reactor`, `rest-reactor`, `dashboard`), **ALWAYS prefer `merge`** (`--yes`). `merge` queries `v_messages`, performs an idempotent upsert by ID, and preserves all other active rules.
 > * `import` commands overwrite the entire active set with `retentionValue: 1` in SQLite, wiping out existing unreferenced items. `bindu-studio` now warns and requires interactive confirmation `(y/N)` before executing `import`.
+> * **Intra-node, intra-file & cross-node `reactor_id` collision guard (`validate` / `import` / `merge` / `delete` / `list` / `solution apply`):** Duplicate `reactor_id`s (case-insensitive) within the same node or across multiple sets in one file are rejected in `import`/`merge` (and intra-node duplicates fail `validate`). Deploying a `reactor_id` that already exists on another node fails by default unless `--move` (migrates off previous nodes and hot-stops removed AI/REST sessions) or `--allow-duplicate` is passed. `solution apply` enforces the same guard when a bundle spans multiple `mesh_nodes` without per-reactor placement (`--allow-duplicate` / `--move`). `list` flags duplicates in `STATUS`/`PLACEMENT` (`DUPLICATE (also on: ...)`), `dry-run` honors `--node` for live and multi-node file disambiguation, and `delete` auto-resolves `--node` when globally unique while permitting duplicate cleanup on a node even when referenced by `MASSolutionSet` (still protecting the last active instance).
 > * For message types, use `message-types merge` (idempotent upsert with hot reload). `message-types import` is append-only and fails if types already exist.
 
 

@@ -6,13 +6,15 @@
 # Follows the standard Bindu Out-of-Band Media Storage pattern (media-storage-tutorial).
 #
 # Usage:
-#   ./simulate_mobile_ingress.sh [1|2|quarantine|direct] [optional_lot_id] [options]
+#   ./simulate_mobile_ingress.sh [0|1|2|3|quarantine|direct|no-image|reject] [optional_lot_id] [options]
 #
 # Examples:
+#   ./simulate_mobile_ingress.sh 0                      # Missing Picture -> Pre-AI CEL trigger_condition gate
 #   ./simulate_mobile_ingress.sh 1                      # Cold Damaged CIS -> Quarantine Reconditioning
 #   ./simulate_mobile_ingress.sh quarantine             # Alias for Profile 1
 #   ./simulate_mobile_ingress.sh 2                      # Fresh Harvest -> Immediate Fryer Setpoints
 #   ./simulate_mobile_ingress.sh direct                 # Alias for Profile 2
+#   ./simulate_mobile_ingress.sh 3                      # Invalid Picture (papas-3.png) -> Post-AI CEL emit error
 #   ./simulate_mobile_ingress.sh 1 lot-potato-cold-005  # Custom lot ID
 #   ./simulate_mobile_ingress.sh --host 192.168.12.160 --port 1885
 # ==============================================================================
@@ -72,11 +74,13 @@ while [[ "$#" -gt 0 ]]; do
       echo "================================================================="
       echo "🥔 BINDU POTATO PROCESSING PIPELINE: MOBILE SCANNER SIMULATOR"
       echo "================================================================="
-      echo "Usage: $0 [1|2|quarantine|direct] [optional_lot_id] [options]"
+      echo "Usage: $0 [0|1|2|3|no-image|quarantine|direct|reject] [optional_lot_id] [options]"
       echo ""
       echo "Profiles:"
-      echo "  1 (or 'quarantine', 'cis', 'cold') : papas-1.png (Cold Damaged CIS -> Reconditioning Schedule)"
-      echo "  2 (or 'direct', 'fresh', 'fryer')  : Papas-2.png (Fresh Harvest -> Direct Fryer Actuation)"
+      echo "  0 (or 'no-image', 'missing', 'nopicture') : No image sent (Triggers Pre-AI CEL start guard)"
+      echo "  1 (or 'quarantine', 'cis', 'cold')        : papas-1.png (Cold Damaged CIS -> Reconditioning Schedule)"
+      echo "  2 (or 'direct', 'fresh', 'fryer')         : Papas-2.png (Fresh Harvest -> Direct Fryer Actuation)"
+      echo "  3 (or 'papas-3', 'tomato', 'reject')      : papas-3.png (Non-potato image -> Triggers Post-AI CEL emit error)"
       echo ""
       echo "Options:"
       echo "  --host <ip>          MQTT Broker Host (default: 192.168.12.160 or auto-detected)"
@@ -110,12 +114,20 @@ while [[ "$#" -gt 0 ]]; do
     --lot-id) LOT_ID_CLI="$2"; shift 2 ;;
     --image) IMAGE_CLI="$2"; shift 2 ;;
     --root-url) ROOT_URL_CLI="$2"; shift 2 ;;
+    0|no-image|no_image|noimage|missing|empty|nopicture|no-picture)
+      PROFILE="0"
+      shift
+      ;;
     1|papas-1|papas1|quarantine|quarentine|cis|cold)
       PROFILE="1"
       shift
       ;;
     2|papas-2|papas2|direct|fresh|fryer)
       PROFILE="2"
+      shift
+      ;;
+    3|papas-3|papas3|tomato|invalid|reject|error)
+      PROFILE="3"
       shift
       ;;
     *)
@@ -136,15 +148,21 @@ fi
 
 # Normalize profile names and common typos (e.g. 'quarentine')
 case "${PROFILE,,}" in
+  0|no-image|no_image|noimage|missing|empty|nopicture|no-picture)
+    PROFILE="0"
+    ;;
   1|papas-1|papas1|quarantine|quarentine|cis|cold)
     PROFILE="1"
     ;;
   2|papas-2|papas2|direct|fresh|fryer)
     PROFILE="2"
     ;;
+  3|papas-3|papas3|tomato|invalid|reject|error)
+    PROFILE="3"
+    ;;
   *)
     echo "❌ Unknown profile: '$PROFILE'"
-    echo "Valid choices are: '1' (quarantine/cis) or '2' (direct/fresh)"
+    echo "Valid choices are: '0' (no-image), '1' (quarantine/cis), '2' (direct/fresh), or '3' (papas-3/reject)"
     exit 1
     ;;
 esac
@@ -221,8 +239,10 @@ IMAGE_PATH="${IMAGE_CLI}"
 if [[ -z "$IMAGE_PATH" ]]; then
   if [[ "$PROFILE" == "1" ]]; then
     IMAGE_PATH="${SRC_DIR}/papas-1.png"
-  else
+  elif [[ "$PROFILE" == "2" ]]; then
     IMAGE_PATH="${SRC_DIR}/Papas-2.png"
+  elif [[ "$PROFILE" == "3" ]]; then
+    IMAGE_PATH="${SRC_DIR}/papas-3.png"
   fi
 fi
 
@@ -232,22 +252,36 @@ echo "================================================================="
 echo "Target Broker:  ssl://${HOST}:${PORT}"
 echo "Auth Principal: ${USER}"
 echo "Bindu Storage:  ${ROOT_URL} (Provider: ${PROVIDER}, Bucket: ${BUCKET})"
-echo "Slice Image:    ${IMAGE_PATH}"
+if [[ "$PROFILE" == "0" && -z "$IMAGE_PATH" ]]; then
+  echo "Slice Image:    <NONE> (omitting optical_slice_image_uri)"
+else
+  echo "Slice Image:    ${IMAGE_PATH}"
+fi
 echo "-----------------------------------------------------------------"
 
-if [[ "$PROFILE" == "1" ]]; then
+if [[ "$PROFILE" == "0" ]]; then
+  echo "📋 Selected Profile: 0 (No Picture Sent - Pre-AI CEL Trigger Validation Test)"
+  echo "   -> Skipping MinIO S3 upload (optical_slice_image_uri omitted)"
+  echo "   -> Triggers semantic-ai-reactor start CEL validation failure (trigger_condition = false)"
+  echo "   -> VLM inference is blocked before calling llava-phi3"
+elif [[ "$PROFILE" == "1" ]]; then
   echo "📋 Selected Profile: 1 (papas-1.png - Cold Damaged Batch, Transit Temp: 4.8°C < 8.0°C)"
   echo "   -> Out-of-Band S3 Upload: minio_local://raw/PotatoBatchIngress/lot-potato-cold-001/papas-1.png"
-  echo "   -> Triggers llava-phi3 / CEL Optical AI C_RS ≈ 0.41"
+  echo "   -> Triggers llava-phi3 / CEL Optical AI C_RS >= 0.30"
   echo "   -> Emits SystemScheduledEvent (Silo Reconditioning Timer for 30s)"
   echo "   -> Writes Silo Climate Controller Modbus Reg 100 = 180 (18.0 °C)"
   echo "   -> After 30s, SystemCronJob wakes up digital twin -> Fryer Modbus Reg 200 = 1785 (178.5 °C)"
-else
+elif [[ "$PROFILE" == "2" ]]; then
   echo "📋 Selected Profile: 2 (Papas-2.png - Fresh Optimal Harvest, Transit Temp: 11.5°C >= 8.0°C)"
   echo "   -> Out-of-Band S3 Upload: minio_local://raw/PotatoBatchIngress/lot-potato-fresh-002/Papas-2.png"
-  echo "   -> Triggers llava-phi3 / CEL Optical AI C_RS ≈ 0.12 (<= 0.20 threshold)"
+  echo "   -> Triggers llava-phi3 / CEL Optical AI C_RS <= 0.20 threshold"
   echo "   -> Direct Frying Approved (No Silo Quarantine Needed)"
-  echo "   -> Writes Fryer Controller Modbus Reg 200 = 1814 (181.4 °C) & Reg 201 = 35 mm/s"
+  echo "   -> Writes Fryer Controller Modbus Reg 200 = 1814 (181.4 °C) & Belt Speed Reg 201 = 35 mm/s"
+else
+  echo "📋 Selected Profile: 3 (papas-3.png - Non-Potato / Optical Gate Rejection Test)"
+  echo "   -> Out-of-Band S3 Upload: minio_local://raw/PotatoBatchIngress/lot-potato-invalid-003/papas-3.png"
+  echo "   -> Triggers llava-phi3 vision inspection on invalid subject"
+  echo "   -> Post-AI CEL Gate (output_condition) rejects emit before Modbus PLC dispatch -> emits ErrorEvent"
 fi
 
 cd "$REPO_ROOT"
@@ -264,7 +298,7 @@ go run "$SCRIPT_DIR/simulate_mobile_ingress.go" \
   -bucket "$BUCKET" \
   -src-dir "$SRC_DIR" \
   -potato "$PROFILE" \
-  -image "$IMAGE_PATH" \
+  ${IMAGE_PATH:+-image "$IMAGE_PATH"} \
   -verify-upload=true \
   ${LOT_ID_CLI:+-lot-id "$LOT_ID_CLI"}
 

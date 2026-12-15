@@ -9,6 +9,28 @@
     "gateway_node_id": "root",
     "reactors": [
       {
+        "reactor_id": "potato-missing-image-guard",
+        "input_message_type": "PotatoBatchIngress",
+        "cron": "",
+        "trigger_condition": "!has(payload.optical_slice_image_uri) || size(string(payload.optical_slice_image_uri).trim()) == 0",
+        "context_query": "",
+        "output_message_type": "ErrorEvent",
+        "transformation_expression": {
+          "group_id": "'potato-optical-qc'",
+          "client_id": "('$node-origin' in head && size(string(head['$node-origin']).trim()) > 0) ? string(head['$node-origin']) : (('$producer' in head && size(string(head['$producer']).trim()) > 0) ? string(head['$producer']) : 'mobile-scanner')",
+          "username": "('$user' in head && size(string(head['$user']).trim()) > 0) ? string(head['$user']) : 'mobile-scanner'",
+          "origin_producer": "'potato-llava-optical-analyzer'",
+          "topic": "'bindu/reactor/potato-llava-optical-analyzer'",
+          "error_type": "'POTATO_OPTICAL_IMAGE_MISSING'",
+          "severity": "'error'",
+          "status": "'active'",
+          "source_component": "'cel'",
+          "reason": "'Pre-AI CEL guard rejected PotatoBatchIngress for lot ' + (has(payload.lot_id) && size(string(payload.lot_id).trim()) > 0 ? string(payload.lot_id) : (('$producer' in head) ? string(head['$producer']) : 'unknown')) + ': missing optical_slice_image_uri before semantic-ai-reactor inference.'",
+          "payload": "'{\"lot_id\":\"' + (has(payload.lot_id) ? string(payload.lot_id) : '') + '\",\"avg_transit_temp_c\":' + string(has(payload.avg_transit_temp_c) ? double(payload.avg_transit_temp_c) : 0.0) + ',\"intake_weight_kg\":' + string(has(payload.intake_weight_kg) ? double(payload.intake_weight_kg) : 0.0) + ',\"missing_field\":\"optical_slice_image_uri\"}'",
+          "timestamp": "has(payload.timestamp) && size(string(payload.timestamp).trim()) > 0 ? string(payload.timestamp) : (('$when' in head && size(string(head['$when']).trim()) > 0) ? string(head['$when']) : '2026-10-04T12:00:00Z')"
+        }
+      },
+      {
         "reactor_id": "potato-quarantine-scheduler",
         "input_message_type": "PotatoOpticalAnalysis",
         "cron": "",

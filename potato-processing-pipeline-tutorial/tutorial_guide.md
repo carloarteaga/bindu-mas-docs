@@ -139,6 +139,15 @@ In [`poc_semantic_reactor_config.json`](./poc_semantic_reactor_config.json), we 
   "trigger_message_types": ["PotatoBatchIngress"],
   "trigger_condition": "has(payload.optical_slice_image_uri) && size(string(payload.optical_slice_image_uri)) > 0 && has(payload.intake_weight_kg) && double(payload.intake_weight_kg) > 0.0",
   "response_message_type": "PotatoOpticalAnalysis",
+  "mapping_template": {
+    "lot_id": "has(payload.lot_id) && size(string(payload.lot_id).trim()) > 0 ? string(payload.lot_id) : string(resp.lot_id)",
+    "reducing_sugar_index_crs": "double(resp.reducing_sugar_index_crs)",
+    "sugar_risk_level": "string(resp.sugar_risk_level).trim().upperAscii()",
+    "starch_uniformity_score": "double(resp.starch_uniformity_score)",
+    "translucent_defect_percent": "double(resp.translucent_defect_percent)",
+    "optical_model_confidence": "double(resp.optical_model_confidence)",
+    "rationale": "string(resp.rationale)"
+  },
   "output_condition": "size(string(output.lot_id).trim()) > 0 && (!has(payload.lot_id) || size(string(payload.lot_id).trim()) == 0 || string(output.lot_id) == string(payload.lot_id)) && double(output.reducing_sugar_index_crs) >= 0.0 && double(output.reducing_sugar_index_crs) <= 1.0 && double(output.starch_uniformity_score) >= 0.0 && double(output.starch_uniformity_score) <= 1.0 && double(output.translucent_defect_percent) >= 0.0 && double(output.translucent_defect_percent) <= 100.0 && double(output.optical_model_confidence) >= 0.0 && double(output.optical_model_confidence) <= 1.0 && string(output.sugar_risk_level) in ['LOW', 'HIGH', 'CRITICAL'] && size(string(output.rationale).trim()) >= 15 && !(['todo', 'placeholder', 'n/a', 'lorem ipsum'].exists(p, string(output.rationale).lowerAscii().contains(p))) && !(string(output.sugar_risk_level) == 'LOW' && double(output.reducing_sugar_index_crs) > 0.20) && !(string(output.sugar_risk_level) in ['HIGH', 'CRITICAL'] && double(output.reducing_sugar_index_crs) <= 0.20) && !(string(output.sugar_risk_level) == 'CRITICAL' && double(output.reducing_sugar_index_crs) < 0.30) && !(double(output.translucent_defect_percent) > 40.0 && double(output.starch_uniformity_score) > 0.70) && !(double(output.translucent_defect_percent) > 35.0 && string(output.sugar_risk_level) == 'LOW') && !(double(output.optical_model_confidence) >= 0.85 && ['blurry', 'out of focus', 'occluded', 'occlusion', 'unreadable', 'obscured', 'dark shadow', 'uncertain', 'cannot determine', 'unable to see'].exists(kw, string(output.rationale).lowerAscii().contains(kw)))",
   "error_mapping": {
     "error_type": "(double(output.reducing_sugar_index_crs) < 0.0 || double(output.reducing_sugar_index_crs) > 1.0 || double(output.starch_uniformity_score) < 0.0 || double(output.starch_uniformity_score) > 1.0 || double(output.translucent_defect_percent) < 0.0 || double(output.translucent_defect_percent) > 100.0 || double(output.optical_model_confidence) < 0.0 || double(output.optical_model_confidence) > 1.0) ? 'POTATO_OPTICAL_RANGE_VIOLATION' : (!(string(output.sugar_risk_level) in ['LOW', 'HIGH', 'CRITICAL']) || size(string(output.rationale).trim()) < 15 || size(string(output.lot_id).trim()) == 0 ? 'POTATO_OPTICAL_SCHEMA_DRIFT' : 'POTATO_OPTICAL_COHERENCE_CONFLICT')",
@@ -158,7 +167,9 @@ In [`poc_semantic_reactor_config.json`](./poc_semantic_reactor_config.json), we 
 }
 ```
 
-### 🛡️ What `output_condition` Validates Before Any PLC Dispatch
+### 🛡️ What `mapping_template` & `output_condition` Validate Before Any PLC Dispatch
+
+Before evaluating `output_condition`, `mapping_template` deterministically binds `lot_id` from the incoming `PotatoBatchIngress` (`payload.lot_id` when present) and normalizes `sugar_risk_level` with `.trim().upperAscii()` so small local VLMs (e.g. `llava-phi3:latest`) cannot misassign the batch ID (`"-1"`) or trip on letter casing (`"Low"`).
 
 Because constrained JSON generation guarantees syntactic **shape** rather than physical **truth**, the Post-AI gate blocks both per-field hallucinations and logical contradictions atomically (with `IncludeSecrets: false`, ensuring Vault credentials never leak into `ErrorEvent` payloads):
 

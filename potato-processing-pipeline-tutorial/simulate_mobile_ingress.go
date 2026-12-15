@@ -68,7 +68,7 @@ func main() {
 	srcDirFlag := flag.String("src-dir", "public/console/docs/potato-processing-pipeline-tutorial/pictures", "Directory containing source potato PNG images")
 
 	// Potato Inspection Preset Flags
-	potatoOption := flag.Int("potato", 1, "Select preset potato profile: 1 = papas-1.png (Cold Damaged CIS), 2 = Papas-2.png (Fresh Harvest)")
+	potatoOption := flag.Int("potato", 1, "Select preset potato profile: 0 = no image (trigger_condition guard), 1 = papas-1.png (Cold Damaged CIS), 2 = Papas-2.png (Fresh Harvest), 3 = papas-3.png (Non-potato / Post-AI emit guard)")
 	lotID := flag.String("lot-id", "", "Potato Batch / Lot ID (optional, auto-generated if empty)")
 	variety := flag.String("variety", "", "Potato cultivar variety")
 	temp := flag.Float64("temp", 0.0, "Average transit temperature (°C)")
@@ -80,11 +80,18 @@ func main() {
 	verifyUpload := flag.Bool("verify-upload", true, "Verify MinIO object readability via Bindu Storage REST (/api/v1/media/resolve) before publishing MQTT event")
 	flag.Parse()
 
-	// Handle preset potato selection (1 vs 2)
+	// Handle preset potato selection (0, 1, 2, 3)
 	var finalLotID, finalVariety, finalImgTarget string
 	var finalTemp, finalHours, finalWeight float64
 
 	switch *potatoOption {
+	case 0:
+		finalLotID = "lot-potato-noimage-000"
+		finalVariety = "Russet Burbank (Missing Optical Slice)"
+		finalTemp = 4.8
+		finalHours = 20.0
+		finalWeight = 24000.0
+		finalImgTarget = ""
 	case 1:
 		finalLotID = "lot-potato-cold-001"
 		finalVariety = "Russet Burbank (Cold-Stressed)"
@@ -99,6 +106,13 @@ func main() {
 		finalHours = 14.0
 		finalWeight = 28000.0
 		finalImgTarget = "Papas-2.png"
+	case 3:
+		finalLotID = "lot-potato-invalid-003"
+		finalVariety = "Unknown Produce (Optical Gate Rejection)"
+		finalTemp = 11.5
+		finalHours = 12.0
+		finalWeight = 22000.0
+		finalImgTarget = "papas-3.png"
 	default:
 		// Custom mode
 		finalLotID = *lotID
@@ -155,111 +169,118 @@ func main() {
 
 	ctx := context.Background()
 
-	// 1. Resolve and read slice image file from disk
-	var imgBytes []byte
+	// 1. Resolve and read slice image file from disk (skipped for profile 0 / empty image)
+	var mediaURI string
 	var resolvedPath string
-	candidates := []string{
-		finalImgTarget,
-		filepath.Join(*srcDirFlag, finalImgTarget),
-		filepath.Join(*srcDirFlag, filepath.Base(finalImgTarget)),
-		filepath.Join("public/console/docs/potato-processing-pipeline-tutorial/pictures", filepath.Base(finalImgTarget)),
-		filepath.Join("pictures", filepath.Base(finalImgTarget)),
-	}
-
-	for _, cand := range candidates {
-		if cand == "" {
-			continue
+	if strings.TrimSpace(finalImgTarget) == "" {
+		resolvedPath = "<none>"
+		fmt.Println("Profile 0 / no image configured: omitting optical_slice_image_uri and skipping MinIO upload.")
+		fmt.Println()
+	} else {
+		var imgBytes []byte
+		candidates := []string{
+			finalImgTarget,
+			filepath.Join(*srcDirFlag, finalImgTarget),
+			filepath.Join(*srcDirFlag, filepath.Base(finalImgTarget)),
+			filepath.Join("public/console/docs/potato-processing-pipeline-tutorial/pictures", filepath.Base(finalImgTarget)),
+			filepath.Join("pictures", filepath.Base(finalImgTarget)),
 		}
-		if data, readErr := os.ReadFile(cand); readErr == nil && len(data) > 0 {
-			imgBytes = data
-			resolvedPath = cand
-			break
+
+		for _, cand := range candidates {
+			if cand == "" {
+				continue
+			}
+			if data, readErr := os.ReadFile(cand); readErr == nil && len(data) > 0 {
+				imgBytes = data
+				resolvedPath = cand
+				break
+			}
 		}
-	}
 
-	if len(imgBytes) == 0 {
-		fmt.Fprintf(os.Stderr, "Error: Could not read image file %q from candidates %v\n", finalImgTarget, candidates)
-		os.Exit(1)
-	}
-
-	imgFileName := filepath.Base(resolvedPath)
-	if imgFileName == "" || imgFileName == "." {
-		imgFileName = "papas-1.png"
-	}
-
-	// Standard Semantic S3 Key: PotatoBatchIngress/{producer}/{filename}
-	semanticObjectKey := fmt.Sprintf("PotatoBatchIngress/%s/%s", finalLotID, imgFileName)
-	mediaURI := fmt.Sprintf("%s://%s/%s", *provider, *bucket, semanticObjectKey)
-
-	contentType := "image/png"
-	if strings.HasSuffix(strings.ToLower(imgFileName), ".jpg") || strings.HasSuffix(strings.ToLower(imgFileName), ".jpeg") {
-		contentType = "image/jpeg"
-	}
-
-	// 2. Upload & Verify Out-of-Band Media Storage before publishing MQTT event
-	cleanRootURL := strings.TrimRight(strings.TrimSpace(*rootURL), "/")
-	if cleanRootURL != "" {
-		httpClient := newInsecureHTTPClient(15 * time.Second)
-
-		fmt.Printf("Requesting presigned upload URL from Bindu Storage (/api/v1/media/upload-url) for %s...\n", mediaURI)
-		putURL, err := requestBinduMediaURL(ctx, httpClient, cleanRootURL, "/api/v1/media/upload-url", *user, *pass, *provider, *bucket, semanticObjectKey, "5m")
-		if err != nil {
-			fmt.Fprintf(os.Stderr, "Error requesting presigned PUT URL from Bindu Storage: %v\n", err)
+		if len(imgBytes) == 0 {
+			fmt.Fprintf(os.Stderr, "Error: Could not read image file %q from candidates %v\n", finalImgTarget, candidates)
 			os.Exit(1)
 		}
 
-		fmt.Printf("Uploading %s (from local file %s, %d bytes) via presigned HTTP PUT...\n", imgFileName, resolvedPath, len(imgBytes))
-		if err := uploadViaPresignedPUT(ctx, httpClient, putURL, contentType, imgBytes); err != nil {
-			// If MinIO bucket didn't exist yet and direct S3 endpoint was given, create bucket and retry once.
-			if strings.Contains(err.Error(), "NoSuchBucket") && strings.TrimSpace(*s3Endpoint) != "" {
-				if ensureErr := ensureMinIOBucket(ctx, *s3Endpoint, *accessKey, *secretKey, *bucket); ensureErr == nil {
-					err = uploadViaPresignedPUT(ctx, httpClient, putURL, contentType, imgBytes)
+		imgFileName := filepath.Base(resolvedPath)
+		if imgFileName == "" || imgFileName == "." {
+			imgFileName = "papas-1.png"
+		}
+
+		// Standard Semantic S3 Key: PotatoBatchIngress/{producer}/{filename}
+		semanticObjectKey := fmt.Sprintf("PotatoBatchIngress/%s/%s", finalLotID, imgFileName)
+		mediaURI = fmt.Sprintf("%s://%s/%s", *provider, *bucket, semanticObjectKey)
+
+		contentType := "image/png"
+		if strings.HasSuffix(strings.ToLower(imgFileName), ".jpg") || strings.HasSuffix(strings.ToLower(imgFileName), ".jpeg") {
+			contentType = "image/jpeg"
+		}
+
+		// 2. Upload & Verify Out-of-Band Media Storage before publishing MQTT event
+		cleanRootURL := strings.TrimRight(strings.TrimSpace(*rootURL), "/")
+		if cleanRootURL != "" {
+			httpClient := newInsecureHTTPClient(15 * time.Second)
+
+			fmt.Printf("Requesting presigned upload URL from Bindu Storage (/api/v1/media/upload-url) for %s...\n", mediaURI)
+			putURL, err := requestBinduMediaURL(ctx, httpClient, cleanRootURL, "/api/v1/media/upload-url", *user, *pass, *provider, *bucket, semanticObjectKey, "5m")
+			if err != nil {
+				fmt.Fprintf(os.Stderr, "Error requesting presigned PUT URL from Bindu Storage: %v\n", err)
+				os.Exit(1)
+			}
+
+			fmt.Printf("Uploading %s (from local file %s, %d bytes) via presigned HTTP PUT...\n", imgFileName, resolvedPath, len(imgBytes))
+			if err := uploadViaPresignedPUT(ctx, httpClient, putURL, contentType, imgBytes); err != nil {
+				// If MinIO bucket didn't exist yet and direct S3 endpoint was given, create bucket and retry once.
+				if strings.Contains(err.Error(), "NoSuchBucket") && strings.TrimSpace(*s3Endpoint) != "" {
+					if ensureErr := ensureMinIOBucket(ctx, *s3Endpoint, *accessKey, *secretKey, *bucket); ensureErr == nil {
+						err = uploadViaPresignedPUT(ctx, httpClient, putURL, contentType, imgBytes)
+					}
+				}
+				if err != nil {
+					fmt.Fprintf(os.Stderr, "Error uploading %s via Bindu Storage presigned URL: %v\n", semanticObjectKey, err)
+					os.Exit(1)
 				}
 			}
+			fmt.Printf("  Successfully uploaded %s to %s (%d bytes).\n", semanticObjectKey, mediaURI, len(imgBytes))
+
+			if *verifyUpload {
+				fmt.Printf("Validating MinIO object via Bindu Storage REST (/api/v1/media/resolve)...\n")
+				if err := verifyViaBinduStorageResolve(ctx, httpClient, cleanRootURL, *user, *pass, *provider, *bucket, semanticObjectKey, imgBytes); err != nil {
+					fmt.Fprintf(os.Stderr, "Error validating uploaded object %s via Bindu Storage REST: %v\n", mediaURI, err)
+					os.Exit(1)
+				}
+				fmt.Printf("  ✅ Bindu Storage REST validation confirmed %s is readable in MinIO (%d bytes verified).\n", mediaURI, len(imgBytes))
+			}
+		} else {
+			minioClient, err := initDirectMinIOClient(*s3Endpoint, *accessKey, *secretKey)
 			if err != nil {
-				fmt.Fprintf(os.Stderr, "Error uploading %s via Bindu Storage presigned URL: %v\n", semanticObjectKey, err)
+				fmt.Fprintf(os.Stderr, "Error initializing MinIO client: %v\n", err)
 				os.Exit(1)
 			}
-		}
-		fmt.Printf("  Successfully uploaded %s to %s (%d bytes).\n", semanticObjectKey, mediaURI, len(imgBytes))
+			if err := ensureMinIOBucketWithClient(ctx, minioClient, *bucket); err != nil {
+				fmt.Fprintf(os.Stderr, "Error ensuring bucket %q in MinIO: %v\n", *bucket, err)
+				os.Exit(1)
+			}
+			fmt.Printf("Uploading %s (from local file %s) directly to MinIO bucket %q with key %q...\n", imgFileName, resolvedPath, *bucket, semanticObjectKey)
+			_, putErr := minioClient.PutObject(ctx, *bucket, semanticObjectKey, bytes.NewReader(imgBytes), int64(len(imgBytes)), minio.PutObjectOptions{
+				ContentType: contentType,
+			})
+			if putErr != nil {
+				fmt.Fprintf(os.Stderr, "Error uploading %s to MinIO: %v\n", semanticObjectKey, putErr)
+				os.Exit(1)
+			}
+			fmt.Printf("  Successfully uploaded %s to MinIO bucket %s (%d bytes)!\n", semanticObjectKey, *bucket, len(imgBytes))
 
-		if *verifyUpload {
-			fmt.Printf("Validating MinIO object via Bindu Storage REST (/api/v1/media/resolve)...\n")
-			if err := verifyViaBinduStorageResolve(ctx, httpClient, cleanRootURL, *user, *pass, *provider, *bucket, semanticObjectKey, imgBytes); err != nil {
-				fmt.Fprintf(os.Stderr, "Error validating uploaded object %s via Bindu Storage REST: %v\n", mediaURI, err)
-				os.Exit(1)
+			if *verifyUpload {
+				if err := verifyMinIOObjectReadable(ctx, minioClient, *bucket, semanticObjectKey, imgBytes); err != nil {
+					fmt.Fprintf(os.Stderr, "Error verifying uploaded object %s/%s in MinIO before MQTT publish: %v\n", *bucket, semanticObjectKey, err)
+					os.Exit(1)
+				}
+				fmt.Printf("  ✅ Verified direct S3 read-after-write integrity for %s (%d bytes readable).\n", mediaURI, len(imgBytes))
 			}
-			fmt.Printf("  ✅ Bindu Storage REST validation confirmed %s is readable in MinIO (%d bytes verified).\n", mediaURI, len(imgBytes))
 		}
-	} else {
-		minioClient, err := initDirectMinIOClient(*s3Endpoint, *accessKey, *secretKey)
-		if err != nil {
-			fmt.Fprintf(os.Stderr, "Error initializing MinIO client: %v\n", err)
-			os.Exit(1)
-		}
-		if err := ensureMinIOBucketWithClient(ctx, minioClient, *bucket); err != nil {
-			fmt.Fprintf(os.Stderr, "Error ensuring bucket %q in MinIO: %v\n", *bucket, err)
-			os.Exit(1)
-		}
-		fmt.Printf("Uploading %s (from local file %s) directly to MinIO bucket %q with key %q...\n", imgFileName, resolvedPath, *bucket, semanticObjectKey)
-		_, putErr := minioClient.PutObject(ctx, *bucket, semanticObjectKey, bytes.NewReader(imgBytes), int64(len(imgBytes)), minio.PutObjectOptions{
-			ContentType: contentType,
-		})
-		if putErr != nil {
-			fmt.Fprintf(os.Stderr, "Error uploading %s to MinIO: %v\n", semanticObjectKey, putErr)
-			os.Exit(1)
-		}
-		fmt.Printf("  Successfully uploaded %s to MinIO bucket %s (%d bytes)!\n", semanticObjectKey, *bucket, len(imgBytes))
-
-		if *verifyUpload {
-			if err := verifyMinIOObjectReadable(ctx, minioClient, *bucket, semanticObjectKey, imgBytes); err != nil {
-				fmt.Fprintf(os.Stderr, "Error verifying uploaded object %s/%s in MinIO before MQTT publish: %v\n", *bucket, semanticObjectKey, err)
-				os.Exit(1)
-			}
-			fmt.Printf("  ✅ Verified direct S3 read-after-write integrity for %s (%d bytes readable).\n", mediaURI, len(imgBytes))
-		}
+		fmt.Println()
 	}
-	fmt.Println()
 
 	// 5. Build Envelope conforming strictly to Bindu Ingress Contract & Media-Storage Schema
 	now := time.Now().UTC().Format(time.RFC3339)
@@ -295,19 +316,31 @@ func main() {
 	fmt.Printf("   ├─ Cultivar Variety: %s\n", finalVariety)
 	fmt.Printf("   ├─ Intake Weight:    %.1f kg\n", finalWeight)
 	fmt.Printf("   ├─ Avg Transit Temp: %.1f °C\n", finalTemp)
-	fmt.Printf("   ├─ Out-of-Band URI:  %s\n", mediaURI)
+	if mediaURI == "" {
+		fmt.Printf("   ├─ Out-of-Band URI:  <OMITTED> (Pre-AI CEL trigger_condition guard test)\n")
+	} else {
+		fmt.Printf("   ├─ Out-of-Band URI:  %s\n", mediaURI)
+	}
 
-	if finalTemp < 8.0 {
+	if *potatoOption == 0 {
+		fmt.Println("   ├─ ⛔ MISSING OPTICAL SLICE IMAGE:")
+		fmt.Println("   │  • Pre-AI CEL Gate: trigger_condition requires non-empty optical_slice_image_uri.")
+		fmt.Println("   │  • Expected Result: semantic-ai-reactor blocks dispatch before calling llava-phi3.")
+	} else if *potatoOption == 3 {
+		fmt.Println("   ├─ 🚫 INVALID OPTICAL SUBJECT (papas-3.png):")
+		fmt.Println("   │  • Post-AI CEL Gate: output_condition detects non-potato subject / optical rejection.")
+		fmt.Println("   │  • Expected Result: Emits ErrorEvent before Modbus PLC dispatch.")
+	} else if finalTemp < 8.0 {
 		fmt.Printf("   ├─ 🚨 COLD STRESS DETECTED (%.1f °C < 8.0 °C):\n", finalTemp)
 		fmt.Println("   │  • Model A Trigger: Cold-Induced Sweetening (CIS) detected.")
-		fmt.Println("   │  • Optical AI (llava-phi3 / CEL): High sugar proxy C_RS ≈ 0.41 (> 0.20 threshold).")
+		fmt.Println("   │  • Optical AI (llava-phi3 / CEL): High sugar proxy C_RS >= 0.30 (> 0.20 threshold).")
 		fmt.Println("   │  • Kinetic Scheduling: SystemScheduledEvent timer registered (30s quarantine).")
 		fmt.Println("   │  • Modbus PLC Action: Writes Silo Climate Controller Reg 100 = 180 (18.0 °C).")
 		fmt.Println("   │  • Awakening Flow: SystemCronJob fires after 30s -> Fryer configured to 178.5 °C.")
 	} else {
 		fmt.Printf("   ├─ ✅ OPTIMAL STARCH INTAKE (%.1f °C >= 8.0 °C):\n", finalTemp)
 		fmt.Println("   │  • Model B & C Trigger: High starch integrity, low reducing sugars.")
-		fmt.Println("   │  • Optical AI (llava-phi3 / CEL): Low sugar proxy C_RS ≈ 0.12 (<= 0.20 threshold).")
+		fmt.Println("   │  • Optical AI (llava-phi3 / CEL): Low sugar proxy C_RS <= 0.20 threshold.")
 		fmt.Println("   │  • Direct Fryer Action: Immediate fry approved! No silo quarantine needed.")
 		fmt.Println("   │  • Modbus PLC Action: Writes Fryer Oil Temp Reg 200 = 1814 (181.4 °C) & Belt Speed Reg 201 = 35 mm/s.")
 	}

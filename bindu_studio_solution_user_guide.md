@@ -275,7 +275,13 @@ bindu-studio solution apply --file ./fleet-management-v1-1.0.0.tar.gz --yes --js
 - `--yes` (`-y`): Confirms deployment without interactive prompts.
 - `--import-mesh` (default: `true`): Imports the `mesh.json` topology included in the package.
 - `--build-nodes`: Automatically invokes edge node packaging (`mesh node-deploy --all`).
+- `--allow-duplicate`: Allows deploying bundled reactors across multiple `mesh_nodes` or onto nodes when the same `reactor_id` is already active elsewhere.
+- `--move`: Automatically prunes colliding `reactor_id`(s) from previous mesh nodes after deploying to the target node.
 - `--json`: Returns structured deployment summary in JSON format.
+
+> [!NOTE]
+> **Cross-Node `reactor_id` Placement Guard in `solution apply`:**
+> When `artifacts.mesh_nodes` contains multiple nodes and bundled reactors do not declare an explicit per-reactor placement (`gateway_node_id` / `$node-dest`), `solution apply` refuses to replicate the same `reactor_id` across every node unless `--allow-duplicate` is passed. For single-node or explicitly placed reactors, cross-node collisions against other active nodes are checked before publishing and can be migrated with `--move`. Intra-set duplicate `reactor_id`s inside a bundle are rejected deterministically.
 
 **Atomic Operations Executed by `apply`:**
 1. **Mesh Topology**: If present in the package, imports and validates topology into `runtime/config/mesh.json`.
@@ -355,6 +361,7 @@ Clicking **✨ Create Solution (Wizard)** opens an interactive multi-step wizard
    - **Visual Anomaly Detection & Diagnostic Codes**:
      - `E_SCHEMA_MISSING_DEPENDENCY`: Errors when any reactor, dashboard, or plugin dependency is missing from `message_types`.
      - `W_REACTOR_INACTIVE_RUNTIME`: Informative advisory warning when a declared reactor or dashboard is not yet active in local runtime (will be provisioned on edge deployment).
+     - `W_CEL_REACTOR_DUPLICATE_NODES` / `W_AI_REACTOR_DUPLICATE_NODES` / `W_REST_REACTOR_DUPLICATE_NODES`: Solutions Doctor warnings emitted when a reactor `reactor_id` is simultaneously active on multiple mesh nodes (risking duplicate execution/inference and `$producer` lineage collisions); remediate with `bindu-studio <cel|semantic-ai|rest>-reactor delete --node <node> --reactor <id> --yes` (node-aware `/console/solutions/usages` and CLI allow deleting duplicate copies while still protecting the last active instance).
      - `E_REACTOR_RECURSIVE_LOOP`: Infinite recursion detection (identical input and output schema).
      - `E_NODE_NOT_IN_MESH`: Node topology containment check against `mesh.json`.
    - **🪄 Auto-Add Required Schemas**: Automatically includes missing schema dependencies in `message_types` with one click.

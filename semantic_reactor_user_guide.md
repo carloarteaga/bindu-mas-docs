@@ -657,8 +657,8 @@ When applying an `AISemanticReactorSet` configuration to the mesh, operators can
 > [!WARNING]
 > **Destructive Overwrite Notice (`import` vs. `merge`)**:  
 > Running `semantic-ai-reactor import` publishes an `AISemanticReactorSet` with `retentionValue: 1`. In the SQLite ledger (`v_messages`), this completely **wipes and replaces** all active AI reactors for the target node. Any existing reactors not present in the imported file are lost.  
-> `bindu-studio` now prints a prominent warning and requires interactive confirmation `(y/N)`. Pass `--yes` (`-y`) to confirm non-interactively.  
-> **Always use `semantic-ai-reactor merge`** to perform safe, non-destructive upserts that preserve existing rules.
+> `bindu-studio` now prints a prominent warning and requires interactive confirmation `(y/N)`. Pass `--yes` (`-y` or `--all`) to confirm non-interactively.  
+> **Always use `semantic-ai-reactor merge`** to perform safe, non-destructive, case-insensitive upserts that preserve existing rules. Non-empty `reactor_id` is required; duplicate `reactor_id`s within the same node or across multiple sets in one JSON file are blocked in `import`/`merge` (use `--move` or `--allow-duplicate` for cross-node operations). On live nodes, `delete` and `--move` hot-stop removed reactor worker sessions and unregister their adapters without restarting the node.
 
 ```bash
 # 1. Validate configuration offline (CEL syntax, questions, schema integrity)
@@ -672,9 +672,17 @@ bindu-studio semantic-ai-reactor dry-run \
 # Inspect rejected_output and simulated_error_event in JSON output when output_condition vetoes emission!
 
 # 3. Non-destructive merge of AI reactors (Recommended - Safe Upsert)
+# Blocks cross-node reactor_id collisions by default; pass --move to migrate from another node or --allow-duplicate to keep copies
 bindu-studio semantic-ai-reactor merge \
   --in-path ./ai_rules.json \
   --all \
+  --yes \
+  --auth console:StrongPass123
+
+# Migrate an existing reactor_id from another node (e.g. root -> bindu-minis) cleanly
+bindu-studio semantic-ai-reactor merge \
+  --in-path ./ai_rules.json \
+  --move \
   --yes \
   --auth console:StrongPass123
 
@@ -691,8 +699,13 @@ bindu-studio semantic-ai-reactor export \
   --all \
   --auth console:StrongPass123
 
-# 6. Check live deployment status across nodes
-bindu-studio semantic-ai-reactor status --auth console:StrongPass123
+# 6. Check live deployment status across nodes (flags cross-node duplicates; filter with --node)
+bindu-studio semantic-ai-reactor list --auth console:StrongPass123
+bindu-studio semantic-ai-reactor status --node bindu-minis --auth console:StrongPass123
+
+# 7. Delete a reactor (--node auto-resolves when globally unique; allows duplicate cleanup even when in MASSolutionSet, blocking only the last active instance)
+bindu-studio semantic-ai-reactor delete --node root --reactor quality-inspector-slm --yes --auth console:StrongPass123
+bindu-studio semantic-ai-reactor delete --reactor quality-inspector-slm --yes --auth console:StrongPass123
 ```
 
 ---

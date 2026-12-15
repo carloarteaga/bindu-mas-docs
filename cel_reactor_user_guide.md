@@ -279,13 +279,15 @@ Constructs a standard system `ErrorEvent` alert dynamically depending on the eve
 ### Method 2: Command Line (CLI)
 
 > [!WARNING]
-> **Destructive Overwrite (`import`) vs Safe Upsert (`merge`)**:
-> * **`cel-reactor import` (Destructive Replacement):** Emits a brand-new `CELReactorSet` message for the target node. Because `CELReactorSet` has `retentionValue: 1` in the SQLite ledger (`v_messages`), this completely **wipes and replaces** the active configuration for that node. Any existing rules not present in the imported file are permanently deleted. For safety, the CLI prints a prominent warning and requires interactive confirmation `(y/N)`. Pass `--yes` (`-y`) to confirm non-interactively.
-> * **`cel-reactor merge` (Recommended Standard):** Queries the live cluster ledger via `v_messages`, retrieves all currently deployed reactors for the target node, merges the incoming rules by `reactor_id` (updating duplicates and appending new ones), and deploys the unified set without erasing existing rules.
+> **Destructive Overwrite (`import`) vs Safe Upsert (`merge`) & `reactor_id` Uniqueness**:
+> * **`cel-reactor import` (Destructive Replacement):** Emits a brand-new `CELReactorSet` message for the target node. Because `CELReactorSet` has `retentionValue: 1` in the SQLite ledger (`v_messages`), this completely **wipes and replaces** the active configuration for that node. Any existing rules not present in the imported file are permanently deleted. For safety, the CLI prints a prominent warning and requires interactive confirmation `(y/N)`. Pass `--yes` (`-y` or `--all`) to confirm non-interactively.
+> * **`cel-reactor merge` (Recommended Standard):** Queries the live cluster ledger via `v_messages`, retrieves all currently deployed reactors for the target node, merges the incoming rules by `reactor_id` (case-insensitive, preserving slice order), and deploys the unified set without erasing existing rules.
+> * **Intra-Node, Intra-File & Cross-Node Uniqueness:** Duplicate `reactor_id`s (case-insensitive) within the same node's `fields.reactors` array are rejected in `validate`, `import`, and `merge`. Cross-node collisions across multiple sets inside the same JSON file or against live mesh nodes are blocked in `import`/`merge` unless `--move` or `--allow-duplicate` is passed (and warned in `validate`). Both `import` and `merge` accept `--file` or `--in-path`.
 
-* **List active rules**:
+* **List active rules** (highlights cross-node `reactor_id` duplicates; filter with `--node`):
   ```bash
   bindu-studio cel-reactor list --auth console:password
+  bindu-studio cel-reactor list --node node-1 --auth console:password
   ```
 * **Export configurations**:
   ```bash
@@ -295,19 +297,22 @@ Constructs a standard system `ErrorEvent` alert dynamically depending on the eve
   ```bash
   bindu-studio cel-reactor validate --file ./my-rules.json
   ```
-* **Dry-run CEL rule against simulated message payload**:
+* **Dry-run CEL rule against simulated message payload** (pass `--node` if resolving `--id` across duplicate nodes in the live cluster or in a multi-node file with differing configs):
   ```bash
   bindu-studio cel-reactor dry-run --file ./my-rules.json --reactor-id speed-alert --payload '{"speed": 85.5}'
+  bindu-studio cel-reactor dry-run --id speed-alert --node node-1 --payload '{"speed": 85.5}'
   ```
-* **Merge and deploy incrementally (Safe Merge — Recommended)**:
+* **Merge and deploy incrementally (Safe Merge — Recommended; rejects cross-node collisions unless `--move` or `--allow-duplicate` is passed)**:
   ```bash
   bindu-studio cel-reactor merge --file ./my-rules.json --auth console:password --yes
+  bindu-studio cel-reactor merge --file ./my-rules.json --move --auth console:password --yes
   ```
 * **Import and replace (Destructive Full Overwrite — prompts for confirmation)**:
   ```bash
   bindu-studio cel-reactor import --file ./my-rules.json --auth console:password --yes
   ```
-* **Delete specific reactor from node**:
+* **Delete specific reactor from node** (`--node` auto-resolves when globally unique; permits removing duplicate copies while protecting the last active instance referenced by a `MASSolutionSet`):
   ```bash
   bindu-studio cel-reactor delete --node node-1 --reactor speed-alert --auth console:password --yes
+  bindu-studio cel-reactor delete --reactor speed-alert --auth console:password --yes
   ```

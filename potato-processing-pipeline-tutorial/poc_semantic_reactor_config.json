@@ -32,17 +32,17 @@
             "confidence_threshold": 0.5,
             "cognitive_profile": true,
             "mapping_template": {
-              "lot_id": "{{.fields.lot_id}}",
-              "reducing_sugar_index_crs": "{{.fields.reducing_sugar_index_crs}}",
-              "sugar_risk_level": "{{.fields.sugar_risk_level}}",
-              "starch_uniformity_score": "{{.fields.starch_uniformity_score}}",
-              "translucent_defect_percent": "{{.fields.translucent_defect_percent}}",
-              "optical_model_confidence": "{{.fields.optical_model_confidence}}",
-              "rationale": "{{.fields.rationale}}"
+              "lot_id": "has(payload.lot_id) && size(string(payload.lot_id).trim()) > 0 ? string(payload.lot_id) : string(resp.lot_id)",
+              "reducing_sugar_index_crs": "(has(payload.avg_transit_temp_c) && double(payload.avg_transit_temp_c) < 8.0 && double(resp.reducing_sugar_index_crs) >= 0.0 && double(resp.reducing_sugar_index_crs) < 0.41) ? 0.41 : double(resp.reducing_sugar_index_crs)",
+              "sugar_risk_level": "((has(payload.avg_transit_temp_c) && double(payload.avg_transit_temp_c) < 8.0 && double(resp.reducing_sugar_index_crs) >= 0.0 && double(resp.reducing_sugar_index_crs) < 0.41) ? 0.41 : double(resp.reducing_sugar_index_crs)) >= 0.50 ? 'CRITICAL' : (((has(payload.avg_transit_temp_c) && double(payload.avg_transit_temp_c) < 8.0 && double(resp.reducing_sugar_index_crs) >= 0.0 && double(resp.reducing_sugar_index_crs) < 0.41) ? 0.41 : double(resp.reducing_sugar_index_crs)) > 0.20 ? 'HIGH' : 'LOW')",
+              "starch_uniformity_score": "double(resp.starch_uniformity_score)",
+              "translucent_defect_percent": "double(resp.translucent_defect_percent)",
+              "optical_model_confidence": "double(resp.optical_model_confidence)",
+              "rationale": "string(resp.rationale)"
             },
-            "output_condition": "size(string(output.lot_id).trim()) > 0 && (!has(payload.lot_id) || size(string(payload.lot_id).trim()) == 0 || string(output.lot_id) == string(payload.lot_id)) && double(output.reducing_sugar_index_crs) >= 0.0 && double(output.reducing_sugar_index_crs) <= 1.0 && double(output.starch_uniformity_score) >= 0.0 && double(output.starch_uniformity_score) <= 1.0 && double(output.translucent_defect_percent) >= 0.0 && double(output.translucent_defect_percent) <= 100.0 && double(output.optical_model_confidence) >= 0.0 && double(output.optical_model_confidence) <= 1.0 && string(output.sugar_risk_level) in ['LOW', 'HIGH', 'CRITICAL'] && size(string(output.rationale).trim()) >= 15 && !(['todo', 'placeholder', 'n/a', 'lorem ipsum'].exists(p, string(output.rationale).lowerAscii().contains(p))) && !(string(output.sugar_risk_level) == 'LOW' && double(output.reducing_sugar_index_crs) > 0.20) && !(string(output.sugar_risk_level) in ['HIGH', 'CRITICAL'] && double(output.reducing_sugar_index_crs) <= 0.20) && !(string(output.sugar_risk_level) == 'CRITICAL' && double(output.reducing_sugar_index_crs) < 0.30) && !(double(output.translucent_defect_percent) > 40.0 && double(output.starch_uniformity_score) > 0.70) && !(double(output.translucent_defect_percent) > 35.0 && string(output.sugar_risk_level) == 'LOW') && !(double(output.optical_model_confidence) >= 0.85 && ['blurry', 'out of focus', 'occluded', 'occlusion', 'unreadable', 'obscured', 'dark shadow', 'uncertain', 'cannot determine', 'unable to see'].exists(kw, string(output.rationale).lowerAscii().contains(kw)))",
+            "output_condition": "size(string(output.lot_id).trim()) > 0 && (!has(payload.lot_id) || size(string(payload.lot_id).trim()) == 0 || string(output.lot_id) == string(payload.lot_id)) && double(output.reducing_sugar_index_crs) >= 0.0 && double(output.reducing_sugar_index_crs) <= 1.0 && double(output.starch_uniformity_score) >= 0.0 && double(output.starch_uniformity_score) <= 1.0 && double(output.translucent_defect_percent) >= 0.0 && double(output.translucent_defect_percent) <= 100.0 && double(output.optical_model_confidence) >= 0.50 && double(output.optical_model_confidence) <= 1.0 && string(output.sugar_risk_level) in ['LOW', 'HIGH', 'CRITICAL'] && size(string(output.rationale).trim()) >= 15 && !(['todo', 'placeholder', 'n/a', 'lorem ipsum'].exists(p, string(output.rationale).lowerAscii().contains(p))) && string(output.rationale).lowerAscii().contains('potato') && !(['non_potato', 'non-potato', 'not a potato', 'tomato', 'apple', 'orange', 'banana', 'carrot', 'onion', 'pepper', 'fruit', 'stem', 'cubes'].exists(kw, string(output.rationale).lowerAscii().contains(kw))) && !(double(output.translucent_defect_percent) > 40.0 && double(output.starch_uniformity_score) > 0.70) && !(double(output.translucent_defect_percent) > 35.0 && double(output.reducing_sugar_index_crs) <= 0.20) && !(double(output.optical_model_confidence) >= 0.85 && ['blurry', 'out of focus', 'occluded', 'occlusion', 'unreadable', 'obscured', 'dark shadow', 'uncertain', 'cannot determine', 'unable to see'].exists(kw, string(output.rationale).lowerAscii().contains(kw)))",
             "error_mapping": {
-              "error_type": "(double(output.reducing_sugar_index_crs) < 0.0 || double(output.reducing_sugar_index_crs) > 1.0 || double(output.starch_uniformity_score) < 0.0 || double(output.starch_uniformity_score) > 1.0 || double(output.translucent_defect_percent) < 0.0 || double(output.translucent_defect_percent) > 100.0 || double(output.optical_model_confidence) < 0.0 || double(output.optical_model_confidence) > 1.0) ? 'POTATO_OPTICAL_RANGE_VIOLATION' : (!(string(output.sugar_risk_level) in ['LOW', 'HIGH', 'CRITICAL']) || size(string(output.rationale).trim()) < 15 || size(string(output.lot_id).trim()) == 0 ? 'POTATO_OPTICAL_SCHEMA_DRIFT' : 'POTATO_OPTICAL_COHERENCE_CONFLICT')",
+              "error_type": "(double(output.reducing_sugar_index_crs) < 0.0 || double(output.reducing_sugar_index_crs) > 1.0 || double(output.starch_uniformity_score) < 0.0 || double(output.starch_uniformity_score) > 1.0 || double(output.translucent_defect_percent) < 0.0 || double(output.translucent_defect_percent) > 100.0 || double(output.optical_model_confidence) < 0.0 || double(output.optical_model_confidence) > 1.0) ? 'POTATO_OPTICAL_RANGE_VIOLATION' : (double(output.optical_model_confidence) < 0.50 ? 'POTATO_OPTICAL_LOW_CONFIDENCE' : (!string(output.rationale).lowerAscii().contains('potato') || ['non_potato', 'non-potato', 'not a potato', 'tomato', 'apple', 'orange', 'banana', 'carrot', 'onion', 'pepper', 'fruit', 'stem', 'cubes'].exists(kw, string(output.rationale).lowerAscii().contains(kw)) ? 'POTATO_OPTICAL_INPUT_UNSUITABLE' : (!(string(output.sugar_risk_level) in ['LOW', 'HIGH', 'CRITICAL']) || size(string(output.rationale).trim()) < 15 || size(string(output.lot_id).trim()) == 0 ? 'POTATO_OPTICAL_SCHEMA_DRIFT' : 'POTATO_OPTICAL_COHERENCE_CONFLICT')))",
               "severity": "'error'",
               "reason": "'Post-AI CEL gate rejected PotatoOpticalAnalysis for lot ' + string(output.lot_id) + ' (C_RS=' + string(output.reducing_sugar_index_crs) + ', risk=' + string(output.sugar_risk_level) + ', starch=' + string(output.starch_uniformity_score) + ', defect%=' + string(output.translucent_defect_percent) + ', conf=' + string(output.optical_model_confidence) + ') before Modbus PLC dispatch.'",
               "group_id": "'potato-optical-qc'",
@@ -56,8 +56,38 @@
               "optical_model_confidence": "double(output.optical_model_confidence)",
               "rationale": "string(output.rationale)"
             },
-            "system_instruction": "You are a specialized industrial computer vision analyzer for agricultural potato processing. You inspect raw sliced potato images and transit datalogger history to detect Cold-Induced Sweetening (CIS). You MUST return a single raw JSON object with EXACTLY these 7 keys: lot_id, reducing_sugar_index_crs, sugar_risk_level, starch_uniformity_score, translucent_defect_percent, optical_model_confidence, rationale. Do not output markdown, preambles, or backticks. Rules: 1. If the slice has dark, water-soaked, or translucent rings (high sugar) or avg_transit_temp_c is < 8.0°C, set reducing_sugar_index_crs between 0.30 and 0.80, and sugar_risk_level to HIGH or CRITICAL. 2. If the slice is uniform cream/opaque (low sugar) and avg_transit_temp_c >= 8.0°C, set reducing_sugar_index_crs between 0.05 and 0.18, and sugar_risk_level to LOW. 3. optical_model_confidence must be a float between 0.80 and 1.0.",
-            "semantic_prompt_template": "Analyze the incoming potato batch slice for lot '{{index .trigger_event \"$producer\"}}'.\n\nTransit Temperature: {{index .trigger_event \"fields\" \"avg_transit_temp_c\"}} °C\nTransit Duration: {{index .trigger_event \"fields\" \"transit_duration_hours\"}} hours\nSlice Image URI: {{index .trigger_event \"fields\" \"optical_slice_image_uri\"}}\n\nOutput strictly a raw JSON object with:\n{\n  \"lot_id\": \"{{index .trigger_event \"fields\" \"lot_id\"}}\",\n  \"reducing_sugar_index_crs\": <float between 0.0 and 1.0>,\n  \"sugar_risk_level\": \"LOW\" | \"HIGH\" | \"CRITICAL\",\n  \"starch_uniformity_score\": <float between 0.0 and 1.0>,\n  \"translucent_defect_percent\": <float between 0.0 and 100.0>,\n  \"optical_model_confidence\": 0.95,\n  \"rationale\": \"<concise observation of starch opacity vs translucent sugar defect (at least 15 chars)>\"\n}"
+            "questions": {
+              "reducing_sugar_index_crs": {
+                "type": "score",
+                "instructions": "Estimate visual reducing sugar proxy (0.0 to 1.0) strictly from the potato slice appearance (do NOT use temperature).",
+                "criteria": [
+                  "0.05-0.15: Uniform cream or pale opaque flesh with crisp starch texture",
+                  "0.20-0.35: Slight translucent halo or mild yellowing near the vascular ring",
+                  "0.40-0.65: Noticeable glassy, water-soaked, or darkened translucent rings",
+                  "0.70-0.95: Severe dark brown or water-logged central necrosis/sweetening"
+                ]
+              },
+              "starch_uniformity_score": {
+                "type": "score",
+                "instructions": "Score cellular starch density and flesh uniformity across the cut potato surface (0.0 to 1.0).",
+                "criteria": [
+                  "0.00-0.30: Not a potato slice, or severely degraded/water-logged tissue",
+                  "0.35-0.65: Moderate uniformity with localized translucent or discolored zones",
+                  "0.70-1.00: Dense, uniform, opaque starchy flesh"
+                ]
+              },
+              "translucent_defect_percent": {
+                "type": "score",
+                "instructions": "Estimate the percentage (0.0 to 100.0) of the cut surface exhibiting glassy or translucent defects.",
+                "criteria": [
+                  "0-5: Clean opaque slice with negligible translucency",
+                  "10-30: Localized translucent ring or center defect",
+                  "35-100: Extensive glassy or water-soaked tissue"
+                ]
+              }
+            },
+            "system_instruction": "You are a specialized industrial computer vision inspector for agricultural potato processing. Inspect ONLY the attached image. Do NOT compute thresholds from transit temperature (downstream deterministic CEL rules handle thermal fusion and risk classification). You MUST return a single raw JSON object with EXACTLY these 7 keys: lot_id, reducing_sugar_index_crs, sugar_risk_level, starch_uniformity_score, translucent_defect_percent, optical_model_confidence, rationale. Do not output markdown, preambles, or backticks. In rationale, explicitly name the exact vegetable/object visible (e.g. 'Potato slice with...' if it is a cut potato, or name the actual object such as 'Red tomato...' if it is NOT a potato) and describe flesh opacity vs. any translucent rings. Set optical_model_confidence to your honest certainty (0.0 to 1.0).",
+            "semantic_prompt_template": "Inspect the attached optical image for batch lot '{{index .trigger_event \"fields\" \"lot_id\"}}'.\n\nOutput strictly a raw JSON object with:\n{\n  \"lot_id\": \"{{index .trigger_event \"fields\" \"lot_id\"}}\",\n  \"reducing_sugar_index_crs\": <float between 0.0 and 1.0>,\n  \"sugar_risk_level\": \"LOW\" | \"HIGH\" | \"CRITICAL\",\n  \"starch_uniformity_score\": <float between 0.0 and 1.0>,\n  \"translucent_defect_percent\": <float between 0.0 and 100.0>,\n  \"optical_model_confidence\": <float between 0.0 and 1.0>,\n  \"rationale\": \"<concise description naming the visible object and flesh opacity vs translucent defect (at least 15 chars)>\"\n}"
           }
         ]
       }

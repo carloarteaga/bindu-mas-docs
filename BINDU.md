@@ -452,7 +452,7 @@ echo "ts_live_abcdef123" | ./bin/bindu-studio access-control secrets set TYPESAF
 ./bin/bindu-studio solution export --file ./solution_<slug>.json --out ./bundles/solution.bundle.json --auth console:StrongPass123
 ./bin/bindu-studio solution validate --file ./bundles/solution.bundle.json --strict
 
-# 4a. Apply the self-contained solution bundle (all-in-one deployer: deploys artifacts + registers manifest)
+# 4a. Apply the self-contained solution bundle (all-in-one deployer: deploys artifacts + registers manifest; pass --move or --allow-duplicate if migrating/replicating reactors across nodes)
 ./bin/bindu-studio solution apply --file ./bundles/solution.bundle.json --yes --auth console:StrongPass123
 
 # 4b. ALTERNATIVE: Direct manifest registration (Preflight Validation Gate)
@@ -695,10 +695,10 @@ echo "ts_live_abcdef123" | ./bin/bindu-studio access-control secrets set TYPESAF
 # Dry-run CEL transformation against test payload
 ./bin/bindu-studio cel-reactor dry-run --file ./poc_cel_reactor_config.json --payload '{"class_name":"person"}'
 
-# Non-destructively merge reactors into target node
+# Non-destructively merge reactors into target node (use --move to migrate from another node, or --allow-duplicate)
 ./bin/bindu-studio cel-reactor merge --file ./poc_cel_reactor_config.json --all --yes --auth console:StrongPass123
 
-# Delete specific reactor from node
+# Delete specific reactor from node (--node auto-resolves if unique; allows duplicate cleanup while protecting last active instance)
 ./bin/bindu-studio cel-reactor delete --node node-1 --reactor old-reactor-id --yes --auth console:StrongPass123
 ```
 
@@ -756,7 +756,7 @@ flowchart TD
 | **`CEL_EXPRESSION_ERROR`**<br>`FIELD_NOT_FOUND` | A CEL transformation expression attempts to access a field without a presence check, or encounters a type mismatch. | 1. Add safety guards: `has(payload.field) ? payload.field : default`.<br>2. For SQL results: check `has(db.rows) && size(db.rows) > 0`.<br>3. Use explicit type casting: `double(...)`, `string(...)`, `int(...)`. | `./bin/bindu-studio cel-reactor validate --file ./poc_cel_reactor_config.json` |
 | **`UNDECLARED_DEPENDENCY`**<br>`PLUGIN_NOT_FOUND` | `solution.json` lists a plugin (e.g. `my-plugin@1.0.0`) that has not been certified or is missing in repository artifacts. | 1. Run `./bin/bindu-studio plugin certify --source ./my-plugin --out ./my-plugin-1.0.0.tar.gz`.<br>2. Re-export the solution bundle: `./bin/bindu-studio solution export --file ./solution.json --out ./solution.bundle.json`. | `./bin/bindu-studio solution validate --file ./bundles/solution.bundle.json --strict` |
 | **`ROUTING_DELIVERY_FAILURE`**<br>(Downstream commands do not reach Edge nodes) | A top-down command/configuration message only specifies `"routing": ["local"]` or `"routing": ["parent"]`, preventing forwarding to child nodes. | 1. For downstream commands ONLY (never telemetry): edit `poc_message_types.json`.<br>2. Add `"child"` to the routing array: `"routing": ["local", "child"]`.<br>3. Re-run `message-types merge`. | `./bin/bindu-studio solution validate --file ./solution.json --strict` |
-| **`DUPLICATE_SESSION_EXECUTION`**<br>(Duplicate events in dashboard) | The same CEL reactor ID is active on multiple nodes (e.g. running on both `root` and `node-1`). | 1. Target the reactor strictly to the designated arbitrator node in `poc_cel_reactor_config.json` (`gateway_node_id`).<br>2. Clear duplicate reactor sets from edge nodes: `./bin/bindu-studio cel-reactor delete --node node-1 --reactor <id> --yes`. | Query SQLite ledger via `/api/v1/messages/sql` to confirm single event emission. |
+| **`DUPLICATE_SESSION_EXECUTION`**<br>(Duplicate events in dashboard) | The same reactor ID is active on multiple nodes (e.g. running on both `root` and `node-1` / `bindu-minis`). | 1. Target the reactor strictly to the designated node in `gateway_node_id`, or migrate with `merge --move`.<br>2. Clear duplicate reactor sets from stale nodes: `./bin/bindu-studio <cel\|semantic-ai\|rest>-reactor delete --node root --reactor <id> --yes`. | `./bin/bindu-studio <cel\|semantic-ai\|rest>-reactor list` (confirm `STATUS=OK`) and `/api/v1/messages/sql`. |
 | **`PLUGIN_ELF_ARCHITECTURE_MISMATCH`**<br>(Plugin crashes on remote node) | Binary or CGo shared library assets (`.so`) were built for the wrong CPU architecture (e.g. host `amd64` deployed to `arm64`). | 1. Certify explicitly for the target platform: `--target linux/arm64` or `--target linux/amd64`.<br>2. Ensure `runtime/lib/` contains matching native `.so` shared libraries. | `./bin/bindu-studio plugin certify --source ./my-plugin --dry-run` |
 | **`COMMAND_HANGS_ON_INPUT`**<br>(Automation stalls indefinitely) | CLI command was invoked without non-interactive bypass flags. | 1. Always supply `--yes` / `-y` and `--all` / `-a` to all CLI invocations.<br>2. Ensure `export BINDU_STUDIO_AUTH="..."` is set in the environment. | Re-run command with `--yes --all`. |
 
