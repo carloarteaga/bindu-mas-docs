@@ -360,7 +360,7 @@ sudo /home/bindu/bindu-nodes/instalador/bindu-install-node \
 
 > [!IMPORTANT]
 > If no enrollment tokens are configured in the Root Coordinator's `binduConfig.json` (located at `runtime/config/binduConfig.json`), the deployment wizard automatically writes a fallback token `"one-time-token-valid-for-24h-abc"` into the manifest.
-> To use this fallback token, the operator must manually add it to the Root's `binduConfig.json` under the `"enrollment_tokens"` string array and restart the coordinator service (`sudo systemctl restart bindu-root`) before running the installer, otherwise enrollment will fail with `Unauthorized`.
+> Before running the node installer, register the token via Bindu Studio (`bindu-studio mesh enrollment-tokens add "one-time-token-valid-for-24h-abc" --yes` or generate a random one with `--generate`) and restart the coordinator service (`bindu-studio reset-bindu --yes`), otherwise enrollment will fail with `Unauthorized`.
 
 No OS trust store changes are required on nodes for this step.
 

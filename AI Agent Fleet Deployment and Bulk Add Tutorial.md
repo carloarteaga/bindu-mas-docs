@@ -213,8 +213,8 @@ for node in manifest["nodes"]:
 *   **`--yes`**: Auto-confirms all installer options (non-interactive mode).
 
 #### Option B: Authenticating with Root Admin Credentials (Alternative/Dev)
-If no active enrollment tokens are configured in the Root Coordinator's `binduConfig.json` (located at `runtime/config/binduConfig.json`), the deployment CLI will fallback to using the default token `"one-time-token-valid-for-24h-abc"`. 
-To enroll using this fallback token, the operator must manually add the token to the Root Coordinator's `binduConfig.json` inside the `"enrollment_tokens"` array and restart the coordinator service (`sudo systemctl restart bindu-root`).
+If no active enrollment tokens are configured in the Root Coordinator's `binduConfig.json` (located at `runtime/config/binduConfig.json`), the deployment CLI will fallback to using the default token `"one-time-token-valid-for-24h-abc"`.
+To enroll using this fallback token (or a newly generated token), register it with Bindu Studio (`bindu-studio mesh enrollment-tokens add "one-time-token-valid-for-24h-abc" --yes` or `bindu-studio mesh enrollment-tokens add --generate --yes`) and restart the coordinator service (`bindu-studio reset-bindu --yes` or `sudo systemctl restart bindu-root`).
 
 Alternatively, to avoid modifying config files, the operator can pass the Root Coordinator's console credentials directly:
 ```bash

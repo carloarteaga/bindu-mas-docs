@@ -3,8 +3,8 @@
 Bindu uses **Google Common Expression Language (CEL)** as its unified, sub-microsecond declarative execution engine across all reactors:
 * **CEL Declarative Reactor** (`systemplugins/cel_reactor.go`)
 * **REST Call Reactor** (`bprplugins/rest_reactor_worker.go`)
-* **Semantic AI Reactor Guard Engine** (`bprplugins/semantic_orchestrator.go`)
-* **Dry-Run Simulators & API Validation** (`bindurestapi/simulate_rest.go`, `bindurestapi/validate.go`)
+* **Semantic AI Reactor Guard & Post-AI Gate Engine** (`bprplugins/semantic_orchestrator.go`, `bprplugins/semantic_prompt_cel.go`)
+* **Dry-Run Simulators & API Validation** (`bindurestapi/simulate_rest.go`, `bindurestapi/simulate_semantic.go`, `bindurestapi/validate.go`)
 
 Every CEL expression evaluates directly against live, thread-safe, in-memory representations of the active node's runtime configuration, topology, schema registry, and ingress event envelopes with **zero disk I/O**.
 
@@ -286,13 +286,25 @@ Provides regex extraction and replacement functions:
 
 ---
 
-## 7. 📡 `resp.*` — Response Context (REST & Semantic AI Reactors)
+## 7. 📡 `resp.*` & `output.*` — Response and Post-AI Gate Contexts
 
-Available in the response mapping stage of REST Call and Semantic AI Reactors:
+### `resp` — Raw Decoded Response Context (REST & Semantic AI Reactors)
+
+Available in the response mapping and Post-AI stages of REST Call and Semantic AI Reactors:
 
 * **`resp`** $\rightarrow$ `map[string]any`: Decoded JSON response payload from the LLM or HTTP server.
 * In REST Reactor: `resp.status_code`, `resp.headers`, `resp.body`.
 * In Semantic AI Reactor: `resp.vessel_id`, `resp.optimal_lat`, `resp.biomass_probability_score`, etc.
+
+### `output` — Final Schema-Coerced Candidate Output (`AISemanticReactorSet` Post-AI Gate)
+
+Available exclusively inside **`output_condition`** and **`error_mapping`** of `AISemanticReactorSet` (powered by `celext.NewPostAIEnvironment` / `celext.BuildPostAIContextMap`):
+
+* **`output`** $\rightarrow$ `map[string]any`: The **final candidate `fields` payload** after `mapping_template`, smart alias resolution, and target `MessageType` schema coercion—right before `ctx.Emit`.
+* Cross-check candidate decisions against raw input facts atomically (`output.risk_level`, `payload.temperature`, `resp.*`, `db.rows`).
+* **`IncludeSecrets: false` Security Invariant:** To prevent Vault credentials from ever leaking into diagnostic `ErrorEvent` records, **`secrets` and `secret(...)` are intentionally omitted** from the Post-AI environment.
+* **Boolean Guard Contract (`ValidatePostAICondition`):** `output_condition` must compile to `bool` (or `dyn`) and evaluate to a strict boolean (`true` allows `ctx.Emit`; `false` vetoes emission and triggers `OUTPUT_CONDITION_REJECTED` / `error_mapping`; runtime errors fail closed with `OUTPUT_CONDITION_EVAL_FAILED`).
+* **REST Syntax Check:** Validate Post-AI expressions via `POST /api/v1/validate/cel` with `"env": "post_ai"`.
 
 ---
 
@@ -314,6 +326,18 @@ cel.bind(path, string(db.rows[0].fields.media_uri).split('://')[1],
 ```javascript
 // Mapping template expression in Semantic AI Reactor:
 ai.clamp(ai.default(double(resp.biomass_probability_score), 0.0), 0.0, 1.0)
+```
+
+### Semantic AI Reactor Atomic Post-AI Gate (`output_condition` + `error_mapping`):
+```javascript
+// output_condition (must return bool): veto physically impossible coordinate or thermal contradiction
+double(output.optimal_lat) >= -90.0 && double(output.optimal_lat) <= 90.0 &&
+  !(output.risk_level == 'CRITICAL' && double(payload.temperature) < -18.0)
+
+// error_mapping values (evaluated in Post-AI environment without secrets):
+// error_type: "'THERMAL_DECISION_INVARIANT_VIOLATION'"
+// severity:   "'warning'"
+// reason:     "'Predicted ' + string(output.risk_level) + ' contradicts measured temp ' + string(payload.temperature)"
 ```
 
 ### Dynamic Multi-Tenant Request Routing:

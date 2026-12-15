@@ -156,7 +156,9 @@ When designing custom domain message types for telemetry, derived inferences, or
 ## 5. 🧹 Retention Maintenance Verification
 
 > [!NOTE]
-> During automated scheduled maintenance (`maintenance_cron`), if `maintenance_reset: true` (default in `binduConfig.json`), service-managed Root and Edge nodes perform a clean self-restart immediately after pruning to reclaim CGO memory. Manual CLI triggers (`maintenance run-now`) execute in-process retention pruning and VACUUM without triggering a service restart.
+> During automated scheduled maintenance (`maintenance_cron`), if `maintenance_reset: true` (default in `binduConfig.json`), service-managed Root and Edge nodes perform a clean self-restart immediately after pruning to reclaim CGO memory. Manual CLI triggers (`maintenance run-now`) execute in-process retention pruning without triggering a service restart.
+>
+> Maintenance pre-evaluates per-triplet counts and oldest arrival timestamps (`idx_messages_triplet_arrive`) to skip no-op `count`/`days` prunes, and reclaims freed pages on databases initialized with `auto_vacuum = INCREMENTAL` via bounded `PRAGMA incremental_vacuum(4096)` (avoiding blocking full-file `VACUUM` rewrites on large legacy ledgers).
 
 ### ⏰ Scheduled Events Lifecycle & Dual-Purge Architecture
 
@@ -164,9 +166,13 @@ In addition to generic triplet limits, the daily maintenance scheduler executes 
 - **One-shot `SystemScheduledEvent`** records that already completed execution (`SystemCronJob` emitted and verified in the ledger) or expired are automatically pruned during nightly maintenance (with a 24-hour grace window).
 - **On-demand immediate purge**: Operators can prune completed/expired timers at any time without waiting for midnight via the Web Console (`🧹 Purge Completed`) or CLI (`bindu-studio schedule-event purge [--older-than=24h] [--node=<id>]`). Active future timers and recurring cron patterns are strictly preserved.
 
-To inspect or manually trigger retention pruning across all active database partitions:
+To inspect or configure scheduled maintenance and global retention caps (`maintenance_cron`, `maintenance_reset`, `maintenance_policy`), or manually trigger retention pruning across all active database partitions:
 
 ```bash
+# Inspect and update global maintenance schedule & retention caps
+go run ./cmd/bindu-studio maintenance policy show
+go run ./cmd/bindu-studio maintenance policy set --cron "0 0 3 * * *" --max-days 30 --max-count-per-scope 50 --yes
+
 # Execute immediate retention cleanup on the running node/root
 go run ./cmd/bindu-studio maintenance run-now --base-dir .
 

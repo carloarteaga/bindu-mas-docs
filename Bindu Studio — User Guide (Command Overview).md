@@ -19,8 +19,9 @@ Current top-level commands:
 - `help` — help for any command.
 - `iso` (alias `audit`, `check`) — automated technical conformance auditing against ISO/IEC industrial standards (IEC 62443, ISO 27001, ISO 25010, ISO 42001, ISO 20922, ISO 19111).
 - `license` — inspect/update installed license token.
-- `lifecycle` — product import and activation.
-- `mesh` — inspect/update mesh topology and node metadata.
+- `lifecycle` — product import, activation, and scheduled backup configuration (`backup config`).
+- `maintenance` — run immediate ledger pruning (`run`) and configure scheduled maintenance/retention caps (`policy show|set`).
+- `mesh` — inspect/update mesh topology, live diagnostics, link/parent-seed policy (`link-policy`, `parent-seed`), and node enrollment tokens (`enrollment-tokens`).
 - `message-samples` — export persisted samples from SQL and replay them through `bindu/in`.
 - `message-types` — inspect, audit dependencies (`use`), advise retention/routing (`advise` / `advisor` / `optimize`), import, export, update, and hot-reload message types.
 - `plugin` — create/certify/apply/remove/list plugins.
@@ -29,14 +30,14 @@ Current top-level commands:
 - `reset-bindu` — restart `bindu-root` using the current installation's restart mechanism.
 - `rest-reactor` — inspect, export, import, merge, dry-run, and validate REST call reactor configurations.
 - `root-service` — manage `bindu-root` service lifecycle.
-- `runtime` — runtime desired snapshots and runtime update delivery.
+- `runtime` — runtime desired snapshots, runtime update delivery, and OTA delivery URL (`ota-config`).
 - `schedule-event` — schedule, cancel, list, and purge distributed time-based events, timers, and digital twin awakening state machines.
 - `secrets` (alias `integration-passwords`) — manage encrypted integration credentials, third-party API keys, and storage tokens in `accessControlConfig.brs`.
 - `security` (alias `audit`, `scan`) — audit Go runtime and third-party dependencies for reachable vulnerabilities via static call-graph reachability analysis.
 - `self-update` — update `bindu-studio` binary.
-- `semantic-ai-reactor` — export, import, merge, dry-run, and inspect active semantic AI reactor deployments.
+- `semantic-ai-reactor` — validate (Pre- & Post-AI CEL ASTs, schemas, questions), dry-run (including `output_condition` / `error_mapping` veto simulation), export, import, merge, and inspect active semantic AI reactor deployments.
 - `solution` — declarative MAS solution manifests and bundles (`MASSolutionSet`) for AI-driven deployment and cloning.
-- `system-config` — inspect/validate system configuration.
+- `system-config` — inspect and manage `binduConfig.json` through functional subcommands (`show`, `server`, `console-access`, `studio`, `logging`, `storage`, `execution`, `smtp`, `system-plugins`, `plugin-policy`, `mesh-security`) and low-level schema/transfer tools (`validate`, `get`, `set`, `plan`, `list`, `export`, `import`, `merge`).
 
 Use this to print the live command tree from your current binary:
 

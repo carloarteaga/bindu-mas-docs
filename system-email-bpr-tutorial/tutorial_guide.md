@@ -37,10 +37,21 @@ The core root node loads SMTP configurations dynamically from `config/binduConfi
 
 ```bash
 # Provision SMTP Password in the encrypted vault
-go run ./cmd/bindu-studio access-control secrets set SMTP_PASSWORD --value "<YOUR_APP_PASSWORD>" --yes
+go run ./cmd/bindu-studio secrets set SMTP_PASSWORD --value "<YOUR_APP_PASSWORD>" --yes
+
+# Configure SMTP atomically via Bindu Studio (writes "secret:SMTP_PASSWORD" into binduConfig.json)
+go run ./cmd/bindu-studio system-config smtp set \
+  --enabled true \
+  --server smtp.gmail.com \
+  --port 587 \
+  --username alerts@example.com \
+  --password-secret SMTP_PASSWORD \
+  --from-address alerts@example.com \
+  --tls-policy mandatory \
+  --yes
 ```
 
-Open `config/binduConfig.json` and configure your SMTP settings inside the `smtp` block referencing the secret:
+This writes the following validated `smtp` block into `runtime/config/binduConfig.json`:
 
 ```json
 {

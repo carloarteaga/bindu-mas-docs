@@ -142,6 +142,8 @@ This section defines what events or schedules wake up the reactor, and how the r
 | **Response Type** | `reactor-response-type`| Dropdown | **Yes** | `AIInferenceResult` | The message type that the LLM's response will be packaged into when published to the mesh. Typically resolves to `AIInferenceResult`. |
 | **History Count** | `reactor-history-count`| Number | **Yes** | `5` | Number of previously received messages of the **Trigger Type** to pull from the local database and supply as conversational memory / context. |
 | **Context Query** | `reactor-context-query` | SQL Text | No | *None* | Parameterized read-only SQL select query (`?`, no `{{...}}` interpolation or trailing `;`) against `v_messages` to gather custom context (`raw_json` or projected columns). **Mandatory if only Cron Trigger Schedule is set**, as no triggering event payload exists. |
+| **Post-AI Output Condition** | `reactor-output-condition-editor` | CEL String | No | *None* | Optional **Atomic Post-AI Google CEL boolean gate** evaluated against `output.*` (coerced candidate fields), `resp.*`, `payload.*`, `head.*`, `db.*`, `mesh.*`, `config.*`, and `schema.*` right before `ctx.Emit`. If `false` or evaluation errors, emission is aborted and an `ErrorEvent` is emitted instead. |
+| **Error Event Mapping** | `reactor-error-mapping-editor` | JSON Object (CEL Map) | No | *None* | Optional key-value map of Post-AI CEL expressions (evaluated without `secrets`) used to customize `ErrorEvent` fields (`error_type`/`code`, `severity`, `reason`/`message`, `group_id`, `origin_producer`, `topic`/`origin_topic`, `client_id`) and diagnostic `details` when `output_condition` vetoes emission. |
 
 ### ⚠️ Trigger Validation Constraints & Anti-Recursion Invariant
 
@@ -159,6 +161,12 @@ This section defines what events or schedules wake up the reactor, and how the r
 >
 > **Cron triggers require Context Queries**
 > When a reactor is triggered periodically by a `cron` schedule, there is no physical triggering message. As a result, the `payload` and `head` prompt variables are empty maps. A `context_query` (SQLite SELECT query) is **mandatory** to retrieve database state to evaluate templates and expressions.
+
+> [!IMPORTANT]
+> **Eventual Consistency Notice (Trigger Payload vs. `context_query` / `history_count`)**
+> Reactors are awakened **in-memory** as soon as Mochi MQTT dispatches a message, while persistence to SQLite (`v_messages`) happens asynchronously through the BadgerDB spool (`spool-sql/`, typically within `writer_flush_interval_ms = 50 ms` or longer under burst backlog).
+> - **Always reference the current event via `{{.trigger_payload}}` / `payload` / `head`**—never expect the triggering message to already appear in `context_query` / `{{.history}}`.
+> - Treat `context_query` strictly as **prior historical window** context; do not rely on read-your-own-writes across back-to-back events in a reactor chain.
 
 ---
 
@@ -237,14 +245,16 @@ In the `semantic_prompt_template` and `mapping_template` fields, use Go template
 
 ---
 
-### Real-Time Validation in the Wizard
-The **Trigger Condition** field is powered by a Monaco Editor in the console. 
-*   **Syntax Checking:** As you type, the expression is sent to the server's validation endpoint (`/api/v1/validate/cel`). If there is an invalid syntax (e.g., unbalanced parenthesis or typos like `payload.temp >`), Monaco displays a **red squiggly line** under the code showing the compiler error details.
-*   **Configuration Safeguard:** The server validates all reactor configurations upon deployment. An invalid CEL expression is rejected, protecting the mesh node from applying faulty rules.
+### Real-Time Validation & Simulation in the Wizard
+All CEL and template fields in the modal are powered by **Monaco Editors** in the console:
+*   **Pre-AI & Post-AI CEL Syntax Checking:** As you type in **Trigger Condition**, **Post-AI Output Condition**, or **Error Event Mapping**, expressions are validated in real time via `/api/v1/validate/cel` (`env: "post_ai"` enables `resp.*` and `output.*` variable inspection for Post-AI fields without exposing `secrets`). Monaco displays red squiggly markers for compiler errors and green check badges on success.
+*   **Backwards-Compatible Deployment:** Reactors with configured `output_condition` / `error_mapping` display a `Post-CEL Guard` badge in the UI. When left empty, the UI omits those keys (`omitempty`) from the deployed JSON so legacy edge nodes enforcing `additionalProperties: false` remain unaffected.
+*   **End-to-End Dry-Run Simulator (`/api/v1/simulate/semantic`):** Inside the Wizard modal, the **Simulate / Dry-Run** test runner executes `trigger_condition`, prompt hydration, live LLM/System-1 inference, schema coercion, `output_condition`, and `error_mapping`—displaying either the candidate emitted event or the **Vetoed (`rejected_output`)** status alongside the full `simulated_error_event` payload.
+*   **Configuration Safeguard:** The server validates all reactor configurations upon deployment. An invalid CEL expression or non-boolean `output_condition` is rejected before reaching the mesh.
 
 ---
 
-#### C. Monaco Advanced Prompting Engines
+#### C. Monaco Advanced Prompting & Post-AI Guard Engines
 
 The prompt templates are configured using full-featured **Monaco Editors** providing syntax highlighting, auto-formatting, and autocomplete out of the box:
 
@@ -584,12 +594,33 @@ The reactor translates internal exceptions into structured envelopes with the fo
 | :--- | :--- | :--- |
 | **`CONFIG_QUERY_FAILED`** | `error` | Failed to retrieve the configuration from the local SQLite database. |
 | **`CONFIG_UNMARSHAL_FAILED`** | `error` | The configuration JSON payload was malformed and could not be parsed. |
+| **`TRIGGER_CONDITION_EVAL_FAILED`** | `error` | Pre-AI `trigger_condition` CEL expression threw a runtime error or returned a non-boolean result. |
 | **`HYDRATION_FAILED`** | `error` | The custom `context_query` SELECT statement failed syntax checks or execution. |
-| **`LLM_CALL_FAILED`** | `error` | Network connection error or timeout occurred while contacting the LLM endpoint. |
-| **`LLM_HTTP_ERROR`** | `error` | The LLM endpoint returned an HTTP error status code (e.g. `404 Not Found` due to an invalid model ID or path, or `401 Unauthorized`). |
-| **`LLM_DECODE_FAILED`** | `error` | The LLM response could not be parsed, or the response returned an empty completions list. |
+| **`LLM_SECRET_UNRESOLVED`** | `critical` | `api_key_secret` references `"secret:<KEY>"` that is missing or unreadable in the node Vault/env. |
+| **`MEDIA_RESOLUTION_FAILED`** | `error` | Strict attachment/media fetch (`media_uri` / base64 staging) failed before multimodal inference. |
+| **`LLM_QUOTA_EXCEEDED`** | `critical` | Provider returned HTTP `402` or quota/billing exhaustion signals (`insufficient_quota`, `quota_exceeded`, `billing_hard_limit`, `credit_balance`). |
+| **`LLM_RATE_LIMITED`** | `error` | Provider returned HTTP `429` (`Too Many Requests`); propagates upstream `retry_after` metadata when available. |
+| **`LLM_AUTH_FAILED`** | `critical` | Provider returned HTTP `401` / `403` (invalid API key, unauthorized scope, or revoked credential). |
+| **`LLM_MODEL_NOT_FOUND`** | `error` | Provider returned HTTP `404` or reported that the target `model_id` is not loaded/available. |
+| **`LLM_CONTEXT_LENGTH_EXCEEDED`** | `error` | Prompt + history exceeded the model's context window limit. |
+| **`LLM_PROVIDER_UNAVAILABLE`** | `error` | Upstream LLM endpoint returned HTTP `5xx` (`500`/`502`/`503`/`504`). |
+| **`LLM_CALL_FAILED`** | `error` | Network connection error or cumulative deadline timeout occurred while contacting the LLM endpoint. |
+| **`LLM_HTTP_ERROR`** | `error` | Other HTTP `>=400` error status returned by the LLM endpoint. |
+| **`LLM_OUTPUT_TRUNCATED`** | `error` | Model stopped mid-output due to `finish_reason: "length"`. |
+| **`LLM_CONTENT_REFUSED`** | `warning` | Model declined to answer (`finish_reason: "content_filter"` or structured `refusal`). |
+| **`LLM_DECODE_FAILED`** / **`LLM_INCOMPLETE_RESPONSE`** | `error` | Empty completion response or missing expected JSON structures from the LLM endpoint. |
 | **`LLM_INVALID_JSON`** | `error` | The model executed successfully but returned malformed JSON that did not comply with the requested schema. |
+| **`LLM_LOW_CONFIDENCE_FILTERED`** | `warning` | Candidate result confidence score was strictly below `confidence_threshold`. |
+| **`RESPONSE_SCHEMA_UNAVAILABLE`** | `critical` | Configured `response_message_type` definition could not be found in the local schema registry. |
+| **`OUTPUT_SCHEMA_VALIDATION_FAILED`** | `error` | Coerced candidate `output` violated `response_message_type` schema rules (missing required fields, invalid types, or enum mismatch). |
+| **`OUTPUT_CONDITION_REJECTED`** | `warning` | Atomic Post-AI `output_condition` evaluated to `false` (all fields/severity/code customizable via `error_mapping`), aborting `ctx.Emit`. |
+| **`OUTPUT_CONDITION_EVAL_FAILED`** | `error` | Atomic Post-AI `output_condition` failed evaluation or returned non-boolean at runtime (fail-closed veto). |
+| **`LLM_CONCURRENCY_TIMEOUT`** | `error` | Timed out waiting for an available `max_concurrency` inference semaphore slot. |
 | **`EMIT_RESPONSE_FAILED`** | `error` | The reactor was unable to publish the final egress event back to the local mesh bus. |
+| **`REACTOR_DISPATCH_FAILED`** / **`REACTOR_PROCESS_EXITED`** | `critical` | Dispatcher failed to route trigger to BPR plugin worker or the BPR worker process terminated unexpectedly. |
+
+> [!CAUTION]
+> **Avoid `ErrorEvent` Feedback Loops:** Never set `"trigger_message_types": ["ErrorEvent"]` on an `AISemanticReactorSet` that uses `output_condition`/`error_mapping` unless its `trigger_condition` explicitly filters out its own producer (e.g., `payload.origin_producer != 'my-reactor-id'`). Otherwise a Post-AI rejection can create an indirect `ErrorEvent -> Reactor -> ErrorEvent` loop.
 
 ### How to Monitor ErrorEvents
 When any of the errors above occur, the orchestrator instantly converts them into a `semantics.ErrorEvent` message. This event is:
@@ -633,11 +664,12 @@ When applying an `AISemanticReactorSet` configuration to the mesh, operators can
 # 1. Validate configuration offline (CEL syntax, questions, schema integrity)
 bindu-studio semantic-ai-reactor validate --file ./ai_rules.json
 
-# 2. Dry-run prompt hydration and System 1 question compilation
+# 2. Dry-run prompt hydration, System 1 compilation, and Post-AI CEL gate (`output_condition` / `error_mapping`)
 bindu-studio semantic-ai-reactor dry-run \
   --file ./ai_rules.json \
   --reactor-id quality-inspector-slm \
   --payload '{"item_id":"PART-102","image_score":0.72}'
+# Inspect rejected_output and simulated_error_event in JSON output when output_condition vetoes emission!
 
 # 3. Non-destructive merge of AI reactors (Recommended - Safe Upsert)
 bindu-studio semantic-ai-reactor merge \
@@ -706,7 +738,7 @@ The top stats row aggregates and averages four telemetry parameters:
 
 ### 2. Multi-Dimensional Charts & Friction Observability
 *   **Latency Trend (Line Chart)**: Maps the time-series profile of hydration and inference latency across chronological executions. Useful for spotting resource bottlenecks, local database fragmentation, or API network congestion.
-*   **Status Breakdown (Doughnut Chart)**: Visualizes the proportion of successful vs. failed cycles, categorizing errors into `success`, `timeout` (exceeding custom timeout limits), `error` (LLM HTTP failures or JSON decoding issues), and `cancelled` (manual process aborts).
+*   **Status Breakdown (Doughnut Chart)**: Visualizes the proportion of successful vs. filtered/failed cycles across categories including `success`, `rejected_post_condition` (blocked by atomic Post-AI `output_condition`), `quota_exceeded`, `rate_limited`, `truncated`, `timeout` (exceeding custom timeout limits), `error` (LLM HTTP/auth/model/decoding failures), and `cancelled` (manual process aborts).
 *   **Token Allocation (Bar Chart)**: Compares the prompt (input context) token footprint against completion (output response) tokens. A high prompt-to-completion ratio indicates efficient context compression.
 *   **⚠️ Semantic Friction & Coerced Fields (Friction Metrics)**: Tracks structural compliance and obedience rate of LLM outputs against message schemas. If the model alucinates slightly invalid types (like formatting date-times incorrectly, breaching integer range constraints, or outputs outside defined enums) that are automatically corrected/coerced by the Go backend, they are listed here sorted by frequency. Use this to audit prompt friction and fine-tune your instructions to achieve 100% compliance.
 
@@ -820,19 +852,21 @@ When a reactor requires historical trend analysis:
 
 ---
 
-### 5. ⚡ CEL-Powered Response Mapping (`mapping_template`)
+### 5. ⚡ CEL-Powered Response Mapping (`mapping_template`) & Post-AI Gate (`output_condition`)
 
-Bindu features a **Dual-Engine Response Mapper**. While legacy Go Mustache templates (`{{.fields.x}}`) remain fully supported, you can write **Google CEL expressions** directly in `mapping_template` to perform type conversions, mathematical bounding, and fallback routing with sub-microsecond latency.
+Bindu features a **Dual-Engine Response Mapper** plus an **Atomic Post-AI CEL Gate**. While legacy Go Mustache templates (`{{.fields.x}}`) remain fully supported, you can write **Google CEL expressions** in `mapping_template` for field normalization, and an optional **`output_condition`** + **`error_mapping`** pair to mathematically cross-verify `output.*` against `payload.*`, `resp.*`, and `db.*` before `ctx.Emit`.
 
-#### Variables Available in CEL Mapping:
-* **`resp`**: Decoded JSON map from LLM output (e.g. `resp.optimal_lat`, `resp.biomass_probability_score`).
+#### Variables Available in Response Mapping & Post-AI Gate:
+* **`output`** *(Post-AI `output_condition` & `error_mapping` only)*: The **final schema-coerced candidate message fields** ready for emission (e.g. `output.biomass_probability_score`, `output.risk_level`). **Not** populated with raw LLM noise, and `secrets` is intentionally omitted (`IncludeSecrets: false`) so Vault secrets cannot leak into `ErrorEvent`s.
+* **`resp`**: Decoded JSON map from raw LLM output (e.g. `resp.optimal_lat`, `resp.biomass_probability_score`).
 * **`payload`**: Triggering event payload (e.g. `payload.vessel_id`, `payload.latitude`).
 * **`head`**: Triggering event metadata (`head['$producer']`, `head['$when']`, `head['$type']`).
 * **`db`**: Zero-RAG database hydrated rows (`db.rows`).
 * **`mesh`**: Live mesh topology snapshot (`mesh.local_id`, `mesh.self.locagram`).
+* **`config`**: Local node configuration fields (`config.*`).
 * **`schema`**: MessageType catalog introspection (`schema.is_registered(...)`).
 
-#### Best Practice CEL Mapping Recipes:
+#### Best Practice CEL Mapping & Post-AI Guard Recipe:
 ```json
 "mapping_template": {
   "vessel_id": "has(resp.vessel_id) && resp.vessel_id != '' ? string(resp.vessel_id) : string(payload.vessel_id)",
@@ -842,6 +876,14 @@ Bindu features a **Dual-Engine Response Mapper**. While legacy Go Mustache templ
   "target_species": "string(resp.target_species)",
   "biomass_probability_score": "ai.clamp(double(resp.biomass_probability_score), 0.0, 1.0)",
   "recommendation": "string(resp.recommendation)"
+},
+"output_condition": "double(output.optimal_lat) >= -90.0 && double(output.optimal_lat) <= 90.0 && double(output.optimal_lon) >= -180.0 && double(output.optimal_lon) <= 180.0",
+"error_mapping": {
+  "error_type": "'LLM_COORDINATE_OUT_OF_BOUNDS'",
+  "severity": "'warning'",
+  "reason": "'LLM predicted impossible WGS84 coordinate: ' + string(output.optimal_lat) + ',' + string(output.optimal_lon)",
+  "predicted_lat": "double(output.optimal_lat)",
+  "predicted_lon": "double(output.optimal_lon)"
 }
 ```
 

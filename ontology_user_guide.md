@@ -43,8 +43,9 @@ Navigate to **`🧬 Ontology`** in the left sidebar of the Bindu Console.
 ### 3.1 Filtering & Scoping Controls
 * **📦 Solution Filter**:
   - Automatically synchronized with the active MAS solution scope (`window.BinduMASScope`).
-  - When scoped to an active solution (e.g. `potato-industrial-mas`), the graph displays **only** the MessageTypes, reactors, and plugins declared in that solution's manifest.
+  - When scoped to an active solution (e.g. `potato-industrial-mas`), the graph displays **only** the MessageTypes, reactors, and plugins declared in that solution's manifest and narrows ledger enrichment queries to those types (`idx_messages_vtype_vwhen`).
   - When set to `🌐 All Solutions (Global)`, the entire cluster topology is synthesized.
+  - For interactive responsiveness on large ledgers, the Console view aggregates event counts per `MessageType` without per-producer breakdown and caches built graphs briefly (15s TTL); full `$producer` lists remain included in CLI/file exports (`--format json` / `json-ld`).
 * **⏱️ Time Range Selector**:
   - Quick Presets: `Last 1 Hour`, `Last 24 Hours` (default), `Last 7 Days`, `Last 30 Days`, or `All Time (Declarative)`.
 * **✉️ Message Types Filter**:
@@ -57,7 +58,7 @@ Navigate to **`🧬 Ontology`** in the left sidebar of the Bindu Console.
 ### 3.2 Interactive Canvas & Minimap Mirror
 * **Drag & Pan**: Click and drag anywhere on the canvas to navigate large graphs.
 * **Infinite Mouse-Wheel Zoom**: Scroll up/down to zoom smoothly between `0.1x` and `30.0x`. Floating buttons (`➕`, `➖`, `🔄`) provide one-click reset.
-* **🗺️ Minimap Mirror**: Clones the rendered SVG into the top-right mirror box. Dragging inside the minimap window pans the main canvas view directly.
+* **🗺️ Minimap Mirror**: Clones the rendered SVG into the top-right mirror box for compact graphs (`<= 35` nodes) or displays a lightweight node-count summary on larger ontologies to keep pan/zoom responsive. Dragging inside the minimap window pans the main canvas view directly.
 * **🎨 Deductive Legend**:
   - 🟦 `MessageType Schema`: Light blue box.
   - 🔷 `Observed Fact (Active)`: Darker blue border with observed event count.

@@ -19,11 +19,12 @@ flowchart TD
         SetMT["🌡️ PotatoThermodynamicSetpoints"]
         ModMT["🔌 ModbusSet / ModbusGet / ModbusStatus"]
         SysMT["⏰ SystemScheduledEvent / SystemCronJob"]
+        ErrMT["🚨 ErrorEvent (Post-AI Hallucination Vetoes)"]
         DashMT["📊 DashboardDefinition (Schedule & Actuation Views)"]
     end
 
     subgraph L2 ["2. Runtime Layer (Edge Vision on bindu-minis + Root Kinetics/PLC)"]
-        LLM["🧠 Semantic AI (bindu-minis): llava-phi3:latest Vision Analyzer"]
+        LLM["🧠 Semantic AI (bindu-minis): llava-phi3:latest Vision Analyzer<br/>(Pre-AI trigger_condition + Post-AI output_condition / error_mapping)"]
         CEL2["⚡ CEL (root): Model A Reconditioning Kinetics Engine"]
         CEL3["⚡ CEL (root): Model B & C Direct Fryer Calculator"]
         CEL4["⚡ CEL (root): Post-Quarantine Digital Twin Awakener"]
@@ -50,11 +51,11 @@ flowchart TD
 
 ## 🎯 Architectural Highlights
 
-1. **Core Architectural Thesis ("AI Perceives. Math Acts.") & Co-Located Edge Deployment (`mesh_nodes: ["root", "bindu-minis"]`):** The model never holds execution authority—`llava-phi3:latest` runs on **`bindu-minis`** (`192.168.12.160`, co-located with Ollama and MinIO, protected by a CEL `trigger_condition` gate) strictly for optical perception (`C_RS`), while **`root`** concentrates deterministic CEL Horn-clause kinetics, priority scheduling, and Modbus TCP PLC actuation.
+1. **Core Architectural Thesis ("AI Perceives. Math Acts.") & 3-Tier Deterministic Sandwich (`mesh_nodes: ["root", "bindu-minis"]`):** The model never holds execution authority—`llava-phi3:latest` runs on **`bindu-minis`** (`192.168.12.160`, co-located with Ollama and MinIO) inside an atomic **Pre-AI `trigger_condition` $\to$ VLM Inference $\to$ Post-AI `output_condition` + `error_mapping`** sandwich. Hallucinated scales, invalid enums, or contradictory biological metrics are vetoed into typed `ErrorEvent`s before any data reaches **`root`** CEL Horn-clause kinetics or Modbus TCP PLC actuation.
 2. **Dual-Profile Mobile Ingress Simulator:** The dock scanner simulator supports preset options (`-potato 1` vs `-potato 2`) that demonstrate diametrically opposed physical and operational outcomes:
    * **Profile 1 (`papas-1.png`):** Cold-damaged tuber ($T_{\text{transit}} = 4.8^\circ\text{C} < 8.0^\circ\text{C}$) $\implies$ High sugar $C_{RS} \approx 0.41 > 0.20 \implies$ Model A triggers a 30s Silo Reconditioning Timer (`SystemScheduledEvent`) and sets Silo PLC Reg 100 to $18.0^\circ\text{C}$. When awakened via `SystemCronJob`, commands Fryer PLC Reg 200 to $178.5^\circ\text{C}$.
    * **Profile 2 (`Papas-2.png`):** Fresh, optimal harvest ($T_{\text{transit}} = 11.5^\circ\text{C} \ge 8.0^\circ\text{C}$) $\implies$ Low sugar $C_{RS} \approx 0.12 \le 0.20 \implies$ Direct fry approved! No silo quarantine needed; directly commands Fryer PLC Reg 200 to $181.4^\circ\text{C}$ and Reg 201 to $35 \text{ mm/s}$.
-3. **Multimodal Vision Model (`llava-phi3:latest`):** Evaluates raw sliced potato images and transit datalogger history via local Ollama endpoints using structured JSON schemas.
+3. **Multimodal Vision Model (`llava-phi3:latest`) + Post-AI Physical Sanity Gate:** Evaluates raw sliced potato images and transit datalogger history via local Ollama endpoints using structured JSON schemas, then deterministically enforces physical ranges and cross-field coherence over `PotatoOpticalAnalysis` before `ctx.Emit`.
 4. **Dedicated Schedule Dashboards:** Live HTMX dashboards monitoring active silo quarantine timers, countdowns, awakened digital twins, and PLC register actuation history.
 
 ---
@@ -124,9 +125,9 @@ We declare two dedicated dashboards in [`poc_dashboards.json`](./poc_dashboards.
 
 ---
 
-## 🧠 2. Multimodal AI Vision Configuration (`llava-phi3:latest`)
+## 🧠 2. Multimodal AI Vision Configuration (`llava-phi3:latest`) & Post-AI Hallucination Gate
 
-In [`poc_semantic_reactor_config.json`](./poc_semantic_reactor_config.json), we configure the `AISemanticReactorSet` on **`bindu-minis`** targeting its local Ollama vision endpoint (`192.168.12.160:11434`) with a deterministic CEL `trigger_condition` gate:
+In [`poc_semantic_reactor_config.json`](./poc_semantic_reactor_config.json), we configure `potato-llava-optical-analyzer` (`AISemanticReactorSet`) on **`bindu-minis`** targeting its local Ollama vision endpoint (`192.168.12.160:11434`). It pairs a Pre-AI CEL `trigger_condition` with an **atomic Post-AI CEL Gate (`output_condition` + `error_mapping`)** evaluated right before `ctx.Emit`:
 
 ```json
 {
@@ -138,9 +139,41 @@ In [`poc_semantic_reactor_config.json`](./poc_semantic_reactor_config.json), we 
   "trigger_message_types": ["PotatoBatchIngress"],
   "trigger_condition": "has(payload.optical_slice_image_uri) && size(string(payload.optical_slice_image_uri)) > 0 && has(payload.intake_weight_kg) && double(payload.intake_weight_kg) > 0.0",
   "response_message_type": "PotatoOpticalAnalysis",
-  "system_instruction": "You are a specialized industrial computer vision analyzer for potato processing. Inspect raw sliced potato images and transit datalogger history to detect Cold-Induced Sweetening (CIS). Return raw JSON with: lot_id, reducing_sugar_index_crs, sugar_risk_level, starch_uniformity_score, translucent_defect_percent, optical_model_confidence, rationale."
+  "output_condition": "size(string(output.lot_id).trim()) > 0 && (!has(payload.lot_id) || size(string(payload.lot_id).trim()) == 0 || string(output.lot_id) == string(payload.lot_id)) && double(output.reducing_sugar_index_crs) >= 0.0 && double(output.reducing_sugar_index_crs) <= 1.0 && double(output.starch_uniformity_score) >= 0.0 && double(output.starch_uniformity_score) <= 1.0 && double(output.translucent_defect_percent) >= 0.0 && double(output.translucent_defect_percent) <= 100.0 && double(output.optical_model_confidence) >= 0.0 && double(output.optical_model_confidence) <= 1.0 && string(output.sugar_risk_level) in ['LOW', 'HIGH', 'CRITICAL'] && size(string(output.rationale).trim()) >= 15 && !(['todo', 'placeholder', 'n/a', 'lorem ipsum'].exists(p, string(output.rationale).lowerAscii().contains(p))) && !(string(output.sugar_risk_level) == 'LOW' && double(output.reducing_sugar_index_crs) > 0.20) && !(string(output.sugar_risk_level) in ['HIGH', 'CRITICAL'] && double(output.reducing_sugar_index_crs) <= 0.20) && !(string(output.sugar_risk_level) == 'CRITICAL' && double(output.reducing_sugar_index_crs) < 0.30) && !(double(output.translucent_defect_percent) > 40.0 && double(output.starch_uniformity_score) > 0.70) && !(double(output.translucent_defect_percent) > 35.0 && string(output.sugar_risk_level) == 'LOW') && !(double(output.optical_model_confidence) >= 0.85 && ['blurry', 'out of focus', 'occluded', 'occlusion', 'unreadable', 'obscured', 'dark shadow', 'uncertain', 'cannot determine', 'unable to see'].exists(kw, string(output.rationale).lowerAscii().contains(kw)))",
+  "error_mapping": {
+    "error_type": "(double(output.reducing_sugar_index_crs) < 0.0 || double(output.reducing_sugar_index_crs) > 1.0 || double(output.starch_uniformity_score) < 0.0 || double(output.starch_uniformity_score) > 1.0 || double(output.translucent_defect_percent) < 0.0 || double(output.translucent_defect_percent) > 100.0 || double(output.optical_model_confidence) < 0.0 || double(output.optical_model_confidence) > 1.0) ? 'POTATO_OPTICAL_RANGE_VIOLATION' : (!(string(output.sugar_risk_level) in ['LOW', 'HIGH', 'CRITICAL']) || size(string(output.rationale).trim()) < 15 || size(string(output.lot_id).trim()) == 0 ? 'POTATO_OPTICAL_SCHEMA_DRIFT' : 'POTATO_OPTICAL_COHERENCE_CONFLICT')",
+    "severity": "'error'",
+    "reason": "'Post-AI CEL gate rejected PotatoOpticalAnalysis for lot ' + string(output.lot_id) + ' (C_RS=' + string(output.reducing_sugar_index_crs) + ', risk=' + string(output.sugar_risk_level) + ', starch=' + string(output.starch_uniformity_score) + ', defect%=' + string(output.translucent_defect_percent) + ', conf=' + string(output.optical_model_confidence) + ') before Modbus PLC dispatch.'",
+    "group_id": "'potato-optical-qc'",
+    "origin_producer": "'potato-llava-optical-analyzer'",
+    "lot_id": "string(output.lot_id)",
+    "expected_lot_id": "has(payload.lot_id) ? string(payload.lot_id) : ''",
+    "reducing_sugar_index_crs": "double(output.reducing_sugar_index_crs)",
+    "sugar_risk_level": "string(output.sugar_risk_level)",
+    "starch_uniformity_score": "double(output.starch_uniformity_score)",
+    "translucent_defect_percent": "double(output.translucent_defect_percent)",
+    "optical_model_confidence": "double(output.optical_model_confidence)",
+    "rationale": "string(output.rationale)"
+  }
 }
 ```
+
+### 🛡️ What `output_condition` Validates Before Any PLC Dispatch
+
+Because constrained JSON generation guarantees syntactic **shape** rather than physical **truth**, the Post-AI gate blocks both per-field hallucinations and logical contradictions atomically (with `IncludeSecrets: false`, ensuring Vault credentials never leak into `ErrorEvent` payloads):
+
+1. **Strict Field Bounds & `NaN` Protection:**
+   - `lot_id`: Non-empty string matching `payload.lot_id` when provided (prevents cross-batch misrouting).
+   - `reducing_sugar_index_crs`: Bounded to `[0.0, 1.0]` (catches `0–100` scale drift, negative numbers, extreme spikes, and `NaN`).
+   - `starch_uniformity_score` & `optical_model_confidence`: Bounded strictly to `[0.0, 1.0]` (blocks `0–10` or percentage confusion such as `95.0`).
+   - `translucent_defect_percent`: Bounded to `[0.0, 100.0]` (catches proportion vs. percentage mixups and values `> 100%`).
+   - `sugar_risk_level`: Strict enum check `in ['LOW', 'HIGH', 'CRITICAL']` (blocks `"MODERATE"`, lowercase text, or hybrid labels).
+   - `rationale`: Trimmed length `>= 15` chars without placeholders (`todo`, `placeholder`, `n/a`, `lorem ipsum`).
+2. **Cross-Field Physical & Logical Coherence:**
+   - **Sugar Index vs. CIS Risk Classification (Aligned with CEL `0.20` PLC Cutoff):** Vetoes `LOW` when `reducing_sugar_index_crs > 0.20`, vetoes `HIGH`/`CRITICAL` when `reducing_sugar_index_crs <= 0.20`, and vetoes `CRITICAL` when `reducing_sugar_index_crs < 0.30`.
+   - **Defect Area vs. Starch Uniformity Physics:** Vetoes `translucent_defect_percent > 40.0` paired with `starch_uniformity_score > 0.70`, and vetoes `translucent_defect_percent > 35.0` labeled `LOW`.
+   - **Calibrated Confidence vs. Uncertain Reasoning:** Vetoes `optical_model_confidence >= 0.85` whenever `rationale` reports optical degradation or doubt (`blurry`, `out of focus`, `occluded`, `occlusion`, `unreadable`, `obscured`, `dark shadow`, `uncertain`, `cannot determine`, `unable to see`).
+3. **Structured `ErrorEvent` Quarantine (`error_mapping`):** Instead of actuating Silo or Fryer Modbus registers on suspect data, rejected inferences emit `POTATO_OPTICAL_RANGE_VIOLATION`, `POTATO_OPTICAL_SCHEMA_DRIFT`, or `POTATO_OPTICAL_COHERENCE_CONFLICT` with full diagnostic metrics attached for operator review.
 
 > **🔐 Zero-Plaintext Wire Guarantee**: `api_key_secret` uses the vault reference `secret:POTATO_VISION_API_KEY`, securely resolved from `accessControlConfig.brs` at runtime. In the Bindu Console, this displays the green **🔐 Active Secret** badge, avoiding plaintext leaks across MQTT streams or SQLite audit logs.
 
@@ -295,6 +328,17 @@ Application contracts are declared in [`potato_message_types.json`](./potato_mes
 ./.e2e-root/current/bin/bindu-studio plugin import \
     ./public/console/docs/potato-processing-pipeline-tutorial/bindu-modbus-plugin.tar.gz \
     --auth console:StrongPass123
+
+# 4. Validate Pre-AI & Post-AI CEL ASTs (trigger_condition, output_condition, error_mapping)
+./.e2e-root/current/bin/bindu-studio semantic-ai-reactor validate \
+    --file ./public/console/docs/potato-processing-pipeline-tutorial/poc_semantic_reactor_config.json \
+    --config ./public/console/docs/potato-processing-pipeline-tutorial/potato_message_types.json
+
+# 5. Dry-run Semantic AI hydration + live Post-AI gate simulation against Ollama (bindu-minis)
+./.e2e-root/current/bin/bindu-studio semantic-ai-reactor dry-run \
+    --file ./public/console/docs/potato-processing-pipeline-tutorial/poc_semantic_reactor_config.json \
+    --message-types ./public/console/docs/potato-processing-pipeline-tutorial/potato_message_types.json \
+    --payload '{"lot_id":"lot-potato-cold-001","variety":"Russet Burbank","intake_weight_kg":1500.0,"avg_transit_temp_c":4.8,"transit_duration_hours":36.0,"optical_slice_image_uri":"minio://raw/potato/papas-1.png","timestamp":"2026-10-04T12:00:00Z"}'
 ```
 
 ---
@@ -385,11 +429,26 @@ WHERE "$type" IN ('SystemCronJob', 'ModbusStatus')
 ORDER BY "$when" ASC;
 ```
 
+### 3. Audit Post-AI Optical Hallucination Vetoes (`ErrorEvent`)
+```sql
+SELECT
+    "$when",
+    json_extract(raw_json, '$.fields.error_type') AS error_type,
+    json_extract(raw_json, '$.fields.severity') AS severity,
+    json_extract(raw_json, '$.fields.message') AS diagnostic_reason,
+    json_extract(raw_json, '$.fields.payload') AS telemetry_details
+FROM v_messages
+WHERE "$type" = 'ErrorEvent'
+  AND json_extract(raw_json, '$.fields.origin_producer') = 'potato-llava-optical-analyzer'
+ORDER BY "$when" DESC LIMIT 20;
+```
+
 ---
 
 ## 🛡️ Guardrail Compliance Summary
 
 1. **Strict MQTT Ingress:** Dock scanner events are published strictly to `bindu/in` via TLS.
-2. **Co-Located Edge Vision & Root Actuation:** `potato-llava-optical-analyzer` executes on `bindu-minis` (co-located with `192.168.12.160:11434` Ollama and gated via CEL `trigger_condition`), while CEL Horn-clause kinetics, scheduling, and `bindu-modbus-plugin` run on `root` (`mesh_nodes: ["root", "bindu-minis"]`).
-3. **Semantic Partitioning:** `$producer` is strictly preserved as `lot-potato-XXXX` throughout the lifecycle, ensuring pristine Zero-RAG SQL isolation.
-4. **Mathematical Clamping & Closed-Loop Readback:** All CEL thermodynamic derivations are bounded with `ai.clamp(..., min, max)` and successful PLC writes trigger `ModbusGet` readback verification (`potato-plc-readback-verifier`).
+2. **Co-Located Edge Vision & Root Actuation:** `potato-llava-optical-analyzer` executes on `bindu-minis` (co-located with `192.168.12.160:11434` Ollama), while CEL Horn-clause kinetics, scheduling, and `bindu-modbus-plugin` run on `root` (`mesh_nodes: ["root", "bindu-minis"]`).
+3. **Atomic 3-Tier Deterministic Sandwich Guard (`trigger_condition` $\to$ VLM $\to$ `output_condition` + `error_mapping`):** Input images are pre-gated before inference, and every `PotatoOpticalAnalysis` candidate passes strict physical range, `NaN`, enum, rationale-quality, lot-identity, and cross-field coherence invariants before `ctx.Emit`—diverting hallucinations into `POTATO_OPTICAL_*` `ErrorEvent`s with zero PLC blast radius.
+4. **Semantic Partitioning:** `$producer` is strictly preserved as `lot-potato-XXXX` throughout the lifecycle, ensuring pristine Zero-RAG SQL isolation.
+5. **Mathematical Clamping & Closed-Loop Readback:** All CEL thermodynamic derivations are bounded with `ai.clamp(..., min, max)` and successful PLC writes trigger `ModbusGet` readback verification (`potato-plc-readback-verifier`).

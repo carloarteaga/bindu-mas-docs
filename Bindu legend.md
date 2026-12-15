@@ -34,7 +34,7 @@ Bindu follows one core architectural division:
 | **Configure S3 / MinIO / local Media Storage** | `📁 Media Storage` | `media-storage` (`list`, `active`, `set`, `import`, `export`) |
 | **Manage Secrets, RBAC Users, mTLS PKI & License** | `📜 License` (View license status & limits) | `secrets` · `access-control` · `tls` (`info`, `export-ca`, `renew`) · `license` (`status`, `update`) |
 | **Run OTA updates, backups & service lifecycle** | *(Not in UI — CLI governed)* | `lifecycle` · `runtime` · `root-service` · `node-service` · `reset-bindu` · `self-update` · `launcher-update` |
-| **Configure `binduConfig.json` & Console access** | *(Not in UI — CLI governed)* | `system-config` (`get`, `set`, `plan`, `validate`, `merge`, `console-access`) · `config-state` |
+| **Configure `binduConfig.json` & Console access** | *(Not in UI — CLI governed)* | `system-config` (`show`, `server`, `console-access`, `studio`, `logging`, `storage`, `smtp`, `system-plugins`, `plugin-policy`, `mesh-security`, `validate`) · `maintenance policy` · `mesh link-policy|parent-seed|enrollment-tokens` · `runtime ota-config` · `lifecycle backup config` · `config-state` |
 | **Run ISO/IEC conformance & security audits** | *(Not in UI — CLI governed)* | `iso audit` · `security audit` · `maintenance run` |
 
 ---
@@ -127,16 +127,16 @@ Bindu Studio (bindu-studio)
 │  ├─ message-samples      export | import | purge
 │  ├─ geo-locagram         list | show | set | delete | geocode | local-plane | local-set | local-delete | import | export | validate | query (within-bbox | branch)
 │  ├─ media-storage        list | active | set | import | export
-│  └─ maintenance          run (execute retention maintenance & purge tombstoned messages)
+│  └─ maintenance          run | policy (show | set) (retention pruning, scheduled cron & global caps)
 │
 ├─ Mesh Topology, Fleet SSH & Diagnostics
-│  ├─ mesh                 tree | gateways | channels | platforms | validate | apply | add | bulk-add | edit | move | delete | remove | get | import | export | merge | node-deploy | health | ping | node-presence | node-status | node-version | node-refresh | node-restart | rescue-parent
+│  ├─ mesh                 tree | gateways | channels | platforms | validate | apply | add | bulk-add | edit | move | delete | remove | get | import | export | merge | link-policy | parent-seed | enrollment-tokens | node-deploy | health | ping | node-presence | node-status | node-version | node-refresh | node-restart | rescue-parent
 │  ├─ fleet                deploy | push-binary (concurrent Go SSH provisioning & atomic hot-swap)
 │  └─ doctor               paths | benchmark (semantic latency & node-to-root bottleneck advisor)
 │
 ├─ Runtime Rollout, Product Lifecycle & Services
-│  ├─ lifecycle            status | versions | list-versions | import-update | activate-root | activate-node | baseline (status | diff | accept) | backup (create | list)
-│  ├─ runtime              baseline (status | diff | accept) | desired (show | commit | reset) | update (wizard) | config-backup (create | list) | config-restore
+│  ├─ lifecycle            status | versions | list-versions | import-update | activate-root | activate-node | baseline (status | diff | accept) | backup (create | list | config)
+│  ├─ runtime              baseline (status | diff | accept) | desired (show | commit | reset) | update (wizard) | ota-config (show | set | clear) | config-backup (create | list) | config-restore
 │  ├─ root-service         install | start | stop | restart | status
 │  ├─ node-service         install | start | stop | restart | status
 │  ├─ reset-bindu          restart bindu-root service
@@ -144,7 +144,7 @@ Bindu Studio (bindu-studio)
 │  └─ launcher-update      import (update launcher binary)
 │
 ├─ System Configuration, Security, PKI & Audits
-│  ├─ system-config        list | get | set | plan | validate | merge | import | export | console-access
+│  ├─ system-config        show | server | console-access | studio | logging | storage | smtp | system-plugins | plugin-policy | mesh-security | validate | list | get | set | plan | merge | import | export
 │  ├─ config-state         show whether pending config changes require restart
 │  ├─ access-control       init | show | list | validate | add-user | set-password | delete-user | import | merge | export | secrets (...)
 │  ├─ secrets              list | get | set | delete | validate (encrypted integration credentials in accessControlConfig.brs)

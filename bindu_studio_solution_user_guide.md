@@ -280,7 +280,7 @@ bindu-studio solution apply --file ./fleet-management-v1-1.0.0.tar.gz --yes --js
 **Atomic Operations Executed by `apply`:**
 1. **Mesh Topology**: If present in the package, imports and validates topology into `runtime/config/mesh.json`.
 2. **BPR Plugins**: Extracts and registers certified packages into `runtime/plugins.d/bpr/` from `plugins/*.tar.gz`.
-3. **Message Types**: Idempotently merges semantic schemas into `messageTypesConfiguration.json`, hot-reloads the registry on `bindu-root`, and broadcasts `MessageTypesSync` to target/child edge nodes strictly *before* deploying reactors so edge nodes validate `CELReactorSet` / `RESTReactorSet` schemas cleanly without restart or `LOG_CEL_PLUGIN_VALIDATION_FAILED`.
+3. **Message Types**: Idempotently merges semantic schemas into `messageTypesConfiguration.json`.
 4. **Security & RBAC**: Securely merges users, roles, and permissions into `accessControlConfig.brs`.
 5. **Reactors & Dashboards**: Deploys and activates CEL rules, REST webhooks, Semantic AI loops, and dashboard visualizers.
 6. **Out-of-Band Media Storage**: Configures `MediaStorageSet` providers for S3/MinIO.

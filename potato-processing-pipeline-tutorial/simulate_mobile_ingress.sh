@@ -54,6 +54,7 @@ PORT_CLI=""
 USER_CLI=""
 PASS_CLI=""
 AUTH_CLI=""
+ROOT_URL_CLI=""
 IMAGE_CLI=""
 
 # MinIO S3 Defaults (Aligned with media-storage-tutorial)
@@ -91,6 +92,7 @@ while [[ "$#" -gt 0 ]]; do
       echo "  --src-dir <path>     Source pictures directory (default: script-relative pictures/)"
       echo "  --lot-id <id>        Custom Batch / Lot Identifier"
       echo "  --image <path>       Custom slice photo path"
+      echo "  --root-url <url>     Bindu Root REST API URL for /api/v1/media/* (default: auto-detected or http://127.0.0.1:8080)"
       echo "  -h, --help           Show this help message"
       exit 0
       ;;
@@ -107,6 +109,7 @@ while [[ "$#" -gt 0 ]]; do
     --src-dir) SRC_DIR="$2"; shift 2 ;;
     --lot-id) LOT_ID_CLI="$2"; shift 2 ;;
     --image) IMAGE_CLI="$2"; shift 2 ;;
+    --root-url) ROOT_URL_CLI="$2"; shift 2 ;;
     1|papas-1|papas1|quarantine|quarentine|cis|cold)
       PROFILE="1"
       shift
@@ -201,6 +204,18 @@ if [[ -z "$PORT" ]]; then
   fi
 fi
 
+# Resolve Bindu Root REST URL (for /api/v1/media/upload-url and /api/v1/media/resolve)
+ROOT_URL="${ROOT_URL_CLI}"
+if [[ -z "$ROOT_URL" && -n "$REPORT_FILE" ]]; then
+  REP_CONSOLE_URL="$(report_value "${REPORT_FILE}" "root_console_url")"
+  if [[ -n "$REP_CONSOLE_URL" ]]; then
+    ROOT_URL="${REP_CONSOLE_URL}"
+  fi
+fi
+if [[ -z "$ROOT_URL" ]]; then
+  ROOT_URL="http://127.0.0.1:8080"
+fi
+
 # Resolve Image Path relative to SRC_DIR if not given explicitly
 IMAGE_PATH="${IMAGE_CLI}"
 if [[ -z "$IMAGE_PATH" ]]; then
@@ -216,7 +231,7 @@ echo "🥔 BINDU POTATO PROCESSING PIPELINE: MOBILE SCANNER SIMULATOR"
 echo "================================================================="
 echo "Target Broker:  ssl://${HOST}:${PORT}"
 echo "Auth Principal: ${USER}"
-echo "MinIO Endpoint: ${S3_ENDPOINT} (Bucket: ${BUCKET})"
+echo "Bindu Storage:  ${ROOT_URL} (Provider: ${PROVIDER}, Bucket: ${BUCKET})"
 echo "Slice Image:    ${IMAGE_PATH}"
 echo "-----------------------------------------------------------------"
 
@@ -237,6 +252,7 @@ fi
 
 cd "$REPO_ROOT"
 go run "$SCRIPT_DIR/simulate_mobile_ingress.go" \
+  -root-url "$ROOT_URL" \
   -host "$HOST" \
   -port "$PORT" \
   -user "$USER" \
@@ -249,5 +265,6 @@ go run "$SCRIPT_DIR/simulate_mobile_ingress.go" \
   -src-dir "$SRC_DIR" \
   -potato "$PROFILE" \
   -image "$IMAGE_PATH" \
+  -verify-upload=true \
   ${LOT_ID_CLI:+-lot-id "$LOT_ID_CLI"}
 

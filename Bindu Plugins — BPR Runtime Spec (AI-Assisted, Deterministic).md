@@ -80,8 +80,9 @@ BPR Characteristics:
 - explicit handshake and session token verification
 - explicit error signaling
 - no shared memory, no direct DB access, no RPC framework
-- **Environment Whitelisting:** Child plugin processes receive only sanitized system variables (`PATH`, `TMPDIR`, `LANG`, `BINDU_PLUGIN_*`). Sensitive host credentials and master keys (`BINDU_MASTER_KEY`) are stripped.
+- **Environment Whitelisting & Declarative Overrides:** Child plugin processes receive only sanitized system variables (`PATH`, `TMPDIR`, `LANG`, `BINDU_PLUGIN_*`) plus optional non-secret variables declared per plugin under `execution.plugin_env.<plugin_id>` (managed via `bindu-studio system-config execution plugin-env set|unset`). Sensitive host credentials and reserved runtime prefixes (`BINDU_PLUGIN_*`, `BINDU_QUERY_*`, `BINDU_MASTER_KEY`, `BINDU_ENROLLMENT_TOKEN`, `SECRET_*`) are stripped and rejected.
 - **Process Containment:** Plugins run in an isolated process group (`Setpgid: true`) and are bound to the parent daemon lifecycle via `Pdeathsig: syscall.SIGKILL`. If Bindu exits, the kernel immediately terminates all running plugin processes.
+- **Bounded Actor Mailboxes & Fail-Loud Emission:** Incoming deliveries enter a bounded per-plugin actor mailbox (`execution.plugin_mailbox_max_depth`, default `10000`). Overflow fails explicitly (`ErrPluginMailboxFull`, rate-limited `execution.plugin.delivery.dropped` `WARN`, and `PLUGIN_MAILBOX_FULL` `ErrorEvent`), and BPR `emit` calls propagate local delivery errors rather than logging false success.
 
 5. Communication Model
 5.1 Handshake

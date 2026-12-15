@@ -57,13 +57,23 @@ Bindu wraps the default `slog.Handler` with `ErrorEventSlogHandler` (`hookutils.
 
 Bindu does **not** use file logging as the normal runtime model for root or node. The engine emits structured logs to stdout/stderr, where Linux `systemd` / `journald` collects, indexes, and enforces retention.
 
+### Hot-Path Log Discipline & Backpressure Warnings
+
+To prevent structured logging I/O from becoming a bottleneck during burst telemetry workloads:
+
+- **Per-Message Hot Path (`DEBUG`)**: High-frequency per-message trace logs—including `msg.ingress.context`, `dispatcher.republish`, `plugin.on-message.begin`, `plugin.on-message.end`, `routing.effective`, `persist.effective`, and `routing.queue.enqueue`—emit at `DEBUG` level rather than `INFO`. When tracing individual messages or running detailed pipeline diagnostics, switch dynamically with `bindu-studio system-config logging set --level DEBUG --yes` (and revert to `INFO` afterwards).
+- **Queue Saturation & Latency (`WARN`)**: Backpressure and slow-path signals always surface at `WARN` with cooldown rate-limiting:
+  - `execution.plugin.mailbox.high_watermark`: plugin actor queue reached `execution.plugin_mailbox_warn_threshold` (default `256`).
+  - `execution.plugin.delivery.dropped`: plugin actor mailbox reached `execution.plugin_mailbox_max_depth` (default `10000`), increments drop counters, fails loudly, and emits an aggregated `ErrorEvent` (`error_type: "PLUGIN_MAILBOX_FULL"`).
+  - `cel.reactor.slow_execution`: CEL reactor evaluation + `context_query` + publish exceeded `250 ms`.
+
 ## Ownership & Maintenance Boundary
 
 In normal operation:
 
 - **Bindu Engine**:
   - Defines the log configuration contract (`level`, `format`, `output`, `retention_days`, `max_size_mb`).
-  - **Update Compatibility & In-Memory Defaults**: In existing deployments where `runtime/config/binduConfig.json` is preserved across updates, `LoadConfigFromFile` automatically applies the production defaults (`retention_days: 7`, `max_size_mb: 500`) in memory whenever these fields are missing or unset. This ensures immediate, consistent enforcement without causing disk configuration drift against the accepted baseline. (To persist these values explicitly to disk, operators can use `bindu-studio system-config set`).
+  - **Update Compatibility & In-Memory Defaults**: In existing deployments where `runtime/config/binduConfig.json` is preserved across updates, `LoadConfigFromFile` automatically applies the production defaults (`retention_days: 7`, `max_size_mb: 500`) in memory whenever these fields are missing or unset. This ensures immediate, consistent enforcement without causing disk configuration drift against the accepted baseline. (To inspect or persist these values explicitly to disk, operators can use `bindu-studio system-config logging show` or `bindu-studio system-config logging set --retention-days 7 --max-size-mb 500 --yes`).
   - **Automated Retention Enforcement**: During the daily maintenance schedule (and on-demand console maintenance triggers), the engine executes `EnforceLogRetention`:
     - **Linux Systemd Service Mode**: Executes `journalctl --vacuum-time=<retention_days>d --vacuum-size=<max_size_mb>M -u <service>` to actively vacuum the journal according to policy.
     - **Standalone / File Logging Mode**: Inspects `runtime/logs/`, automatically deleting log files older than `retention_days` and trimming the oldest logs if total size exceeds `max_size_mb`.

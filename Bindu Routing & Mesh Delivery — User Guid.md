@@ -146,12 +146,15 @@ Practical order is: active session first, fresh presence next, then stable boots
 
 ---
 
-## 6) Routing Queue & Ordering
+## 6) Routing Queue, Async Scheduling & Ordering
 
-Messages approved for routing enter a routing queue/spool.
+Messages approved for routing flow from sharded in-memory outbound queues (`execution.outbound_queue_capacity`, default `4096`, distributed across 4–8 workers hashed by `$producer`) into the durable `BadgerSpool` / `BadgerQueue`.
 Bindu enforces:
-- per-endpoint ordering (one writer per endpoint)
-- isolation (a failing endpoint does not block others)
+- per-endpoint ordering (one writer/drainer per destination endpoint)
+- failure isolation (an offline or slow child endpoint does not block plugin/CEL execution or deliveries to healthy endpoints)
+- non-blocking async wakeups (`OnDemandPublishScheduler.EnqueueMessage` schedules per-destination drainers asynchronously without synchronously querying SQLite on ingress)
+- memory-first endpoint resolution (active in-memory endpoints resolve directly without hitting SQLite presence tables when cached)
+- O(1) in-memory pending flags and floor-cursor `BadgerSpool.Depth` tracking so large delete batches never scan historical tombstones from sequence `0`
 
 Retries should be exponential backoff and state-transition logged (not per-attempt noise).
 

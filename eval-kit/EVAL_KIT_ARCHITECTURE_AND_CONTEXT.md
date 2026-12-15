@@ -108,12 +108,11 @@ Alongside read-only SQL queries against `POST /api/v1/messages/sql` (`v_messages
 
 To demonstrate zero-internet edge software delivery, `./ota-offline-pack/run-ota-offline.sh` reads sandbox credentials from `./run/eval-state.json` and drives the Bindu **Offline Runtime OTA Triptych** onto `node-1` using explicit `bindu-studio` commands:
 
-1. **`[1/5]` Merge Plugin Schema into `root` and Sync `node-1`:**
+1. **`[1/5]` Merge Plugin Schema into `root` (propagated to `node-1` atomically in Step 5):**
    ```bash
    ./root/bin/bindu-studio message-types merge \
      --in-path ./ota-offline-pack/bindu-grid-watchdog-plugin/message_types.json \
      --all --yes --base-dir ./root --auth <user:pass>
-   cp ./root/runtime/config/messageTypesConfiguration.json ./node-1/runtime/config/messageTypesConfiguration.json
    ```
 2. **`[2/5]` Stage and Assign the Certified BPR Plugin Bundle (`linux/amd64` or `linux/arm64`) to `node-1` only:**
    ```bash

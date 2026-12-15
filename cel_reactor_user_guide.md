@@ -60,6 +60,18 @@ Each CEL Reactor instance consists of:
 > **Cron triggers require Context Queries**
 > If you configure a `cron` trigger schedule, you **must** configure a `context_query` SQL statement. Since cron-triggered executions do not have an incoming message event, the context query is the only way to retrieve database state to evaluate expressions. In a cron execution, `payload` and `head` variables are populated as empty maps.
 
+> [!IMPORTANT]
+> **Eventual Consistency Notice (In-Memory Trigger vs. SQLite `context_query`)**
+> When Mochi MQTT ingests a message, Bindu enqueues it into BadgerDB (`spool-sql/`) for asynchronous batched persistence into SQLite **and simultaneously delivers the message in-memory** to matching CEL, BPR, Semantic-AI, and REST reactors.
+> - **Always read the triggering event from `payload` and `head`** (never from `context_query`).
+> - **`context_query` (`db.rows` / `db.scalar`) is eventually consistent** (~`writer_flush_interval_ms`, default `50 ms`, or longer during telemetry bursts). Use `context_query` strictly for **prior historical context**—do **not** assume the triggering message (or an upstream message emitted milliseconds earlier in a multi-hop reactor chain) is already committed in `v_messages` when the reactor executes.
+
+> [!NOTE]
+> **Producer-Sharded Concurrency, Mailbox Capacity & Slow-Execution Guardrails**
+> - **Per-`$producer` Worker Shards**: `CELReactorPlugin` runs on sharded actor workers hashed by `$producer` (default: `GOMAXPROCS` clamped `[2..8]`; tunable via `bindu-studio system-config execution set --cel-worker-shards <1..64>`). Messages from the same `$producer` execute strictly in order, while slow `context_query` scans on one producer never block unrelated producers.
+> - **Bounded Actor Mailboxes**: Each shard queue defaults to `10000` envelopes (`execution.plugin_mailbox_max_depth`), with rate-limited high-watermark warnings at `256` (`execution.plugin.mailbox.high_watermark`) and explicit drop visibility (`execution.plugin.delivery.dropped` + `PLUGIN_MAILBOX_FULL` `ErrorEvent`).
+> - **Observability & Identity**: Slow reactor passes exceeding `250 ms` emit a `cel.reactor.slow_execution` `WARN` log with per-stage timings (`context_query`, CEL eval, publish), and emitted messages receive monotonic collision-free `$id` identifiers.
+
 ---
 
 ## 🧠 Google Common Expression Language (CEL) Deep-Dive
@@ -86,6 +98,11 @@ CEL expressions inside all Bindu reactor engines have read-only access to standa
 *   **`db`**: Context query results populated by the SQLite `context_query` execution:
     *   `db.rows`: List of objects representing database rows (`db.rows[i].fields.<column_name>`).
     *   `db.scalar`: The first field value of the first row of the query results.
+
+> [!TIP]
+> **Context Query Indexing & Selective Hydration**:
+> - In `context_query`, always filter by `"$type"` with a bounded `LIMIT` and compare or `ORDER BY "$when"` / `"$arriveTime"` directly rather than wrapping timestamps in `datetime("$when")` (audited by `bindu-studio` validation).
+> - At runtime, CEL reactors cache the `schema` catalog snapshot and only hydrate optional global contexts (`mesh`, `config`, `schema`, `secrets`) actually referenced by the reactor's compiled expressions.
 
 #### Live Mesh Topology (`mesh.*`)
 Reflects the live in-memory `mesh.json` topology without disk I/O:

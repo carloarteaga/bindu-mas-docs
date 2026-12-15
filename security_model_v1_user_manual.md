@@ -73,7 +73,7 @@ Bindu provides transport isolation for both administrative operations and operat
 ### 3.1 Transport Modes & CLI Configuration
 
 > [!IMPORTANT]
-> **Zero Manual Editing Rule:** Operators must never edit `binduConfig.json` manually on disk. Manual edits bypass schema validation and risk invalid JSON syntax that stops the engine on boot. Always configure transport modes using `bindu-studio system-config console-access` or `bindu-studio system-config set/merge`.
+> **Zero Manual Editing Rule:** Operators must never edit `binduConfig.json` manually on disk. Manual edits bypass schema and semantic cross-validation and risk invalid JSON syntax that stops the engine on boot. Always configure transport modes using `bindu-studio system-config console-access` (`show` / `--mode`) and other runtime settings via the functional `bindu-studio system-config` subcommands.
 
 - **1. Native LAN HTTPS (Mode: "auto")**: Recommended for industrial plants, farms, and kiosk displays. Bindu Root automatically discovers active network interfaces, issues a leaf certificate with all SANs (IPs and hostnames) signed by the cluster CA (`runtime/tls/ca.crt`), and serves HTTPS (`38080`) and WSS (`39444`). Clients establish permanent green-lock trust by installing the public CA downloaded directly from `GET /console/ca.crt`.
   - Enable via CLI: `bindu-studio system-config console-access --mode auto --yes`

@@ -112,9 +112,14 @@ LIMIT 50;
 SELECT *
 FROM v_messages
 WHERE "$type" = 'HelloWorld'
-ORDER BY datetime("$when") DESC
+ORDER BY "$when" DESC
 LIMIT 100
 ```
+
+> [!TIP]
+> **Indexed Filtering & Fast Pagination**:
+> - Always filter by `"$type"` and compare or `ORDER BY "$when"` / `"$arriveTime"` directly (e.g. `ORDER BY "$when" DESC`) rather than wrapping columns in `datetime("$when")`, which prevents SQLite from using `idx_messages_vtype_vwhen` and `idx_messages_vwhen`.
+> - Console pagination uses single-pass `LIMIT + 1` paging (`Next →` / `← Previous`) without running a full-table `COUNT(*)` scan on every page; exact total row counts are shown automatically when results fit on page 1 (or when `exact_count=1` is supplied).
 
 ## ♻ Apply Retention (Retention-Aware Query Generation)
 

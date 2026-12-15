@@ -16,6 +16,8 @@ import (
 	"encoding/json"
 	"flag"
 	"fmt"
+	"io"
+	"net/http"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -74,6 +76,8 @@ func main() {
 	weight := flag.Float64("weight", 0.0, "Intake batch weight (kg)")
 	imgPath := flag.String("image", "", "Path to raw sliced potato image")
 	nodeDest := flag.String("node-dest", "root", "Target node destination")
+	rootURL := flag.String("root-url", "http://127.0.0.1:8080", "Bindu Root REST API URL for /api/v1/media/upload-url and /api/v1/media/resolve (set empty for direct MinIO fallback)")
+	verifyUpload := flag.Bool("verify-upload", true, "Verify MinIO object readability via Bindu Storage REST (/api/v1/media/resolve) before publishing MQTT event")
 	flag.Parse()
 
 	// Handle preset potato selection (1 vs 2)
@@ -141,47 +145,17 @@ func main() {
 	}
 
 	fmt.Println("=== Bindu Potato Intake Media Storage & Event Publisher ===")
-	fmt.Printf("MinIO Endpoint: %s | Provider: %s | Bucket: %s\n", *s3Endpoint, *provider, *bucket)
-	fmt.Printf("MQTT Broker:    tcp://%s:%d | User: %s\n", *host, *port, *user)
+	if strings.TrimSpace(*rootURL) != "" {
+		fmt.Printf("Bindu Storage:  %s | Provider: %s | Bucket: %s\n", strings.TrimRight(*rootURL, "/"), *provider, *bucket)
+	} else {
+		fmt.Printf("MinIO Direct:   %s | Provider: %s | Bucket: %s\n", *s3Endpoint, *provider, *bucket)
+	}
+	fmt.Printf("MQTT Broker:    %s:%d | User: %s\n", *host, *port, *user)
 	fmt.Println("--------------------------------------------------------")
 
-	// 1. Initialize Direct MinIO Client
-	u, err := url.Parse(*s3Endpoint)
-	if err != nil {
-		fmt.Fprintf(os.Stderr, "Error parsing S3 endpoint URL: %v\n", err)
-		os.Exit(1)
-	}
-	s3Host := u.Host
-	if s3Host == "" {
-		s3Host = u.Path
-	}
-	secure := u.Scheme == "https"
-
-	minioClient, err := minio.New(s3Host, &minio.Options{
-		Creds:  credentials.NewStaticV4(*accessKey, *secretKey, ""),
-		Secure: secure,
-	})
-	if err != nil {
-		fmt.Fprintf(os.Stderr, "Error initializing MinIO client: %v\n", err)
-		os.Exit(1)
-	}
-
-	// 2. Ensure bucket exists in MinIO
 	ctx := context.Background()
-	exists, err := minioClient.BucketExists(ctx, *bucket)
-	if err != nil {
-		fmt.Fprintf(os.Stderr, "Warning: Failed checking if bucket %q exists: %v\n", *bucket, err)
-	} else if !exists {
-		fmt.Printf("Bucket %q does not exist. Creating bucket in MinIO...\n", *bucket)
-		err = minioClient.MakeBucket(ctx, *bucket, minio.MakeBucketOptions{})
-		if err != nil {
-			fmt.Fprintf(os.Stderr, "Error creating bucket %q in MinIO: %v\n", *bucket, err)
-			os.Exit(1)
-		}
-		fmt.Printf("Successfully created bucket %q in MinIO.\n", *bucket)
-	}
 
-	// 3. Resolve and read slice image file from disk
+	// 1. Resolve and read slice image file from disk
 	var imgBytes []byte
 	var resolvedPath string
 	candidates := []string{
@@ -217,21 +191,75 @@ func main() {
 	semanticObjectKey := fmt.Sprintf("PotatoBatchIngress/%s/%s", finalLotID, imgFileName)
 	mediaURI := fmt.Sprintf("%s://%s/%s", *provider, *bucket, semanticObjectKey)
 
-	// 4. Perform Direct S3 Upload to MinIO
 	contentType := "image/png"
 	if strings.HasSuffix(strings.ToLower(imgFileName), ".jpg") || strings.HasSuffix(strings.ToLower(imgFileName), ".jpeg") {
 		contentType = "image/jpeg"
 	}
 
-	fmt.Printf("Uploading %s (from local file %s) to MinIO bucket %q with key %q...\n", imgFileName, resolvedPath, *bucket, semanticObjectKey)
-	_, putErr := minioClient.PutObject(ctx, *bucket, semanticObjectKey, bytes.NewReader(imgBytes), int64(len(imgBytes)), minio.PutObjectOptions{
-		ContentType: contentType,
-	})
-	if putErr != nil {
-		fmt.Fprintf(os.Stderr, "Error uploading %s to MinIO: %v\n", semanticObjectKey, putErr)
-		os.Exit(1)
+	// 2. Upload & Verify Out-of-Band Media Storage before publishing MQTT event
+	cleanRootURL := strings.TrimRight(strings.TrimSpace(*rootURL), "/")
+	if cleanRootURL != "" {
+		httpClient := newInsecureHTTPClient(15 * time.Second)
+
+		fmt.Printf("Requesting presigned upload URL from Bindu Storage (/api/v1/media/upload-url) for %s...\n", mediaURI)
+		putURL, err := requestBinduMediaURL(ctx, httpClient, cleanRootURL, "/api/v1/media/upload-url", *user, *pass, *provider, *bucket, semanticObjectKey, "5m")
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "Error requesting presigned PUT URL from Bindu Storage: %v\n", err)
+			os.Exit(1)
+		}
+
+		fmt.Printf("Uploading %s (from local file %s, %d bytes) via presigned HTTP PUT...\n", imgFileName, resolvedPath, len(imgBytes))
+		if err := uploadViaPresignedPUT(ctx, httpClient, putURL, contentType, imgBytes); err != nil {
+			// If MinIO bucket didn't exist yet and direct S3 endpoint was given, create bucket and retry once.
+			if strings.Contains(err.Error(), "NoSuchBucket") && strings.TrimSpace(*s3Endpoint) != "" {
+				if ensureErr := ensureMinIOBucket(ctx, *s3Endpoint, *accessKey, *secretKey, *bucket); ensureErr == nil {
+					err = uploadViaPresignedPUT(ctx, httpClient, putURL, contentType, imgBytes)
+				}
+			}
+			if err != nil {
+				fmt.Fprintf(os.Stderr, "Error uploading %s via Bindu Storage presigned URL: %v\n", semanticObjectKey, err)
+				os.Exit(1)
+			}
+		}
+		fmt.Printf("  Successfully uploaded %s to %s (%d bytes).\n", semanticObjectKey, mediaURI, len(imgBytes))
+
+		if *verifyUpload {
+			fmt.Printf("Validating MinIO object via Bindu Storage REST (/api/v1/media/resolve)...\n")
+			if err := verifyViaBinduStorageResolve(ctx, httpClient, cleanRootURL, *user, *pass, *provider, *bucket, semanticObjectKey, imgBytes); err != nil {
+				fmt.Fprintf(os.Stderr, "Error validating uploaded object %s via Bindu Storage REST: %v\n", mediaURI, err)
+				os.Exit(1)
+			}
+			fmt.Printf("  ✅ Bindu Storage REST validation confirmed %s is readable in MinIO (%d bytes verified).\n", mediaURI, len(imgBytes))
+		}
+	} else {
+		minioClient, err := initDirectMinIOClient(*s3Endpoint, *accessKey, *secretKey)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "Error initializing MinIO client: %v\n", err)
+			os.Exit(1)
+		}
+		if err := ensureMinIOBucketWithClient(ctx, minioClient, *bucket); err != nil {
+			fmt.Fprintf(os.Stderr, "Error ensuring bucket %q in MinIO: %v\n", *bucket, err)
+			os.Exit(1)
+		}
+		fmt.Printf("Uploading %s (from local file %s) directly to MinIO bucket %q with key %q...\n", imgFileName, resolvedPath, *bucket, semanticObjectKey)
+		_, putErr := minioClient.PutObject(ctx, *bucket, semanticObjectKey, bytes.NewReader(imgBytes), int64(len(imgBytes)), minio.PutObjectOptions{
+			ContentType: contentType,
+		})
+		if putErr != nil {
+			fmt.Fprintf(os.Stderr, "Error uploading %s to MinIO: %v\n", semanticObjectKey, putErr)
+			os.Exit(1)
+		}
+		fmt.Printf("  Successfully uploaded %s to MinIO bucket %s (%d bytes)!\n", semanticObjectKey, *bucket, len(imgBytes))
+
+		if *verifyUpload {
+			if err := verifyMinIOObjectReadable(ctx, minioClient, *bucket, semanticObjectKey, imgBytes); err != nil {
+				fmt.Fprintf(os.Stderr, "Error verifying uploaded object %s/%s in MinIO before MQTT publish: %v\n", *bucket, semanticObjectKey, err)
+				os.Exit(1)
+			}
+			fmt.Printf("  ✅ Verified direct S3 read-after-write integrity for %s (%d bytes readable).\n", mediaURI, len(imgBytes))
+		}
 	}
-	fmt.Printf("  Successfully uploaded %s to MinIO bucket %s!\n\n", semanticObjectKey, *bucket)
+	fmt.Println()
 
 	// 5. Build Envelope conforming strictly to Bindu Ingress Contract & Media-Storage Schema
 	now := time.Now().UTC().Format(time.RFC3339)
@@ -327,12 +355,220 @@ func main() {
 	}
 	defer client.Disconnect(250)
 
-	token := client.Publish("bindu/in", 0, false, payload)
-	token.Wait()
+	token := client.Publish("bindu/in", 1, false, payload)
+	if !token.WaitTimeout(5 * time.Second) {
+		fmt.Fprintf(os.Stderr, "❌ Timed out waiting for MQTT publish ACK on bindu/in\n")
+		os.Exit(1)
+	}
 	if token.Error() != nil {
 		fmt.Fprintf(os.Stderr, "❌ Failed to publish to bindu/in: %v\n", token.Error())
 		os.Exit(1)
 	}
 
 	fmt.Printf("✅ Event successfully published to bindu/in ($id: %s)!\n\n", msg.ID)
+}
+
+func newInsecureHTTPClient(timeout time.Duration) *http.Client {
+	return &http.Client{
+		Timeout: timeout,
+		Transport: &http.Transport{
+			TLSClientConfig: &tls.Config{InsecureSkipVerify: true},
+		},
+	}
+}
+
+func requestBinduMediaURL(ctx context.Context, client *http.Client, rootURL, endpointPath, user, pass, provider, bucket, objectKey, ttl string) (string, error) {
+	q := url.Values{}
+	q.Set("provider", provider)
+	q.Set("bucket", bucket)
+	q.Set("key", objectKey)
+	if ttl != "" {
+		q.Set("ttl", ttl)
+	}
+	reqURL := fmt.Sprintf("%s%s?%s", strings.TrimRight(rootURL, "/"), endpointPath, q.Encode())
+
+	reqCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+
+	req, err := http.NewRequestWithContext(reqCtx, http.MethodGet, reqURL, nil)
+	if err != nil {
+		return "", err
+	}
+	if user != "" {
+		req.SetBasicAuth(user, pass)
+	}
+
+	resp, err := client.Do(req)
+	if err != nil {
+		return "", err
+	}
+	defer resp.Body.Close()
+
+	body, err := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
+	if err != nil {
+		return "", err
+	}
+	if resp.StatusCode != http.StatusOK {
+		return "", fmt.Errorf("HTTP %d from %s: %s", resp.StatusCode, endpointPath, strings.TrimSpace(string(body)))
+	}
+
+	var parsed struct {
+		Success bool   `json:"success"`
+		Message string `json:"message"`
+		Details struct {
+			URL string `json:"url"`
+		} `json:"details"`
+	}
+	if err := json.Unmarshal(body, &parsed); err != nil {
+		return "", fmt.Errorf("invalid JSON response from %s: %w", endpointPath, err)
+	}
+	if !parsed.Success || strings.TrimSpace(parsed.Details.URL) == "" {
+		return "", fmt.Errorf("missing signed URL in %s response: %s", endpointPath, strings.TrimSpace(string(body)))
+	}
+	return parsed.Details.URL, nil
+}
+
+func uploadViaPresignedPUT(ctx context.Context, client *http.Client, putURL, contentType string, data []byte) error {
+	reqCtx, cancel := context.WithTimeout(ctx, 30*time.Second)
+	defer cancel()
+
+	req, err := http.NewRequestWithContext(reqCtx, http.MethodPut, putURL, bytes.NewReader(data))
+	if err != nil {
+		return err
+	}
+	req.ContentLength = int64(len(data))
+	if contentType != "" {
+		req.Header.Set("Content-Type", contentType)
+	}
+
+	resp, err := client.Do(req)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		body, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
+		return fmt.Errorf("PUT status %d: %s", resp.StatusCode, strings.TrimSpace(string(body)))
+	}
+	return nil
+}
+
+func verifyViaBinduStorageResolve(ctx context.Context, client *http.Client, rootURL, user, pass, provider, bucket, objectKey string, expectedBytes []byte) error {
+	var lastErr error
+	for attempt := 1; attempt <= 5; attempt++ {
+		getURL, err := requestBinduMediaURL(ctx, client, rootURL, "/api/v1/media/resolve", user, pass, provider, bucket, objectKey, "5m")
+		if err != nil {
+			lastErr = fmt.Errorf("resolve attempt %d: %w", attempt, err)
+			time.Sleep(100 * time.Millisecond)
+			continue
+		}
+
+		reqCtx, cancel := context.WithTimeout(ctx, 15*time.Second)
+		req, err := http.NewRequestWithContext(reqCtx, http.MethodGet, getURL, nil)
+		if err != nil {
+			cancel()
+			return err
+		}
+		resp, err := client.Do(req)
+		if err != nil {
+			cancel()
+			lastErr = fmt.Errorf("GET resolved URL attempt %d: %w", attempt, err)
+			time.Sleep(100 * time.Millisecond)
+			continue
+		}
+		got, readErr := io.ReadAll(io.LimitReader(resp.Body, int64(len(expectedBytes))+1024))
+		_ = resp.Body.Close()
+		cancel()
+
+		if resp.StatusCode != http.StatusOK || readErr != nil {
+			lastErr = fmt.Errorf("GET resolved URL attempt %d returned HTTP %d (readErr=%v)", attempt, resp.StatusCode, readErr)
+			time.Sleep(100 * time.Millisecond)
+			continue
+		}
+		if !bytes.Equal(got, expectedBytes) {
+			lastErr = fmt.Errorf("byte mismatch on attempt %d: got %d bytes, expected %d", attempt, len(got), len(expectedBytes))
+			time.Sleep(100 * time.Millisecond)
+			continue
+		}
+		return nil
+	}
+	return lastErr
+}
+
+func initDirectMinIOClient(s3Endpoint, accessKey, secretKey string) (*minio.Client, error) {
+	u, err := url.Parse(s3Endpoint)
+	if err != nil {
+		return nil, fmt.Errorf("parse S3 endpoint URL: %w", err)
+	}
+	s3Host := u.Host
+	if s3Host == "" {
+		s3Host = u.Path
+	}
+	return minio.New(s3Host, &minio.Options{
+		Creds:  credentials.NewStaticV4(accessKey, secretKey, ""),
+		Secure: u.Scheme == "https",
+	})
+}
+
+func ensureMinIOBucket(ctx context.Context, s3Endpoint, accessKey, secretKey, bucket string) error {
+	c, err := initDirectMinIOClient(s3Endpoint, accessKey, secretKey)
+	if err != nil {
+		return err
+	}
+	return ensureMinIOBucketWithClient(ctx, c, bucket)
+}
+
+func ensureMinIOBucketWithClient(ctx context.Context, client *minio.Client, bucket string) error {
+	exists, err := client.BucketExists(ctx, bucket)
+	if err != nil {
+		return err
+	}
+	if !exists {
+		fmt.Printf("Bucket %q does not exist. Creating bucket in MinIO...\n", bucket)
+		if err := client.MakeBucket(ctx, bucket, minio.MakeBucketOptions{}); err != nil {
+			return err
+		}
+		fmt.Printf("Successfully created bucket %q in MinIO.\n", bucket)
+	}
+	return nil
+}
+
+func verifyMinIOObjectReadable(ctx context.Context, client *minio.Client, bucket, objectKey string, expectedBytes []byte) error {
+	var lastErr error
+	expectedSize := int64(len(expectedBytes))
+	for attempt := 1; attempt <= 5; attempt++ {
+		checkCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
+		info, err := client.StatObject(checkCtx, bucket, objectKey, minio.StatObjectOptions{})
+		if err != nil {
+			cancel()
+			lastErr = fmt.Errorf("stat attempt %d: %w", attempt, err)
+			time.Sleep(100 * time.Millisecond)
+			continue
+		}
+		if info.Size != expectedSize {
+			cancel()
+			lastErr = fmt.Errorf("size mismatch on attempt %d: got %d want %d", attempt, info.Size, expectedSize)
+			time.Sleep(100 * time.Millisecond)
+			continue
+		}
+
+		obj, getErr := client.GetObject(checkCtx, bucket, objectKey, minio.GetObjectOptions{})
+		if getErr != nil {
+			cancel()
+			lastErr = fmt.Errorf("get attempt %d: %w", attempt, getErr)
+			time.Sleep(100 * time.Millisecond)
+			continue
+		}
+		readData, readErr := io.ReadAll(io.LimitReader(obj, expectedSize+1))
+		_ = obj.Close()
+		cancel()
+		if readErr != nil || !bytes.Equal(readData, expectedBytes) {
+			lastErr = fmt.Errorf("readback attempt %d failed (bytes=%d, err=%v)", attempt, len(readData), readErr)
+			time.Sleep(100 * time.Millisecond)
+			continue
+		}
+		return nil
+	}
+	return lastErr
 }

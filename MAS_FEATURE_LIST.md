@@ -79,7 +79,7 @@ Official capability catalog and architectural reference for the Bindu Sovereign 
   * *Reference Docs:* [`cel_reactor_user_guide.md`](./cel_reactor_user_guide.md) · [`cel_context_and_functions_guide.md`](./cel_context_and_functions_guide.md) · [`cle-reactor-tutorial/tutorial_guide.md`](./cle-reactor-tutorial/tutorial_guide.md)
 
 * **Semantic AI Reactors (The 3-Tier CEL+AI Sandwich):**
-  Bounded cognitive inference where SLMs and VLMs hold zero execution authority and function strictly as Ground Term Extractors ($P_1$) or Bounded Synthesizers over pre-proven context, featuring dynamic Zero-RAG hydration, schema-constrained decoding (for JSON shape), and Zero-Plaintext vault secrets.
+  Bounded cognitive inference where SLMs and VLMs hold zero execution authority and function strictly as Ground Term Extractors ($P_1$) or Bounded Synthesizers over pre-proven context, featuring Pre-AI `trigger_condition` short-circuiting, dynamic Zero-RAG hydration, schema-constrained decoding (for JSON shape), Zero-Plaintext vault secrets, full `ErrorEvent` invocation telemetry (`LLM_QUOTA_EXCEEDED`, `LLM_RATE_LIMITED`, `LLM_OUTPUT_TRUNCATED`, etc.), and an optional atomic Post-AI CEL gate (`output_condition` + `error_mapping`) that vetoes inconsistent outputs before `ctx.Emit`.
   * *Reference Docs:* [`semantic_reactor_user_guide.md`](./semantic_reactor_user_guide.md) · [`AISemanticReactorSet Schema & Authoring Guide for AI.md`](./AISemanticReactorSet Schema & Authoring Guide for AI.md) · [`semantic-ai-reactor-tutorial/tutorial_guide.md`](./semantic-ai-reactor-tutorial/tutorial_guide.md)
 
 * **BPR External Process Plugin Contract:**

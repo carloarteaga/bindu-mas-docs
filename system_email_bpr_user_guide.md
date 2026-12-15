@@ -86,11 +86,19 @@ Example configuration block:
 }
 ```
 
-To configure these keys using Bindu Studio:
+To configure these keys using Bindu Studio (storing the password securely in `accessControlConfig.brs`):
 ```bash
-bindu-studio system-config set --section smtp --field server --value "smtp.gmail.com" --yes
-bindu-studio system-config set --section smtp --field port --value 587 --yes
-bindu-studio system-config set --section smtp --field enabled --value true --yes
+bindu-studio secrets set SMTP_PASSWORD --value "your_app_password" --yes
+bindu-studio system-config smtp set \
+  --enabled true \
+  --server smtp.gmail.com \
+  --port 587 \
+  --from-address alerts@example.com \
+  --username alerts@example.com \
+  --password-secret SMTP_PASSWORD \
+  --tls-policy mandatory \
+  --yes
+bindu-studio system-config smtp show
 bindu-studio reset-bindu --auth console:StrongPass123 --yes
 ```
 
@@ -101,9 +109,9 @@ If an error occurs during SMTP startup or transmission, the plugin emits a struc
 | :--- | :--- | :--- | :--- |
 | `SMTP_CONFIG_READ_FAILED` | `error` | `binduConfig.json` could not be read (e.g., missing file or permission issues). | Ensure the config file is present in `config/` and has correct read permissions. |
 | `SMTP_CONFIG_PARSE_FAILED` | `error` | `binduConfig.json` contains invalid JSON syntax. | Run `bindu-studio system-config validate` to check configuration integrity. |
-| `SMTP_CONFIG_MISSING` | `error` | The `smtp` configuration block does not exist. | Add the block by executing `bindu-studio system-config set --section smtp`. |
-| `SMTP_CONFIG_INVALID` | `error` | Missing required SMTP parameters (`server`, `port` or `from_address`). | Check variables; server/sender cannot be blank, port must be positive. |
-| `SMTP_DISABLED` | `error` | `SendEmailRequest` triggered but `smtp.enabled` is set to `false`. | Enable using `bindu-studio system-config set --section smtp --field enabled --value true`. |
+| `SMTP_CONFIG_MISSING` | `error` | The `smtp` configuration block does not exist. | Configure it using `bindu-studio system-config smtp set --enabled true --server ... --port ... --from-address ... --yes`. |
+| `SMTP_CONFIG_INVALID` | `error` | Missing required SMTP parameters (`server`, `port` or `from_address`). | Check variables via `bindu-studio system-config smtp show`; server/sender cannot be blank, port must be positive. |
+| `SMTP_DISABLED` | `error` | `SendEmailRequest` triggered but `smtp.enabled` is set to `false`. | Enable using `bindu-studio system-config smtp set --enabled true --yes`. |
 | `ENV_API_URL_MISSING` | `error` | `BINDU_QUERY_API_URL` environment variable is not defined. | Check system daemon environment injection logs. |
 | `SMTP_ATTACHMENT_DOWNLOAD_FAILED` | `error` | Failed to download a requested attachment from local S3/MinIO bucket. | Confirm S3 bucket connectivity and key existence, verify resolved presigned URL. |
 | `SMTP_SEND_FAILED` | `error` | SMTP server rejected authentication or connection (bad password, port blocks). | Verify SMTP credentials, application password, port (587 vs 465), and `tls_policy`. |

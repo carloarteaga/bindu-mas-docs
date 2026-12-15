@@ -47,6 +47,8 @@ Each object inside the `fields.reactors` array defines a single independent AI r
 | `response_message_type` | String | **Yes** | The message type schema the LLM result is packed and published as (e.g. `"StorageRiskAssessment"`). |
 | `confidence_threshold` | Float | **Yes** | Floating threshold (`0.0` to `1.0`). Inferences below this confidence score are skipped. |
 | `mapping_template` | Object | **Yes** | Map translating LLM response fields to the output message fields. Can be `{}` for direct pass-through mode or populated for template transformation. |
+| `output_condition` | String | No | Optional atomic **Post-AI Google CEL boolean gate** evaluated against `output` (the schema-coerced candidate message fields), `resp`, `payload`, `head`, `db`, `mesh`, `config`, and `schema` **before** `ctx.Emit`. If it evaluates to `false` or errors, emission is aborted and an `ErrorEvent` is published instead. |
+| `error_mapping` | Object | No | Optional key-value map of CEL expressions (same Post-AI environment, without `secrets`) used to construct a domain-specific `ErrorEvent` when `output_condition` rejects the candidate output. Supports reserved keys (`error_type`/`code`, `severity`, `reason`/`message`, `group_id`, `origin_producer`, `topic`/`origin_topic`, `client_id`) plus arbitrary domain keys merged into `details`. |
 | `system_instruction` | String | **Yes** | System persona, logical guards, and output formatting rules for the LLM. |
 | `semantic_prompt_template` | String | **Yes** | Prompt template arrangement containing handlebars references to trigger details, history, and queries. |
 
@@ -127,6 +129,16 @@ AI Agents can use the following complete, validated message block as a baseline 
           "recommended_action_code": "{{.fields.recommended_action_code}}",
           "target_producer": "{{index .trigger_event \"$producer\"}}"
         },
+        "output_condition": "!(output.risk_level == 'CRITICAL' && double(output.estimated_minutes_to_spoilage) > 60.0) && double(payload.temperature) > -25.0",
+        "error_mapping": {
+          "error_type": "'COLD_CHAIN_ASSESSMENT_INCONSISTENT'",
+          "severity": "'warning'",
+          "reason": "'LLM returned CRITICAL risk_level despite spoilage cushion ' + string(output.estimated_minutes_to_spoilage) + ' min at temp ' + string(payload.temperature)",
+          "group_id": "'cold-chain-ai'",
+          "origin_producer": "'vaccine-cold-chain-guard'",
+          "assessed_risk_level": "string(output.risk_level)",
+          "observed_temp_c": "double(payload.temperature)"
+        },
         "system_instruction": "You are a cold chain monitoring AI agent protecting vaccine storage. You analyze temperature trends and output a single valid JSON object following the StorageRiskAssessment schema. Do not output any markdown formatting, preambles, or explanations. Only raw JSON. IMPORTANT RULES: 1. If the latest temperature is above -15 C or the door is open, risk_level MUST be 'CRITICAL'. Otherwise, it is 'NOMINAL'. 2. 'estimated_minutes_to_spoilage' MUST be a valid integer (e.g. 15). Never use a string. 3. 'root_cause_prediction' MUST be a non-empty string explaining the cause. Never use an integer. 4. 'recommended_action_code' MUST be a non-empty string. Never use an integer.",
         "semantic_prompt_template": "Analyze the risk for Freezer '{{index .trigger_event \"$producer\"}}' at locagram '{{index .trigger_event \"$where\"}}'.\n\nTrigger Event:\nTemperature: {{index .trigger_event \"fields\" \"temperature\"}} C\nDoor Open: {{index .trigger_event \"fields\" \"door_open\"}}\n\nHistorical trend of FreezerTelemetry (newest first):\n{{range .history}}\n- At {{index . \"$when\"}}: Temp: {{index . \"fields\" \"temperature\"}} C\n{{end}}\n\nOutput a JSON object:\n{\n  \"risk_level\": \"NOMINAL\" | \"LOW\" | \"MEDIUM\" | \"HIGH\" | \"CRITICAL\",\n  \"estimated_minutes_to_spoilage\": <int>,\n  \"root_cause_prediction\": \"<string>\",\n  \"recommended_action_code\": \"<string>\"\n}"
       }
@@ -135,11 +147,79 @@ AI Agents can use the following complete, validated message block as a baseline 
 }
 ```
 
+> [!NOTE]
+> **Backwards-Compatible Deployment Rule:** Because `AISemanticReactorSet.reactors` items enforce strict schema validation (`additionalProperties: false`), `output_condition` and `error_mapping` are optional (`required: false`) and omitted when empty (`omitempty`). Only populate them when targeting nodes running a runtime version that supports Post-AI CEL gating.
+
+---
+
+## 🛡️ Atomic Post-AI CEL Gate (`output_condition`) & `ErrorEvent` Mapping
+
+`AISemanticReactorSet` executes the complete **3-Tier Deterministic Sandwich (`CEL → AI → CEL`)** atomically inside a single reactor invocation, before any candidate message reaches the mesh:
+
+1. **Pre-AI Gate (`trigger_condition`)**: Sub-microsecond CPU CEL filter decides whether to invoke the reactor at all.
+2. **Hydration, Strict Credential/Media Resolution & Inference**: Runs read-only `context_query`, resolves `secret:...` strictly in memory, fetches strict base64 media payloads, invokes LLM / System 1 (`Jev`), inspects `finish_reason` and HTTP status, runs `mapping_template` + smart alias/schema coercion + `confidence_threshold` + strict `MessageType` validation (`ValidateFullGenericMessage`).
+3. **Atomic Post-AI Gate (`output_condition` + `error_mapping`)**: Evaluates `output_condition` against the **final coerced candidate fields (`output`)** alongside the raw AI output (`resp`), triggering event (`head`, `payload`), SQL context (`db`), topology (`mesh`), node config (`config`), and schema catalog (`schema`).
+   - If `output_condition` evaluates to **`true`**, the event is emitted normally via `ctx.Emit`.
+   - If `output_condition` evaluates to **`false`**, emission is atomically vetoed (no `response_message_type` message is emitted), `AICognitiveProfile` records `execution_status: "rejected_post_condition"`, and an `ErrorEvent` is emitted instead (default code `OUTPUT_CONDITION_REJECTED`, overridden by `error_mapping`).
+   - **Fail-Closed Guarantee**: If `output_condition` encounters a runtime evaluation error or returns a non-boolean type, emission is aborted and `OUTPUT_CONDITION_EVAL_FAILED` is emitted.
+
+### Post-AI CEL Environment & Security Contract
+- **Available Variables**: `head`, `payload`, `db`, `mesh`, `config`, `schema`, `resp` (raw normalized LLM map), and **`output`** (final schema-coerced `response_message_type` fields map). Standard Bindu CEL libraries (`ai.*`, `strings.*`, `math.*`, `regex.*`, etc.) are enabled.
+- **Zero-Secret-Leakage Invariant (`IncludeSecrets: false`)**: Unlike outbound `RESTReactorSet` header builders, the Post-AI CEL environment intentionally omits `secrets` / `secret(...)` so `ErrorEvent` diagnostic payloads constructed by `error_mapping` can **never** leak Vault credentials into `v_messages` or MQTT.
+
+### `error_mapping` Reserved Overrides & Diagnostic `details`
+Each key in `error_mapping` is an arbitrary Google CEL expression evaluated in the same Post-AI environment:
+
+| Key | Target `ErrorEvent` Field | Notes |
+| :--- | :--- | :--- |
+| `error_type` (or `code`) | `fields.error_type` | Machine-readable domain error code (defaults to `OUTPUT_CONDITION_REJECTED`). |
+| `severity` | `fields.severity` | Expected: `warning`, `error`, or `critical` (defaults to `warning`). |
+| `reason` (or `message`) | `fields.message` | Human/agent diagnostic summary. |
+| `group_id` | `fields.group_id` | Operational domain group (defaults to `reactors`). |
+| `origin_producer` | `fields.origin_producer` | Culprit component ID (defaults to `reactor_id`). |
+| `topic` (or `origin_topic`) | `fields.origin_topic` | Source MQTT topic context. |
+| `client_id` | `fields.client_id` | Originating client identifier. |
+| *Any custom key* | `fields.payload` (`details` JSON) | Merged into structured JSON inside `ErrorEvent` for downstream triage or audit. |
+
+> [!CAUTION]
+> **Avoid ErrorEvent Self-Loops:** Never subscribe an `AISemanticReactorSet` to `"trigger_message_types": ["ErrorEvent"]` unless its `trigger_condition` strictly excludes its own reactor/producer (e.g., `payload.origin_producer != 'vaccine-cold-chain-guard'`). Otherwise a Post-AI rejection could recursively trigger itself. If any `error_mapping` key fails CEL evaluation at runtime, the Post-AI veto still holds and the expression error is captured under `details.error_mapping_errors`.
+
+---
+
+## 🚨 AI Invocation & Post-AI `ErrorEvent` Catalog
+
+Every critical failure before, during, or after LLM inference emits a typed `semantics.ErrorEvent` (and updates `AICognitiveProfile`):
+
+| Error Code | Severity | When Emitted |
+| :--- | :--- | :--- |
+| `LLM_QUOTA_EXCEEDED` | `critical` | HTTP `402` or provider body markers (`insufficient_quota`, `quota_exceeded`, `billing_hard_limit`, `credit_balance`, etc.). |
+| `LLM_RATE_LIMITED` | `error` | HTTP `429` (`Too Many Requests`); captures upstream `retry_after` when present. |
+| `LLM_AUTH_FAILED` | `critical` | HTTP `401` / `403` invalid/expired API credentials or insufficient scope. |
+| `LLM_SECRET_UNRESOLVED` | `critical` | `api_key_secret` uses `"secret:<KEY>"` but cannot be resolved from the Vault/environment. |
+| `LLM_MODEL_NOT_FOUND` | `error` | HTTP `404` or missing `model_id` on OpenAI/Ollama/TypeSafe endpoint. |
+| `LLM_CONTEXT_LENGTH_EXCEEDED` | `error` | Model rejected request due to context window limit. |
+| `LLM_PROVIDER_UNAVAILABLE` | `error` | HTTP `5xx` upstream outage (`500`, `502`, `503`, `504`). |
+| `LLM_OUTPUT_TRUNCATED` | `error` | LLM returned `finish_reason: "length"` (truncated partial response). |
+| `LLM_CONTENT_REFUSED` | `warning` | LLM returned `finish_reason: "content_filter"` or a structured `refusal`. |
+| `MEDIA_RESOLUTION_FAILED` | `error` | Strict attachment fetch (`media_uri` / base64 staging) failed before multimodal inference. |
+| `RESPONSE_SCHEMA_UNAVAILABLE` | `critical` | Target `response_message_type` schema is missing from the local schema catalog. |
+| `LLM_INCOMPLETE_RESPONSE` / `LLM_INVALID_JSON` | `error` | Empty completion, missing expected keys, or non-JSON model output. |
+| `LLM_LOW_CONFIDENCE_FILTERED` | `warning` | Candidate score fell below `confidence_threshold`. |
+| `OUTPUT_SCHEMA_VALIDATION_FAILED` | `error` | Coerced `output` violated `response_message_type` required fields or enum constraints. |
+| `OUTPUT_CONDITION_REJECTED` | `warning` | Atomic Post-AI `output_condition` evaluated to `false` (overridable by `error_mapping`). |
+| `OUTPUT_CONDITION_EVAL_FAILED` | `error` | Atomic Post-AI `output_condition` failed evaluation or returned non-bool (fail-closed). |
+| `TRIGGER_CONDITION_EVAL_FAILED` / `LLM_CONCURRENCY_TIMEOUT` | `error` | Pre-filter CEL runtime error or worker semaphore timeout waiting for `max_concurrency` slot. |
+| `REACTOR_DISPATCH_FAILED` / `REACTOR_PROCESS_EXITED` | `critical` | Host dispatcher failed sending event to BPR worker or worker OS process exited unexpectedly. |
+
 ---
 
 ## 🎛️ Command Line Management via Bindu Studio
 
-AI models and system operators can also import and export active reactor configurations directly using `bindu-studio`.
+AI models and system operators can validate, dry-run, inspect, and deploy reactor configurations directly using `bindu-studio`.
+
+> [!TIP]
+> **Certify Pre- & Post-AI Gates Locally with `dry-run`:**
+> `bindu-studio semantic-ai-reactor dry-run --file ./poc_semantic_reactor_config.json --payload '{"temperature": -12.5}'` validates `trigger_condition`, `output_condition`, and `error_mapping`, reporting `rejected_output: true` and the exact `simulated_error_event` payload when a Post-AI gate vetoes emission.
 
 ### 1. Export Configurations
 Retrieves the most recent `AISemanticReactorSet` configuration message for each active node in the database and saves them to a JSON file.

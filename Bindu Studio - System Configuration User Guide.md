@@ -16,20 +16,22 @@ It is written for operators and administrators.
 ## Overview
 
 System configuration is the central runtime configuration for `bindu-root`.
-It is stored in `config/binduConfig.json` and validated against a schema.
+It is stored in `runtime/config/binduConfig.json` (or `config/binduConfig.json` in legacy layouts) and validated in two layers:
+1. Structural JSON Schema validation against `public/console/schema/binduConfigurationSchema.json`.
+2. Semantic cross-validation (host RAM/CPU bounds for BadgerDB spools, `execution.*` mailbox bounds and reserved `plugin_env` guards, 6-field cron expressions, HTTPS/non-loopback OTA URLs, mesh `grace_seconds` bounds, and Console/WebSocket endpoint invariants).
 
-Bindu Studio is fully schema-driven and interactive:
+Bindu Studio exposes `binduConfig.json` primarily through **functional, domain-oriented subcommands** with explicit typed flags (recommended for both human operators and AI agents), while preserving low-level schema-path commands (`get`, `set`, `plan`, `list`) for advanced scripting:
 
-- You never type section or field names.
-- Studio discovers sections and fields from the schema.
-- When the schema changes, the CLI adapts automatically.
-- All changes are validated before saving.
+- Functional subcommands discover every option directly via `--help` and `bindu-studio hall --format json`.
+- `show` commands display both `configured` (on disk) and `effective` (runtime defaults) values.
+- Sensitive values (`smtp.password`, `enrollment_tokens`) are masked by default unless `--reveal` is passed.
+- Deprecated/legacy keys (`time.ntp_server`, `maintenance.run_at_hour`, `console_tls`, `mqtt`, `integration_plane`) are hidden by default so operators and AI agents only see active contracts.
 
 Restart behavior:
 
 - Some changes require restarting `bindu-root`.
-- Studio tells you when a restart is needed.
-- Restart is done with `bindu-studio reset-bindu`.
+- Studio tells you when a restart is needed (`restart_required: true`).
+- Restart policy defaults to `--restart never` (or use `--restart if-needed` / `--restart always`), or trigger manually with `bindu-studio reset-bindu`.
 - `reset-bindu` uses the restart mechanism configured for the current root.
 - In service-managed installs this may use systemd; in other installs it may use a different restart path.
 
@@ -42,16 +44,46 @@ Logging note:
 
 ## Commands at a glance
 
+### Functional `system-config` Subcommands (Recommended)
+
 ```
-bindu-studio system-config get             Inspect configuration
-bindu-studio system-config set             Change one or more fields (interactive)
-bindu-studio system-config plan            Preview a change (interactive)
-bindu-studio system-config console-access  Configure Console, Kiosk, and Viewer TLS mode
-bindu-studio system-config validate        Validate full config
+bindu-studio system-config show            Executive overview (configured vs effective values)
+bindu-studio system-config server          Inspect/update node identity (bindu_server.* & read-only installation_id)
+bindu-studio system-config console-access  Inspect (show) or configure Console HTTP/HTTPS & WebSocket TLS mode
+bindu-studio system-config studio          Inspect/update local Studio REST port (control_plane.studio)
+bindu-studio system-config logging         Inspect/update log level, format, retention, and ErrorEvent bridge
+bindu-studio system-config storage         Inspect/tune SQLite WAL & BadgerDB spools (default, spool_sql, spool_routing)
+bindu-studio system-config execution       Inspect/tune actor mailboxes, CEL shards, and BPR plugin env (`plugin-env`)
+bindu-studio system-config smtp            Inspect/configure SMTP email settings and secret:<KEY> vault references
+bindu-studio system-config system-plugins  Inspect/update built-in system plugin schedule (node_state_cron)
+bindu-studio system-config plugin-policy   Inspect/update BPR certified bundle import policy
+bindu-studio system-config mesh-security   Inspect/update mesh system key ID and PKI rotation cron
+```
+
+### Related Domain Configuration Commands
+
+Operational domains that already own live workflows expose their `binduConfig.json` settings directly under their own command group:
+
+```
+bindu-studio maintenance policy show|set            maintenance_cron, maintenance_reset, maintenance_policy.retention
+bindu-studio lifecycle backup config show|set       backup.cron, destinationDir, keepLast, configDir, modes
+bindu-studio mesh link-policy show|set              mesh_connection_policy.* (keepalive, timeouts, grace, reconnect)
+bindu-studio mesh parent-seed show|set|clear        mesh.parent.mqtt_address
+bindu-studio mesh enrollment-tokens list|add|remove enrollment_tokens (node onboarding)
+bindu-studio runtime ota-config show|set|clear      ota.delivery_base_url
+```
+
+### Low-Level Schema & Transfer Utilities
+
+```
+bindu-studio system-config validate        Validate binduConfig.json (JSON Schema + semantic cross-checks)
+bindu-studio system-config get             Inspect a raw section by JSON key
+bindu-studio system-config set             Update a raw field path (interactive or --section/--field/--value)
+bindu-studio system-config plan            Preview a raw field change without writing
 bindu-studio system-config export          Export configuration to file or JSON
-bindu-studio system-config import          Import configuration from file
-bindu-studio system-config merge           Merge partial configuration
-bindu-studio system-config list            List sections and fields
+bindu-studio system-config import          Import full configuration from file or stdin
+bindu-studio system-config merge           Deep-merge partial configuration JSON
+bindu-studio system-config list            List schema sections/keys (--include-deprecated for legacy keys)
 ```
 
 ---
@@ -288,7 +320,29 @@ When editing `logging` in `binduConfig.json`:
 - `output` (string): Output stream (`stdout` or `stderr`; default: `stdout`).
 - `error_events` (object, optional): Automatic `slog` → `ErrorEvent` forwarding settings (`enabled` boolean, `min_level` `"ERROR"`/`"WARN"`, `cooldown_seconds` integer `1..3600`).
 
-Example configuration:
+Example CLI commands (with automatic host RAM/CPU and cross-field validation):
+```bash
+# Inspect effective SQLite and BadgerDB host profiles
+bindu-studio system-config storage show
+
+# Tune SQLite WAL & batched writer
+bindu-studio system-config storage sqlite set \
+  --writer-batch-size 200 \
+  --writer-flush-interval-ms 50 \
+  --yes
+
+# Tune BadgerDB defaults and spool_routing overrides
+bindu-studio system-config storage badger set \
+  --block-cache-size-mb 32 \
+  --index-cache-size-mb 16 \
+  --value-threshold-bytes 4096 \
+  --vlog-gc-interval-seconds 120 \
+  --compression snappy \
+  --yes
+bindu-studio system-config storage badger set --scope spool_routing --sync-writes true --yes
+```
+
+Example resulting JSON configuration:
 ```json
 "logging": {
   "format": "json",
@@ -307,8 +361,12 @@ Example configuration:
 > **Update Compatibility & Maintenance Enforcement**:
 > On existing deployments updated from older releases, if `retention_days` or `max_size_mb` are absent from `runtime/config/binduConfig.json`, Bindu automatically applies production defaults (`7` days and `500` MB) in memory upon loading the configuration.
 > During daily scheduled maintenance (and manual triggers), Bindu enforces these quotas using `journalctl --vacuum-*` when running as a systemd service, and via directory pruning for standalone logs under `runtime/logs/`.
-> To explicitly persist these values to disk, operators can run:
-> `bindu-studio system-config set --section logging --field retention_days --value 7 --yes`
+> To inspect effective values or explicitly persist them to disk:
+> ```bash
+> bindu-studio system-config logging show
+> bindu-studio system-config logging set --level INFO --retention-days 7 --max-size-mb 500 --yes
+> bindu-studio system-config logging set --error-events-enabled true --error-events-min-level WARN --error-events-cooldown-seconds 10 --yes
+> ```
 > For operational details, consult `Bindu Runtime Logging Model.md`.
 
 ---
@@ -320,16 +378,193 @@ When editing `smtp` (SMTP server configuration for email delivery):
 - `enabled` (boolean): Enable or disable the email system plugin (`true`/`false`).
 - `server` (string): Hostname or IP of the outgoing SMTP server (e.g. `smtp.gmail.com`).
 - `port` (integer): Port for connection (e.g. `587` for StartTLS, `465` for SSL, or `1025` for mock Mailpit).
-- `username` (string): SMTP username/account email (e.g. `operator@example.com`).
-- `password` (string): Password or App Password.
+- `username` (string): SMTP username/account email (or `secret:<KEY>` via `--username-secret`).
+- `password` (string): Password or App Password (recommended: `secret:<KEY>` via `--password-secret`).
 - `from_address` (string): Sender address.
 - `tls_policy` (string): TLS policy (`mandatory`, `opportunistic`, or `none`).
 
-To configure the SMTP credentials non-interactively via Studio CLI:
+To configure SMTP via Studio CLI (storing credentials safely in `accessControlConfig.brs`):
 ```bash
-bindu-studio system-config set --section smtp --field server --value "smtp.gmail.com" --yes
-bindu-studio system-config set --section smtp --field port --value 587 --yes
-bindu-studio system-config set --section smtp --field enabled --value true --yes
+bindu-studio secrets set SMTP_PASSWORD --value "<YOUR_APP_PASSWORD>" --yes
+bindu-studio system-config smtp set \
+  --enabled true \
+  --server smtp.gmail.com \
+  --port 587 \
+  --from-address alerts@example.com \
+  --username alerts@example.com \
+  --password-secret SMTP_PASSWORD \
+  --tls-policy mandatory \
+  --yes
+bindu-studio system-config smtp show
+```
+
+---
+
+## Storage section notes (SQLite WAL & Batched Writer)
+
+When tuning `storage.sqlite` in `binduConfig.json` for high-throughput ingestion:
+
+- `wal_journal_size_limit_mb` (integer, default: `64`, range `4..4096`): SQLite `PRAGMA journal_size_limit` in megabytes.
+- `wal_checkpoint_interval_seconds` (integer, default: `30`, range `5..3600`): Background interval for adaptive WAL checkpoint maintenance (`PASSIVE`, escalating to `TRUNCATE`/`RESTART` when exceeding `wal_truncate_threshold_mb`).
+- `wal_truncate_threshold_mb` (integer, default: `64`, range `4..4096`): WAL file size threshold in megabytes that triggers truncation/restart checkpointing.
+- `writer_batch_size` (integer, default: `200`, range `1..5000`): Maximum messages persisted per batched SQLite write transaction (`dbwriter`).
+- `writer_flush_interval_ms` (integer, default: `50`, range `1..5000`): Flush/coalesce interval in milliseconds for draining queued messages from `spool-sql/` into SQLite.
+
+Example CLI commands (with automatic host RAM/CPU and cross-field validation):
+```bash
+# Inspect effective SQLite and BadgerDB host profiles
+bindu-studio system-config storage show
+
+# Tune SQLite WAL & batched writer
+bindu-studio system-config storage sqlite set \
+  --writer-batch-size 200 \
+  --writer-flush-interval-ms 50 \
+  --yes
+
+# Tune BadgerDB defaults and spool_routing overrides
+bindu-studio system-config storage badger set \
+  --block-cache-size-mb 32 \
+  --index-cache-size-mb 16 \
+  --value-threshold-bytes 4096 \
+  --vlog-gc-interval-seconds 120 \
+  --compression snappy \
+  --yes
+bindu-studio system-config storage badger set --scope spool_routing --sync-writes true --yes
+```
+
+Example resulting JSON configuration:
+```json
+"storage": {
+  "sqlite": {
+    "wal_journal_size_limit_mb": 64,
+    "wal_checkpoint_interval_seconds": 30,
+    "wal_truncate_threshold_mb": 64,
+    "writer_batch_size": 200,
+    "writer_flush_interval_ms": 50
+  }
+}
+```
+
+> [!NOTE]
+> Control-plane messages (`MASSolutionSet`, `CELReactorSet`, `AISemanticReactorSet`, `RESTReactorSet`, `DashboardDefinition*`, `NodePresence`, `ParentPresence`, `SystemVersion`, `MessageState`, and OTA/runtime update messages) use a priority spool lane (`sql_ctrl`) so they bypass telemetry backlogs automatically. SQLite read-pool cache size and `mmap_size` are also tuned automatically according to host RAM.
+
+### BadgerDB Spool Tuning (`storage.badger`)
+
+Bindu uses two BadgerDB spools (`spool-sql/` for buffered SQLite persistence and `spool-routing/` for mesh outbound queuing during WAN disconnects). By default, `storage.badger` selects a hardware-aware profile (`pi`, `edge`, or `server`) automatically from host RAM and CPU count. Only override these knobs when tuning for constrained memory, high-churn payloads, or storage limits:
+
+- `block_cache_size_mb` (`integer`, `1..4096`): SSTable block cache limit in MB. Must be `>= 1` when `compression` is enabled (`snappy` or `zstd`).
+- `index_cache_size_mb` (`integer`, `0..2048`): Table index and bloom filter cache limit in MB (`0` = unbounded).
+- `mem_table_size_mb` (`integer`, `8..512`) and `num_memtables` (`integer`, `2..16`): Write buffer size and count before flushing/stalling.
+- `num_compactors` (`integer`, `0` or `2..16`): Background LSM compactors (`0` disables compaction; `1` is rejected by BadgerDB).
+- `num_level_zero_tables` (`integer`, `1..32`) and `num_level_zero_tables_stall` (`integer`, `2..64`): L0 compaction trigger and write-stall threshold (`stall` must strictly exceed `num_level_zero_tables`).
+- `value_log_file_size_mb` (`integer`, `1..1023`): Maximum `.vlog` segment size in MB.
+- `value_threshold_bytes` (`integer`, `0..1048576`): Byte threshold above which payloads go to `.vlog` instead of the LSM tree (must not exceed 15% of `mem_table_size_mb`). Lowering this (e.g., `4096`) keeps large JSON payloads out of SSTables.
+- `value_log_gc_interval_seconds` (`integer`, `30..86400`, default `300`) and `value_log_gc_discard_ratio` (`number`, `0.1..0.9`, default `0.5`): Background `RunValueLogGC` schedule and reclaim ratio.
+- `compression` (`"none" | "snappy" | "zstd"`, default `"snappy"`) and `zstd_compression_level` (`1..9`, default `1`).
+- `sync_writes` (`boolean`, default `false`): Force synchronous `msync` per write for power-loss durability at the expense of flash IOPS.
+- `compact_l0_on_close` (`boolean`, default `false`) and `metrics_enabled` (`boolean`, default `true`).
+- Optional per-spool overrides: `spool_sql` and `spool_routing` accept the same fields and override the top-level `storage.badger` values for that specific spool.
+
+Example CLI commands (with automatic host RAM/CPU and cross-field validation):
+```bash
+# Inspect effective SQLite and BadgerDB host profiles
+bindu-studio system-config storage show
+
+# Tune SQLite WAL & batched writer
+bindu-studio system-config storage sqlite set \
+  --writer-batch-size 200 \
+  --writer-flush-interval-ms 50 \
+  --yes
+
+# Tune BadgerDB defaults and spool_routing overrides
+bindu-studio system-config storage badger set \
+  --block-cache-size-mb 32 \
+  --index-cache-size-mb 16 \
+  --value-threshold-bytes 4096 \
+  --vlog-gc-interval-seconds 120 \
+  --compression snappy \
+  --yes
+bindu-studio system-config storage badger set --scope spool_routing --sync-writes true --yes
+```
+
+Example resulting JSON configuration:
+```json
+"storage": {
+  "sqlite": {
+    "writer_batch_size": 200,
+    "writer_flush_interval_ms": 50
+  },
+  "badger": {
+    "block_cache_size_mb": 32,
+    "index_cache_size_mb": 16,
+    "value_threshold_bytes": 4096,
+    "value_log_gc_interval_seconds": 120,
+    "compression": "snappy",
+    "spool_routing": {
+      "sync_writes": true
+    }
+  }
+}
+```
+
+---
+
+## Execution Engine, CEL Sharding & BPR `plugin_env` (`system-config execution`)
+
+The `"execution"` section tunes in-process message dispatch capacity (`ExecutionEngine`), concurrent CEL worker sharding (`CELReactorPlugin`), and declarative non-secret environment variables injected into external BPR plugins (requires restarting `bindu-root`).
+
+### Execution Parameters (`execution.*`)
+
+- `plugin_mailbox_max_depth` (`integer`, `1..1000000`, default `10000`): Maximum queued envelopes per plugin actor shard before `Deliver` fails loudly with `ErrPluginMailboxFull`, increments drop counters, logs a rate-limited `WARN` (`execution.plugin.delivery.dropped`), and emits an aggregated `ErrorEvent` (`PLUGIN_MAILBOX_FULL`).
+- `plugin_mailbox_warn_threshold` (`integer`, `1..1000000`, default `256`): High-watermark queue depth that triggers a rate-limited `WARN` log (`execution.plugin.mailbox.high_watermark`). Semantic validation enforces `plugin_mailbox_warn_threshold <= plugin_mailbox_max_depth`.
+- `outbound_queue_capacity` (`integer`, `64..1000000`, default `4096`): Total bounded capacity distributed across sharded async outbound routing workers (4–8 workers hashed by `$producer`).
+- `cel_worker_shards` (`integer`, `0..64`, default `0`): Worker shard count for `CELReactorPlugin` (`0` = automatic `GOMAXPROCS` clamped to `[2..8]`). Sharding hashes by `$producer` to preserve strict causal ordering per producer while isolating slow `context_query` paths.
+- `plugin_env` (`object`): Per-plugin non-secret environment map (`<plugin_id> -> {<VAR>: "<value>"}`). Reserved runtime/secret prefixes (`BINDU_PLUGIN_*`, `BINDU_QUERY_*`, `BINDU_MASTER_KEY`, `BINDU_ENROLLMENT_TOKEN`, `SECRET_*`) are rejected during validation and stripped at spawn. Use `bindu-studio secrets` for credentials.
+
+Example CLI commands:
+
+```bash
+# Inspect configured vs effective execution settings and plugin_env overrides
+bindu-studio system-config execution show
+bindu-studio system-config execution show --json
+
+# Tune actor mailboxes, outbound queues, and CEL worker shards
+bindu-studio system-config execution set \
+  --plugin-mailbox-max-depth 20000 \
+  --plugin-mailbox-warn-threshold 512 \
+  --outbound-queue-capacity 8192 \
+  --cel-worker-shards 6 \
+  --yes
+
+# Reset numeric execution overrides to runtime defaults (preserves plugin_env)
+bindu-studio system-config execution set --reset-defaults --yes
+
+# Set, inspect, and unset declarative environment variables per BPR plugin
+bindu-studio system-config execution plugin-env set \
+  --plugin bindu-madridbus-plugin \
+  --env MADRIDBUS_MAX_LEDGER_VEHICLES=300 \
+  --yes
+bindu-studio system-config execution plugin-env show --plugin bindu-madridbus-plugin
+bindu-studio system-config execution plugin-env unset \
+  --plugin bindu-madridbus-plugin \
+  --key MADRIDBUS_MAX_LEDGER_VEHICLES \
+  --yes
+```
+
+Example resulting JSON configuration:
+
+```json
+"execution": {
+  "plugin_mailbox_max_depth": 20000,
+  "plugin_mailbox_warn_threshold": 512,
+  "outbound_queue_capacity": 8192,
+  "cel_worker_shards": 6,
+  "plugin_env": {
+    "bindu-madridbus-plugin": {
+      "MADRIDBUS_MAX_LEDGER_VEHICLES": "300"
+    }
+  }
+}
 ```
 
 ---
@@ -370,6 +605,13 @@ bindu-studio system-config validate
 1. **`auto` (Native LAN HTTPS)**: Binds to `0.0.0.0` with `exposure: "lan"`. Signs a leaf certificate on boot with all discovered network SANs, authenticated by the Cluster Root CA. Kiosks and LAN tablets achieve zero-warning green locks via 1-click CA trust.
 2. **`custom` (Enterprise BYOC)**: Binds to `0.0.0.0` with `exposure: "lan"` using customer-supplied TLS certificate and private key.
 3. **`local` / `disabled` (Loopback HTTP)**: Binds strictly to `127.0.0.1` with `exposure: "local"`, disabling TLS. Remote access requires an encrypted SSH tunnel.
+
+**Inspect Current Mode:**
+
+```bash
+bindu-studio system-config console-access show
+bindu-studio system-config console-access show --json
+```
 
 **Interactive Wizard:**
 

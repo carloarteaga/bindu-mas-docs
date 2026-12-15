@@ -25,7 +25,7 @@ The centralized `ErrorEvent` subsystem provides:
 | `origin_producer` | `fields` | `string` | Actual culprit component/plugin/reactor (e.g. `bindu-sysmon-plugin`, `madridbus-emt-stop-arrives`). |
 | `group_id` | `fields` | `string` | Operational subdomain (`plugins`, `reactors`, `storage`, `security`, `mesh`, `logs`). |
 | `client_id` | `fields` | `string` | MQTT client ID or `slog:<node_id>`. |
-| `error_type` | `fields` | `string` | Machine-readable error code (e.g. `BPR_PLUGIN_SPAWN_FAILED`, `SCHEMA_INVALID`, `REST_REACTOR_FETCH_FAILED`, `LOG_*`). |
+| `error_type` | `fields` | `string` | Machine-readable error code (e.g. `BPR_PLUGIN_SPAWN_FAILED`, `PLUGIN_MAILBOX_FULL`, `SCHEMA_INVALID`, `REST_REACTOR_FETCH_FAILED`, `LLM_QUOTA_EXCEEDED`, `OUTPUT_CONDITION_REJECTED`, `LOG_*`). |
 | `severity` | `fields` | `debug \| info \| warn \| error \| critical \| fatal` | Top-level severity (auto-normalized from payload or log level). |
 | `status` | `fields` | `active \| fixed \| deleted` | Resolution lifecycle state (`active` by default). |
 | `source_component` | `fields` | `string` | Originating subsystem (`dispatcher`, `bpr`, `cel`, `rest`, `semantic-ai`, `lifecycle`, `logger`). |
@@ -123,7 +123,16 @@ Bindu wraps its default `slog.Handler` with `hookutils.ErrorEventSlogHandler`:
 - **Zero-recursion & non-blocking**: Enqueues via a bounded non-blocking channel (`256`), skips internal error-pipeline prefixes (`error-event.*`, `dbwriter.*`, `db.save.failed`, `shutdown.*`) and `skip_error_event=true` / `WithSuppressLogErrorEvent(ctx)`, enforces per-signature cooldown deduplication, and redacts sensitive attribute keys (`password`, `secret`, `token`, `api_key`, `authorization`, `auth`, `key`).
 - **Benchmark isolation**: Errors originating from the `slog` hook carry `source_component: "logger"` and do not inflate agent `ERR%` in `doctor benchmark` unless an explicit `reactor_id` or `plugin_id` attribute is present.
 
-Configure under `logging.error_events` in `binduConfig.json` (validated by `public/console/schema/binduConfigurationSchema.json`):
+Configure via CLI (`bindu-studio system-config logging`) or under `logging.error_events` in `binduConfig.json` (validated by `public/console/schema/binduConfigurationSchema.json`):
+
+```bash
+bindu-studio system-config logging show
+bindu-studio system-config logging set \
+  --error-events-enabled true \
+  --error-events-min-level ERROR \
+  --error-events-cooldown-seconds 5 \
+  --yes
+```
 
 ```json
 "logging": {
@@ -138,3 +147,25 @@ Configure under `logging.error_events` in `binduConfig.json` (validated by `publ
   }
 }
 ```
+
+---
+
+## 8. Semantic AI Reactor (`AISemanticReactorSet`) Error Codes & Custom `error_mapping`
+
+The Semantic AI Reactor (`bprplugins/semantic_orchestrator.go`, `semantic_reactor_worker.go`, and host dispatcher) emits structured `ErrorEvent` messages (`group_id: "reactors"`) across every stage of inference and Post-AI gating:
+
+| Category | `error_type` Codes | Typical Severity & Details |
+| :--- | :--- | :--- |
+| **Billing, Quota & Auth** | `LLM_QUOTA_EXCEEDED`, `LLM_AUTH_FAILED`, `LLM_SECRET_UNRESOLVED` | `critical` (`402`/billing/credit markers, `401`/`403`, or unresolved `"secret:<KEY>"` Vault pointer). |
+| **Rate Limit & Upstream Outage** | `LLM_RATE_LIMITED`, `LLM_PROVIDER_UNAVAILABLE`, `LLM_MODEL_NOT_FOUND`, `LLM_CONTEXT_LENGTH_EXCEEDED`, `LLM_HTTP_ERROR`, `LLM_CALL_FAILED` | `error` (`429` includes `retry_after`, `5xx`, `404` missing model, context overflow, network/deadline errors). |
+| **Model Output Anomalies** | `LLM_OUTPUT_TRUNCATED`, `LLM_CONTENT_REFUSED`, `LLM_DECODE_FAILED`, `LLM_INCOMPLETE_RESPONSE`, `LLM_INVALID_JSON` | `finish_reason: "length"` (`error`), `content_filter`/`refusal` (`warning`), or invalid/incomplete JSON. |
+| **Staging, Filtering & Schema** | `TRIGGER_CONDITION_EVAL_FAILED`, `HYDRATION_FAILED`, `MEDIA_RESOLUTION_FAILED`, `RESPONSE_SCHEMA_UNAVAILABLE`, `LLM_LOW_CONFIDENCE_FILTERED`, `OUTPUT_SCHEMA_VALIDATION_FAILED`, `LLM_CONCURRENCY_TIMEOUT` | Strict attachment staging failures, missing target schemas, confidence filtering, or schema validation rejection before emission. |
+| **Atomic Post-AI CEL Gate** | `OUTPUT_CONDITION_REJECTED` *(or custom code via `error_mapping`)*, `OUTPUT_CONDITION_EVAL_FAILED` | Emitted when `output_condition` vetoes candidate emission (`false`) or fails evaluation (fail-closed). |
+| **Worker / IPC Lifecycle** | `REACTOR_DISPATCH_FAILED`, `REACTOR_PROCESS_EXITED`, `EMIT_RESPONSE_FAILED` | `critical` / `error` when BPR dispatch fails or the worker process exits unexpectedly. |
+
+### Custom Domain Context via `error_mapping`
+When configuring an `AISemanticReactorSet`, an optional `error_mapping` CEL map builds domain-specific `ErrorEvent` records whenever `output_condition` evaluates to `false`:
+- **Reserved override keys:** `error_type` (or `code`), `severity`, `reason` (or `message`), `group_id`, `origin_producer`, `topic` (or `origin_topic`), `client_id`.
+- **Custom diagnostic keys:** Any additional keys are evaluated and attached as JSON fields inside `fields.payload` (`details`).
+- **Security & failure handling:** Post-AI CEL expressions execute without access to `secrets` (`IncludeSecrets: false`). If any `error_mapping` expression fails at runtime, the emission veto still holds and the error string is recorded in `details.error_mapping_errors`.
+- See [Semantic AI Reactor User Guide](./semantic_reactor_user_guide.md) and [AISemanticReactorSet Schema & Authoring Guide for AI](./AISemanticReactorSet%20Schema%20%26%20Authoring%20Guide%20for%20AI.md).

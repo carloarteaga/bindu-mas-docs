@@ -83,7 +83,8 @@ BPR (Bindu Plugin Runtime) is a semantic runtime contract for plugins:
 - Handshake: plugin declares inputs, outputs, capabilities, and contract version.
 - Execution: events and control triggers are delivered by bindu-root.
 - Security: session token binds the process to its spawn.
-- Sandboxing: strict environment variable whitelisting (`PATH`, `TMPDIR`, `LANG`, `BINDU_PLUGIN_*`) prevents host secret leaks (`BINDU_MASTER_KEY`, cloud credentials).
+- Sandboxing: strict environment variable whitelisting (`PATH`, `TMPDIR`, `LANG`, `BINDU_PLUGIN_*`) prevents host secret leaks (`BINDU_MASTER_KEY`, cloud credentials). Non-secret plugin-specific runtime knobs can be declared safely via `bindu-studio system-config execution plugin-env set --plugin <id> --env KEY=VALUE --yes` (`execution.plugin_env`), while reserved/secret keys (`BINDU_PLUGIN_*`, `BINDU_QUERY_*`, `BINDU_MASTER_KEY`, `BINDU_ENROLLMENT_TOKEN`, `SECRET_*`) are blocked from override.
+- Bounded Delivery & Fail-Loud Backpressure: plugin actor mailboxes are bounded (`execution.plugin_mailbox_max_depth`, default `10000`), and `emit` propagates downstream local delivery errors (`ErrPluginMailboxFull`) instead of silently succeeding on drop.
 - Process Containment: runs in an isolated process group (`Setpgid`) with kernel-level lifecycle termination (`Pdeathsig: SIGKILL`) if the host terminates.
 
 ## Plugin vs bindu-root responsibilities
@@ -530,6 +531,7 @@ Current state (Go SDK):
 Available methods:
 - `ctx.QueryReadOnly(ctx, sql, args...)`:
   - Executes one read-only SQL statement through the existing API.
+  - **Eventual consistency contract:** Incoming messages are delivered to `OnEvent(ctx, event)` **in memory** immediately on MQTT dispatch, while SQLite persistence is queued asynchronously through BadgerDB (`spool-sql/`, ~`50 ms` coalesce window or longer under bursts). **Always use `event.Payload` and `event.Meta` for the triggering message**; use `ctx.QueryReadOnly` only for prior persisted state (never assume the triggering event or an event emitted milliseconds earlier is already visible in `v_messages`).
   - Uses env vars (mandatory):
     - `BINDU_QUERY_API_URL`
     - `BINDU_QUERY_AUTH`

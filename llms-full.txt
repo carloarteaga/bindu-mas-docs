@@ -96,9 +96,9 @@ flowchart TD
 * **Process Isolation for External Plugins (BPR):** Plugins run as independent OS processes communicating strictly via framed JSON over `stdin/stdout`. No background HTTP daemons or hidden sockets.
 * **Core Architectural Thesis ("AI Perceives. Math Acts.") & The Horn Clause Contract ($P_1 \land P_2 \dots \rightarrow Q$):** **The model never holds execution authority. AI perceives; mathematics acts.** Bindu MAS solutions are formal **Event-Driven Horn Clause Deductive Ensembles**, NOT probabilistic "RAG + classifier + LLM" plumbing. Google CEL reactors execute real-time propositional and Datalog Horn clauses ($P_1 \land P_2 \land \dots \rightarrow Q$) in sub-microsecond Go memory (< 2 µs) with deterministic forward-chaining across the reactor DAG, writing an immutable derivation proof tree into the SQLite WAL ledger (`v_messages`). AI models (SLMs, VLMs, TypeSafe `Jev`, ONNX) MUST NEVER hold execution authority or evaluate business logic, safety thresholds, or domain invariants; they are strictly **Ground Term Extractors** (translating noisy analog streams into typed scalar facts $P_1$) or **Bounded Synthesizers** (generating operator text strictly over context already deduced and proven by the Horn layer). Never let an LLM "guess" an operational decision.
 * **The Deterministic Sandwich Contract (`CEL -> AI -> CEL`):**
-  - **Inbound Guardrail ($P_1$):** Sub-microsecond Google CEL Horn clauses evaluate input triggers and invariants, short-circuiting routine telemetry (~90%–95%) at zero token cost.
-  - **Grammar-Guided Inference:** AI models (SLMs, VLMs, TypeSafe System 1) are executed strictly under schema-constrained decoding (CFG) or native RLCD decision auto-compilation (`noul`, `choice`, `score`), guaranteeing 100% structural JSON shape conformance on the first forward pass (while recognizing that constrained decoding guarantees JSON *shape*, not semantic *truth*).
-  - **Outbound Blast Radius Clamping ($P_2 \land \dots \rightarrow Q$):** Outbound CEL mapping templates and confidence threshold checks hold sole execution authority, verifying mathematical invariants and calibrated confidence probabilities before downstream emission or hardware actuation, algebraically bounding the blast radius to zero.
+  - **Inbound Guardrail ($P_1$):** Sub-microsecond Google CEL Horn clauses (`trigger_condition`) evaluate input triggers and invariants, short-circuiting routine telemetry (~90%–95%) at zero token cost.
+  - **Grammar-Guided Inference:** AI models (SLMs, VLMs, TypeSafe System 1) are executed strictly under schema-constrained decoding (CFG) or native RLCD decision auto-compilation (`noul`, `choice`, `score`), guaranteeing 100% structural JSON shape conformance on the first forward pass (while recognizing that constrained decoding guarantees JSON *shape*, not semantic *truth*). Quota, auth, rate-limit, refusal, truncation, credential, and media failures emit structured `ErrorEvent` telemetry (`LLM_QUOTA_EXCEEDED`, `LLM_RATE_LIMITED`, `LLM_AUTH_FAILED`, `LLM_OUTPUT_TRUNCATED`, etc.).
+  - **Outbound Blast Radius Clamping ($P_2 \land \dots \rightarrow Q$):** Outbound `mapping_template`, `confidence_threshold`, **optional atomic Post-AI CEL Gate (`output_condition` + `error_mapping` inside `AISemanticReactorSet`)**, and downstream `CELReactorSet` checks hold sole execution authority, cross-verifying `output.*` invariants before `ctx.Emit` (vetoing invalid candidates into typed `ErrorEvent`s with zero secret exposure) and algebraically bounding the blast radius to zero.
 * **Distributed Edge Node Sovereignty & Idempotent Mechanics:**
   - **Sovereign SQLite WAL:** Every node maintains an autonomous SQLite WAL database backed by an in-memory BadgerDB write spooler. There are NO distributed database locks or cross-node Raft consensus over SQLite; each edge cell operates independently.
   - **Delivery & Idempotency:** Transport over the mTLS mesh is at-least-once. The runtime achieves effectively-once execution through a rolling 24-hour deduplication ledger (`sql_seen` index on `$id`).
@@ -190,7 +190,7 @@ Every single Bindu declarative artifact has a dedicated offline compiler/validat
 |---|---|---|---|
 | **1. Message Types** | `poc_message_types.json` | `go run ./cmd/bindu-studio solution validate --file ./solution.json`<br>`message-types gen-go --config <path>`<br>`message-types gen-examples --config <path>`<br>`message-types advise --file <path> --reactors-file <path> --json` | Validates schema conformance against `https://bindunet.io/schema/messageTypeItem.json`, semantic field types, `persist`, `retentionMode`, and `"routing"`. Use `gen-go` to generate strongly-typed Go structs (`types_gen.go`). Use `gen-examples` to generate valid JSON fixtures (`examples/out/*.json`). Use `advise` (`advisor`, `optimize`) to run deterministic retention & routing checks against reactors/dashboards and optionally emit an optimized file via `--apply --out <path>`. |
 | **2. CEL Stream Reactors** | `poc_cel_reactor_config.json` | `go run ./cmd/bindu-studio cel-reactor validate --file <path>`<br>`cel-reactor dry-run --file <path> --payload <json>` | Compiles CEL AST syntax, verifies `trigger_condition`, SQL `context_query`, and `ai.clamp` bounds. `dry-run` executes the real CEL core engine with mock payloads and DB rows to verify deterministic kinetics before deploy. |
-| **3. Semantic AI Reactors** | `poc_semantic_reactor_config.json` | `go run ./cmd/bindu-studio semantic-ai-reactor validate --file <path>`<br>`semantic-ai-reactor dry-run --file <path> --payload <json>` | Validates `AISemanticReactorSet` structure, prompt templates, and output JSON schemas. **Mandatory `dry-run`**: executes the real inference engine against the LLM endpoint (Ollama), confirming model availability (catches missing model 404s) and schema coercion. |
+| **3. Semantic AI Reactors** | `poc_semantic_reactor_config.json` | `go run ./cmd/bindu-studio semantic-ai-reactor validate --file <path>`<br>`semantic-ai-reactor dry-run --file <path> --payload <json>` | Validates `AISemanticReactorSet` structure, prompt templates, Pre-AI `trigger_condition`, Post-AI `output_condition` (`bool`, no `secrets`), `error_mapping` CEL ASTs, and output JSON schemas. **Mandatory `dry-run`**: executes the real inference engine against the LLM endpoint (Ollama/TypeSafe), confirming model availability, schema coercion, and any Post-AI gate veto (`rejected_output` + `simulated_error_event`). |
 | **4. REST Call Reactors** | `poc_rest_reactor_config.json` | `go run ./cmd/bindu-studio rest-reactor validate --file <path>`<br>`rest-reactor dry-run --file <path> --payload <json>` | Validates `RESTReactorSet` schema, CEL `secret('KEY')` headers, and endpoint URLs. `dry-run` executes the real HTTP egress bridge against mock payloads to test webhook reachability, response status handling, and output message mapping. |
 | **5. Dashboard Definitions** | `poc_dashboards.json` | `go run ./cmd/bindu-studio dashboard validate --file <path> --message-types <types.json>`<br>`dashboard dry-run --file <path> --message-types <types.json>` | Validates `DashboardDefinition` schema, unique `$producer` slug alignment, SQLite `v_messages` syntax/columns, `json_extract()` paths against System & custom `MessageType` schemas, and `view.*` / `labels` column bindings. `dry-run` executes queries in-process (`:memory:` SQLite seeded via synthetic schemas or `--payload`) or against live `root` (`--live`) to catch `ALL_NULL_COLUMN` and `VIEW_TYPE_MISMATCH`. |
 | **6. Native Go BPR Plugins** | `bindu-<name>-plugin/` | `go run ./cmd/bindu-studio plugin certify --source <dir> --dry-run` | Validates `plugin.json` schema, semantic closure against message schemas, Go compilation of `types_gen.go`, automatic validation of `examples/out/*.json` fixtures, cross-compilation capability (`linux/amd64`, `linux/arm64`), strict stdio isolation, and **enforces an active in-process dry-run simulation gate** verifying that emitted messages match registered JSON schemas before any bundle is generated. |
@@ -246,7 +246,7 @@ Use this matrix to select the exact execution primitive for each subtask:
 | Execution Paradigm | Engine | Latency / Throughput | When Recommended to Use | Architectural Constraints |
 |---|---|---|---|---|
 | **Google CEL Reactor (`CELReactorSet`)** | In-Process Google CEL (Go) | Sub-microsecond ($< 1\mu\text{s}$) | • Arithmetic & kinetic formulas<br>• Threshold filtering & state branching<br>• Safety bounding (`ai.clamp`)<br>• Spatial overlap arbitration | Pure deterministic in-memory execution; no network I/O; bounded complexity. |
-| **Semantic AI Reactor (`AISemanticReactorSet`)** | Local SLM / LLM (Ollama) or TypeSafe System One (`Jev` via `/v1/systemone`) | Fast–Medium (~70–500 ms) | • Multimodal image/frame analysis (System-2 VLM)<br>• Calibrated parallel `noul`/`choice`/`score` decisions (System-1 `Jev`)<br>• Unstructured text & anomaly classification | System-2 uses grammar-guided JSON decoding; System-1 auto-compiles `MessageType` properties into `noul`/`choice`/`score` with mathematically calibrated `confidence_threshold`. Bind credentials via `"api_key_secret": "secret:TYPESAFE_API_KEY"`. |
+| **Semantic AI Reactor (`AISemanticReactorSet`)** | Local SLM / LLM (Ollama) or TypeSafe System One (`Jev` via `/v1/systemone`) | Fast–Medium (~70–500 ms) | • Multimodal image/frame analysis (System-2 VLM)<br>• Calibrated parallel `noul`/`choice`/`score` decisions (System-1 `Jev`)<br>• Unstructured text & anomaly classification | System-2 uses grammar-guided JSON decoding; System-1 auto-compiles `MessageType` properties into `noul`/`choice`/`score` with mathematically calibrated `confidence_threshold`. Supports optional atomic Post-AI CEL gating (`output_condition` + `error_mapping`) before `ctx.Emit` and full `ErrorEvent` observability (`LLM_QUOTA_EXCEEDED`, `OUTPUT_CONDITION_REJECTED`, etc.). Bind credentials via `"api_key_secret": "secret:TYPESAFE_API_KEY"`. |
 | **REST Reactor (`RESTReactorSet`)** | In-Process HTTP Egress Bridge | Network-dependent | • External ERP/MES synchronization<br>• Cloud webhooks (Slack, Discord, PagerDuty)<br>• Periodic cloud weather/pricing polling | Strictly outbound egress; configurable timeouts and retry policies. Dynamic secrets in headers via CEL `secret('KEY')`. Never used for message ingestion. |
 | **BPR Native Plugin (OS Process)** | Standalone Go Binary (`bindunet/sdk`) | Native OS speed | • Industrial PLCs (Modbus TCP/RTU, CAN)<br>• Video capture pipelines (RTSP, V4L2 USB)<br>• BLE beacon scanning & Serial/UART IO | Isolated OS process; stdio JSON lines (`stdin/stdout`) only; zero embedded HTTP servers. |
 | **Distributed Time State Machine (`SystemScheduledEvent`)** | Go Core Min-Heap + SQLite Ledger | Nanosecond timer precision | • Quarantine & reconditioning countdowns<br>• Reboot-resilient digital twin awakening<br>• Warmup delays & inactivity timeouts | Native Go core feature; persists intentions across node reboots; preserves `$producer = <lot_id>`. |
@@ -1457,7 +1457,7 @@ Official capability catalog and architectural reference for the Bindu Sovereign 
   * *Reference Docs:* [`cel_reactor_user_guide.md`](./cel_reactor_user_guide.md) · [`cel_context_and_functions_guide.md`](./cel_context_and_functions_guide.md) · [`cle-reactor-tutorial/tutorial_guide.md`](./cle-reactor-tutorial/tutorial_guide.md)
 
 * **Semantic AI Reactors (The 3-Tier CEL+AI Sandwich):**
-  Bounded cognitive inference where SLMs and VLMs hold zero execution authority and function strictly as Ground Term Extractors ($P_1$) or Bounded Synthesizers over pre-proven context, featuring dynamic Zero-RAG hydration, schema-constrained decoding (for JSON shape), and Zero-Plaintext vault secrets.
+  Bounded cognitive inference where SLMs and VLMs hold zero execution authority and function strictly as Ground Term Extractors ($P_1$) or Bounded Synthesizers over pre-proven context, featuring Pre-AI `trigger_condition` short-circuiting, dynamic Zero-RAG hydration, schema-constrained decoding (for JSON shape), Zero-Plaintext vault secrets, full `ErrorEvent` invocation telemetry (`LLM_QUOTA_EXCEEDED`, `LLM_RATE_LIMITED`, `LLM_OUTPUT_TRUNCATED`, etc.), and an optional atomic Post-AI CEL gate (`output_condition` + `error_mapping`) that vetoes inconsistent outputs before `ctx.Emit`.
   * *Reference Docs:* [`semantic_reactor_user_guide.md`](./semantic_reactor_user_guide.md) · [`AISemanticReactorSet Schema & Authoring Guide for AI.md`](./AISemanticReactorSet Schema & Authoring Guide for AI.md) · [`semantic-ai-reactor-tutorial/tutorial_guide.md`](./semantic-ai-reactor-tutorial/tutorial_guide.md)
 
 * **BPR External Process Plugin Contract:**
@@ -2138,7 +2138,9 @@ When designing custom domain message types for telemetry, derived inferences, or
 ## 5. 🧹 Retention Maintenance Verification
 
 > [!NOTE]
-> During automated scheduled maintenance (`maintenance_cron`), if `maintenance_reset: true` (default in `binduConfig.json`), service-managed Root and Edge nodes perform a clean self-restart immediately after pruning to reclaim CGO memory. Manual CLI triggers (`maintenance run-now`) execute in-process retention pruning and VACUUM without triggering a service restart.
+> During automated scheduled maintenance (`maintenance_cron`), if `maintenance_reset: true` (default in `binduConfig.json`), service-managed Root and Edge nodes perform a clean self-restart immediately after pruning to reclaim CGO memory. Manual CLI triggers (`maintenance run-now`) execute in-process retention pruning without triggering a service restart.
+>
+> Maintenance pre-evaluates per-triplet counts and oldest arrival timestamps (`idx_messages_triplet_arrive`) to skip no-op `count`/`days` prunes, and reclaims freed pages on databases initialized with `auto_vacuum = INCREMENTAL` via bounded `PRAGMA incremental_vacuum(4096)` (avoiding blocking full-file `VACUUM` rewrites on large legacy ledgers).
 
 ### ⏰ Scheduled Events Lifecycle & Dual-Purge Architecture
 
@@ -2146,9 +2148,13 @@ In addition to generic triplet limits, the daily maintenance scheduler executes 
 - **One-shot `SystemScheduledEvent`** records that already completed execution (`SystemCronJob` emitted and verified in the ledger) or expired are automatically pruned during nightly maintenance (with a 24-hour grace window).
 - **On-demand immediate purge**: Operators can prune completed/expired timers at any time without waiting for midnight via the Web Console (`🧹 Purge Completed`) or CLI (`bindu-studio schedule-event purge [--older-than=24h] [--node=<id>]`). Active future timers and recurring cron patterns are strictly preserved.
 
-To inspect or manually trigger retention pruning across all active database partitions:
+To inspect or configure scheduled maintenance and global retention caps (`maintenance_cron`, `maintenance_reset`, `maintenance_policy`), or manually trigger retention pruning across all active database partitions:
 
 ```bash
+# Inspect and update global maintenance schedule & retention caps
+go run ./cmd/bindu-studio maintenance policy show
+go run ./cmd/bindu-studio maintenance policy set --cron "0 0 3 * * *" --max-days 30 --max-count-per-scope 50 --yes
+
 # Execute immediate retention cleanup on the running node/root
 go run ./cmd/bindu-studio maintenance run-now --base-dir .
 
@@ -3500,8 +3506,9 @@ Current top-level commands:
 - `help` — help for any command.
 - `iso` (alias `audit`, `check`) — automated technical conformance auditing against ISO/IEC industrial standards (IEC 62443, ISO 27001, ISO 25010, ISO 42001, ISO 20922, ISO 19111).
 - `license` — inspect/update installed license token.
-- `lifecycle` — product import and activation.
-- `mesh` — inspect/update mesh topology and node metadata.
+- `lifecycle` — product import, activation, and scheduled backup configuration (`backup config`).
+- `maintenance` — run immediate ledger pruning (`run`) and configure scheduled maintenance/retention caps (`policy show|set`).
+- `mesh` — inspect/update mesh topology, live diagnostics, link/parent-seed policy (`link-policy`, `parent-seed`), and node enrollment tokens (`enrollment-tokens`).
 - `message-samples` — export persisted samples from SQL and replay them through `bindu/in`.
 - `message-types` — inspect, audit dependencies (`use`), advise retention/routing (`advise` / `advisor` / `optimize`), import, export, update, and hot-reload message types.
 - `plugin` — create/certify/apply/remove/list plugins.
@@ -3510,14 +3517,14 @@ Current top-level commands:
 - `reset-bindu` — restart `bindu-root` using the current installation's restart mechanism.
 - `rest-reactor` — inspect, export, import, merge, dry-run, and validate REST call reactor configurations.
 - `root-service` — manage `bindu-root` service lifecycle.
-- `runtime` — runtime desired snapshots and runtime update delivery.
+- `runtime` — runtime desired snapshots, runtime update delivery, and OTA delivery URL (`ota-config`).
 - `schedule-event` — schedule, cancel, list, and purge distributed time-based events, timers, and digital twin awakening state machines.
 - `secrets` (alias `integration-passwords`) — manage encrypted integration credentials, third-party API keys, and storage tokens in `accessControlConfig.brs`.
 - `security` (alias `audit`, `scan`) — audit Go runtime and third-party dependencies for reachable vulnerabilities via static call-graph reachability analysis.
 - `self-update` — update `bindu-studio` binary.
-- `semantic-ai-reactor` — export, import, merge, dry-run, and inspect active semantic AI reactor deployments.
+- `semantic-ai-reactor` — validate (Pre- & Post-AI CEL ASTs, schemas, questions), dry-run (including `output_condition` / `error_mapping` veto simulation), export, import, merge, and inspect active semantic AI reactor deployments.
 - `solution` — declarative MAS solution manifests and bundles (`MASSolutionSet`) for AI-driven deployment and cloning.
-- `system-config` — inspect/validate system configuration.
+- `system-config` — inspect and manage `binduConfig.json` through functional subcommands (`show`, `server`, `console-access`, `studio`, `logging`, `storage`, `execution`, `smtp`, `system-plugins`, `plugin-policy`, `mesh-security`) and low-level schema/transfer tools (`validate`, `get`, `set`, `plan`, `list`, `export`, `import`, `merge`).
 
 Use this to print the live command tree from your current binary:
 
@@ -4028,8 +4035,8 @@ for node in manifest["nodes"]:
 *   **`--yes`**: Auto-confirms all installer options (non-interactive mode).
 
 #### Option B: Authenticating with Root Admin Credentials (Alternative/Dev)
-If no active enrollment tokens are configured in the Root Coordinator's `binduConfig.json` (located at `runtime/config/binduConfig.json`), the deployment CLI will fallback to using the default token `"one-time-token-valid-for-24h-abc"`. 
-To enroll using this fallback token, the operator must manually add the token to the Root Coordinator's `binduConfig.json` inside the `"enrollment_tokens"` array and restart the coordinator service (`sudo systemctl restart bindu-root`).
+If no active enrollment tokens are configured in the Root Coordinator's `binduConfig.json` (located at `runtime/config/binduConfig.json`), the deployment CLI will fallback to using the default token `"one-time-token-valid-for-24h-abc"`.
+To enroll using this fallback token (or a newly generated token), register it with Bindu Studio (`bindu-studio mesh enrollment-tokens add "one-time-token-valid-for-24h-abc" --yes` or `bindu-studio mesh enrollment-tokens add --generate --yes`) and restart the coordinator service (`bindu-studio reset-bindu --yes` or `sudo systemctl restart bindu-root`).
 
 Alternatively, to avoid modifying config files, the operator can pass the Root Coordinator's console credentials directly:
 ```bash

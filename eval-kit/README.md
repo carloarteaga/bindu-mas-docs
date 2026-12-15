@@ -1,4 +1,4 @@
-# Bindu Intel N95 & ARM64 Evaluation Kit (v1.0.0 — `linux/amd64`, `linux/arm64`)
+# Bindu Intel N95 & ARM64 Evaluation Kit (v1.0.6 — `linux/amd64`, `linux/arm64`)
 
 Self-contained edge evaluation sandbox for **Intel N95 / x86_64 industrial gateways** (`linux/amd64`) and **ARM64 gateways / Apple Silicon VMs** (`linux/arm64`).
 This kit installs the **complete, full-featured Bindu Core runtime** (identical to production builds—no disabled engine modules, protocols, or auditing capabilities); its only restrictions are the evaluation topology limit (`max_nodes=2`, where `root` and `node-1` count as the 2 nodes) and the evaluation usage terms specified in [EVALUATION_LICENSE.md](./EVALUATION_LICENSE.md).
@@ -9,9 +9,9 @@ This kit installs the **complete, full-featured Bindu Core runtime** (identical 
 
 | Path | Purpose |
 |---|---|
-| `bin/bindu-root` | Core Root control plane, MQTT/TLS broker, SQLite WAL ledger, CEL & AI orchestrators (`v1.0.0`) |
-| `bin/bindu-node` | Edge gateway runtime (`node-1`) linked to `root` over mTLS (`v1.0.0`) |
-| `bin/bindu-studio` | Declarative compiler, validator, vault, benchmark, ISO auditor, and OTA CLI (`v1.0.0`) |
+| `bin/bindu-root` | Core Root control plane, MQTT/TLS broker, SQLite WAL ledger, CEL & AI orchestrators (`v1.0.6`) |
+| `bin/bindu-node` | Edge gateway runtime (`node-1`) linked to `root` over mTLS (`v1.0.6`) |
+| `bin/bindu-studio` | Declarative compiler, validator, vault, benchmark, ISO auditor, and OTA CLI (`v1.0.6`) |
 | `bin/bindu-eval-setup` | Orchestrator for licensing, IP/presence reconciliation, AI backend setup, service lifecycle, and auditing |
 | `bin/bindu-eval-sim` | Industrial MQTT telemetry simulator (`bindu/in` over TLS) + lightweight OpenAI-compatible mock server |
 | `solutions/grid-substation-guard/` | Complete microgrid protection MAS (`solution.json`, `solution.bundle.json`, schemas, CEL/AI reactors, dashboards) |

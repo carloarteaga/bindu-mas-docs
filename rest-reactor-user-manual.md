@@ -54,7 +54,7 @@ A single `RESTReactorSet` deployment allocates an array of `reactors` targeted t
 | `input_message_type` | `string` | *Conditional* | MessageType that reactively triggers execution. (Optional if `cron` is set). |
 | `cron` | `string` | *Conditional* | Proactive schedule descriptor (e.g., `@every 10m` or `0 */15 * * * *`). Requires `context_query`. |
 | `trigger_condition` | `string` | No | CEL boolean expression guard (e.g. `payload.speed_knots > 0.5`). |
-| `context_query` | `string` | No | Read-only SQLite query on `v_messages` to hydrate context. Mandatory when `cron` is used alone. |
+| `context_query` | `string` | No | Read-only SQLite query on `v_messages` to hydrate **prior historical** context (eventually consistent with `spool-sql/`). Mandatory when `cron` is used alone; always read the current triggering event from `payload`/`head` in memory. |
 | `output_message_type` | `string` | **Yes** | MessageType schema used to package and emit the output event. |
 | `request` | `object` | **Yes** | Declarative HTTP request configuration (`method`, `url`, `headers`, `body`, `timeout`). |
 | `retry_policy` | `object` | **Yes** | Edge resilience configuration (`max_retries`, `initial_interval`, `backoff_multiplier`, `max_interval`, `jitter`). |
