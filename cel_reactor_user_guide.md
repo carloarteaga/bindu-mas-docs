@@ -127,7 +127,7 @@ Reflects safe, non-sensitive runtime parameters loaded from `binduConfig.json`:
 *   **`config.server.producer_id`**: Logical producer ID configured for this instance.
 *   **`config.server.description`**: Description of the node/server.
 *   **`config.logging.level`**: Current log level (`'DEBUG'`, `'INFO'`, etc.).
-*   **`config.time.ntp_server`**: Configured NTP time sync server.
+*   **`config.time.ntp_server`**: Deprecated and ignored by the runtime (exposed only for legacy compatibility; host OS `chrony`/`systemd-timesyncd` handles NTP).
 *   **`config.maintenance_cron`**: Active maintenance cron schedule string.
 *   **`config.maintenance_reset`**: Boolean toggle indicating whether clean post-maintenance service restart is enabled (true/false).
 

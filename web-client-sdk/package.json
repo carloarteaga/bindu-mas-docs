@@ -1,0 +1,21 @@
+{
+  "name": "bindu-web-client-sdk",
+  "version": "1.0.0",
+  "description": "Zero-dependency Node.js MQTTS Leaf Client SDK (Backend-for-Frontend) for Bindu",
+  "main": "index.js",
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "keywords": [
+    "bindu",
+    "mqtt",
+    "mqtts",
+    "sepn",
+    "sdk",
+    "bff"
+  ],
+  "license": "Apache-2.0"
+}

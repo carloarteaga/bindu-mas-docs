@@ -97,7 +97,7 @@ During Guard filtering, Request building, and Response mapping, Google CEL evalu
 * `config.server.producer_id`: Configured producer ID.
 * `config.server.description`: Node description.
 * `config.logging.level`: Active log level.
-* `config.time.ntp_server`: NTP server.
+* `config.time.ntp_server`: Deprecated and ignored by the runtime (legacy compatibility string; host OS `chrony`/`systemd-timesyncd` handles NTP).
 * `config.maintenance_cron`: Maintenance schedule.
 * `config.maintenance_reset`: Clean post-maintenance service restart toggle.
 

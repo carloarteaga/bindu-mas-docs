@@ -150,8 +150,12 @@ Role: application
 ```
 
 **Notes**
-- If the username already exists, you will be asked to confirm overwrite.
-- Each user must have exactly one role (admin or application).
+- If the username already exists, you will be asked to confirm overwrite (or pass `--yes` in non-interactive mode).
+- Each user must have exactly one role (`admin` or `application`).
+- For non-interactive automation, prefer `BINDU_PASSWORD` over `--password` (to avoid exposing credentials in process listings):
+  ```bash
+  BINDU_PASSWORD="StrongPassword123!" bindu-studio access-control add-user --username alice --role application --yes
+  ```
 
 ---
 

@@ -73,6 +73,44 @@ Requirement:
 - root and every node must have working OS time sync before joining the mesh
 - root-side analytics, ordering, and correlation depend on correct host clocks
 
+#### Air-Gapped / Offline Networks (No Internet Access)
+
+In isolated deployments (e.g., mines, industrial plants, or offline edge LANs) where `bindu-node` hosts cannot reach `pool.ntp.org`, configure `bindu-root` as the local `chrony` NTP server for the mesh LAN so every node stays synchronized without Internet access:
+
+1. **On the `bindu-root` host** (edit `/etc/chrony/chrony.conf` on Debian/Ubuntu, or `/etc/chrony.conf` on RHEL/Fedora):
+   ```conf
+   # Allow your mesh LAN subnet to query this host over UDP/123
+   allow 192.168.12.0/24
+
+   # Required ONLY if bindu-root itself has no Internet / upstream NTP (strict air-gap):
+   # Allows root to serve its local clock (or GPS/RTC reference) to edge nodes.
+   local stratum 10
+   ```
+   Restart `chrony` and allow UDP port `123` in the host firewall if enabled:
+   ```bash
+   sudo systemctl enable --now chrony   # or chronyd on RHEL/Fedora
+   sudo systemctl restart chrony
+   chronyc tracking
+   ```
+
+2. **On each offline `bindu-node` host**:
+   Disable `systemd-timesyncd` (if active) to avoid conflicts, remove or comment out Internet `pool`/`server` entries in `/etc/chrony/chrony.conf`, and point `chrony` to the `bindu-root` LAN IP:
+   ```conf
+   server <ROOT_LAN_IP> iburst
+   makestep 1.0 3
+   ```
+   > `makestep 1.0 3` lets SBCs without a battery-backed RTC (such as Raspberry Pi) step immediately from epoch `1970` at boot instead of slewing slowly.
+
+   Restart and verify that the node is locked onto `bindu-root`:
+   ```bash
+   sudo systemctl disable --now systemd-timesyncd 2>/dev/null || true
+   sudo systemctl enable --now chrony
+   sudo systemctl restart chrony
+   chronyc sources -v
+   chronyc tracking
+   ```
+   On SBCs without a battery-backed RTC, you can also enable `chrony-wait` (`sudo systemctl enable chrony-wait`) so `bindu-node` starts only after initial clock sync completes (preventing TLS certificate `NotBefore` or token timestamp errors).
+
 ## 3) Preparing the Node Machine
 
 ### A) Ensure name resolution works

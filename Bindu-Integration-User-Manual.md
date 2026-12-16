@@ -264,8 +264,8 @@ Use plugins when you need:
 ## Recommended Integration Patterns
 
 ### Web Applications
-- **WSS MQTT** for live updates
-- **REST Query** via `POST /api/v1/messages/sql` for history and pagination
+- **Public Multi-User Web Apps (Recommended — Backend-for-Frontend):** Use the zero-dependency Node.js [`web-client-sdk/`](./web-client-sdk/README.md) (`BinduClient.js`) on your web server. It maintains a single authenticated MQTTS connection to Bindu (`bindu/in` + `WebCaseReply/+/+`) and isolates replies per visitor using `requestReply()` (`$correlation_id` / `case_id`), keeping MQTT credentials and other users' messages off the browser.
+- **Internal / Operator Web Dashboards:** **WSS MQTT** for live updates and **REST Query** via `POST /api/v1/messages/sql` for history and pagination.
 
 ### Backend Services
 - **MQTTS** for event-driven flows

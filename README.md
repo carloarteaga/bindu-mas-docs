@@ -30,7 +30,7 @@ Try the full Bindu Core runtime locally in under two minutes (mock, local Ollama
 - **[Evaluation Kit Quick Start (`eval-kit/README.md`)](./eval-kit/README.md)**
 - **[Scope, Architecture Context & Why This Kit Exists](./eval-kit/EVAL_KIT_ARCHITECTURE_AND_CONTEXT.md)**
 - **[Evaluation License & Patent Notice (`64/215,969`)](./eval-kit/EVALUATION_LICENSE.md)**
-- **[60-Day Rolling License Key (`eval-kit/license.key`)](./eval-kit/license.key)** · [GitHub Releases (`linux/amd64` & `linux/arm64`)](https://github.com/carloarteaga/bindu-mas-docs/releases)
+- **[60-Day Rolling License Key (`eval-kit/license.key`)](./eval-kit/license.key)** · [GitHub Releases (`linux/amd64` & `linux/arm64`)](https://github.com/carloarteaga/bindu-mas-docs/releases/latest)
 
 ---
 

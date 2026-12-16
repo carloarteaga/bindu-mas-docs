@@ -1,4 +1,4 @@
-# Bindu Intel N95 & ARM64 Evaluation Kit (v1.0.7 — `linux/amd64`, `linux/arm64`)
+# Bindu Intel N95 & ARM64 Evaluation Kit (`latest` — `linux/amd64`, `linux/arm64`)
 
 Self-contained edge evaluation sandbox for **Intel N95 / x86_64 industrial gateways** (`linux/amd64`) and **ARM64 gateways / Apple Silicon VMs** (`linux/arm64`).
 This kit installs the **complete, full-featured Bindu Core runtime** (identical to production builds—no disabled engine modules, protocols, or auditing capabilities); its only restrictions are the evaluation topology limit (`max_nodes=2`, where `root` and `node-1` count as the 2 nodes) and the evaluation usage terms specified in [EVALUATION_LICENSE.md](./EVALUATION_LICENSE.md).
@@ -9,9 +9,9 @@ This kit installs the **complete, full-featured Bindu Core runtime** (identical 
 
 | Path | Purpose |
 |---|---|
-| `bin/bindu-root` | Core Root control plane, MQTT/TLS broker, SQLite WAL ledger, CEL & AI orchestrators (`v1.0.7`) |
-| `bin/bindu-node` | Edge gateway runtime (`node-1`) linked to `root` over mTLS (`v1.0.7`) |
-| `bin/bindu-studio` | Declarative compiler, validator, vault, benchmark, ISO auditor, and OTA CLI (`v1.0.7`) |
+| `bin/bindu-root` | Core Root control plane, MQTT/TLS broker, SQLite WAL ledger, CEL & AI orchestrators |
+| `bin/bindu-node` | Edge gateway runtime (`node-1`) linked to `root` over mTLS |
+| `bin/bindu-studio` | Declarative compiler, validator, vault, benchmark, ISO auditor, and OTA CLI |
 | `bin/bindu-eval-setup` | Orchestrator for licensing, IP/presence reconciliation, AI backend setup, service lifecycle, and auditing |
 | `bin/bindu-eval-sim` | Industrial MQTT telemetry simulator (`bindu/in` over TLS) + lightweight OpenAI-compatible mock server |
 | `solutions/grid-substation-guard/` | Complete microgrid protection MAS (`solution.json`, `solution.bundle.json`, schemas, CEL/AI reactors, dashboards) |
@@ -22,7 +22,15 @@ This kit installs the **complete, full-featured Bindu Core runtime** (identical 
 
 ---
 
-## 2. Verification & Quick Start
+## 2. Download, Verification & Quick Start
+
+Download the latest release from [GitHub Releases (`releases/latest`)](https://github.com/carloarteaga/bindu-mas-docs/releases/latest):
+- **`linux/amd64` (Intel N95 / x86_64):**
+  - Archive: https://github.com/carloarteaga/bindu-mas-docs/releases/latest/download/bindu-n95-eval-kit-linux-amd64.tar.gz
+  - SHA-256: https://github.com/carloarteaga/bindu-mas-docs/releases/latest/download/bindu-n95-eval-kit-linux-amd64.tar.gz.sha256
+- **`linux/arm64` (ARM64 / Apple Silicon Linux VMs):**
+  - Archive: https://github.com/carloarteaga/bindu-mas-docs/releases/latest/download/bindu-n95-eval-kit-linux-arm64.tar.gz
+  - SHA-256: https://github.com/carloarteaga/bindu-mas-docs/releases/latest/download/bindu-n95-eval-kit-linux-arm64.tar.gz.sha256
 
 Verify the release archive integrity before extracting (`linux/amd64` or `linux/arm64`):
 ```bash
@@ -90,6 +98,7 @@ Run a 30-sample mixed run (90% nominal, 10% anomalies; `--verify-timeout` auto-s
 
 Useful simulator options:
 - Continuous stream until `Ctrl+C`: `./bindu-eval-sim --count 0 --interval 500ms`
+- Deterministic critical excursion (`trip_relay=true` verification): `./bindu-eval-sim --count 4 --interval 500ms --scenario critical`
 - Stress-test anomalies only: `./bindu-eval-sim --count 10 --interval 1s --scenario anomaly`
 - Nominal-only 0-token gate verification: `./bindu-eval-sim --count 50 --interval 100ms --scenario nominal`
 
@@ -148,7 +157,29 @@ Check node convergence afterward (use the credentials printed by `bindu-eval-set
 
 ---
 
-## 8. Licensing, Monthly Renewal & Patent Notice
+## 8. Operational & Expected-Behavior Notes
+
+1. **Propagating New `MessageTypes` to `node-1` (`runtime` Rollout):**
+   - Adding or editing message types on `root` (via HTTP API or `bindu-studio message-types`) updates `root` only. `MessageTypesSync` is intentionally removed from the system contract—edge schema synchronization is atomic via `runtime updates`.
+   - To push new `MessageTypes` to `node-1` (supervised by `--supervise-node` in this kit) without copying files manually, run:
+     ```bash
+     ./root/bin/bindu-studio runtime baseline accept --yes --base-dir ./root
+     ./root/bin/bindu-studio runtime desired commit --base-dir ./root
+     ./root/bin/bindu-studio runtime update wizard --yes --base-dir ./root --auth console:<password>
+     ```
+2. **`bindu-studio reset-bindu` Returns `HTTP 409` Without `systemd`:**
+   - `reset-bindu` requires `bindu-root` to be managed as a service (`systemd` via `--systemd=true` / `root-service install`). When `bindu-eval-setup` runs in detached non-systemd mode, `bindu-root` runs without a service supervisor (`ManagerNone`), so `409 Conflict (Root restart not configured)` is expected; use `./bindu-eval-setup --stop` and re-run setup to restart `root`.
+3. **Keystore Encryption Without an Interactive Passphrase:**
+   - `accessControlConfig.brs` (user hashes and LLM API secrets) is encrypted with **AES-GCM + PBKDF2-HMAC-SHA256 (100,000 iterations)** using `BINDU_MASTER_KEY` (if set) or the installation's `installation_id`. For unattended production servers, inject `BINDU_MASTER_KEY` via a `0600` `systemd` `EnvironmentFile`.
+4. **Per-User Isolation for Public Web Frontends (`WebCaseReply`):**
+   - MQTT subscriptions require 3 levels (`$type/$group/$producer`, `#` is rejected) and ACLs authorize by `MessageType` category rather than `case_id` or individual end-user. Public web apps should keep a single backend-to-Bindu connection and deliver each `WebCaseReply` strictly to the HTTP session owning that `case_id` / `$correlation_id`.
+5. **CLI Notes (`dry-run` & `add-user`):**
+   - `bindu-studio semantic-ai-reactor dry-run` automatically preloads `accessControlConfig.brs` from `--base-dir` (or `./root` when run from the kit directory) to resolve `secret:...` vault references even during offline `--config ./poc_message_types.json` simulations.
+   - `bindu-studio access-control add-user` supports `BINDU_PASSWORD` in non-interactive mode as well as `--password`.
+
+---
+
+## 9. Licensing, Monthly Renewal & Patent Notice
 
 - **Rolling 60-Day Evaluation License (`max_nodes=2`):** The bundled `./config/license.key` authorizes **2 nodes total (`root` + `node-1` count as the 2 nodes)**. Updated evaluation keys are published on the 1st of every month to `https://raw.githubusercontent.com/carloarteaga/bindu-mas-docs/main/eval-kit/license.key`; by default `--refresh-license=false` keeps the sandbox 100% offline, and passing `--refresh-license=true` checks GitHub for a newer key.
 - **Patent Pending Notice:** **U.S. Provisional Patent Application No. `64/215,969`** (filed December 9, 2026 — *Deterministic Edge Operating Substrate with Cognitive Admission Control and Bounded Context Compilation for Distributed Multi-Agent Systems*, Inventor: Carlos Arteaga Barrueto).

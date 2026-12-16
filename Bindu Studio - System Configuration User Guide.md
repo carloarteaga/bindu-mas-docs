@@ -507,6 +507,39 @@ Example resulting JSON configuration:
 }
 ```
 
+### Storage Advisor (`system-config storage [badger|sqlite] advise`)
+
+Use the deterministic Storage Advisor (aliases: `advisor`, `optimize`) to audit `storage.badger` (`default`, `spool_sql`, `spool_routing`) and `storage.sqlite` against host hardware bounds, free disk space, and (when the runtime is reachable) structural `v_messages` statistics (`AVG(LENGTH(raw_json))`, `MAX(LENGTH(raw_json))`, sustained `msgs_per_minute`) and live process memory (`/api/v1/debug/memory`). Instantaneous CPU/RAM load spikes are intentionally ignored so recommendations remain reproducible.
+
+Commands:
+- `bindu-studio system-config storage advise` — Unified analysis of BadgerDB spools (including combined `spool_sql + spool_routing` RAM budget) and SQLite WAL/batch writer.
+- `bindu-studio system-config storage badger advise [--scope all|default|spool_sql|spool_routing]` — BadgerDB-only analysis.
+- `bindu-studio system-config storage sqlite advise` — SQLite WAL and batched writer analysis.
+
+Key flags:
+- `--target-profile pi|edge|server`, `--target-mem-mb <MB>`, `--target-cpus <N>`: Simulate a remote target node instead of using local CLI host hardware.
+- `--storage-media sd|ssd|nvme`: Hint underlying disk media to tune compaction concurrency, compression (`snappy` vs `zstd`), and WAL checkpoint intervals.
+- `--offline`: Skip live runtime queries and evaluate strictly from config, hardware bounds, and `stat` disk footprint.
+- `--json`: Emit structured JSON report (`OK`, `OPTIMIZATION`, `CRITICAL` severities).
+- `--apply --yes` (and optional `--dry-run`, `--restart`): Atomically apply recommended changes to `binduConfig.json` through Layer 2 validation.
+
+Examples:
+```bash
+# Audit local node (combines host hardware, disk free space, and live v_messages stats if reachable)
+bindu-studio system-config storage advise
+
+# Simulate a 1 GiB Raspberry Pi with SD card storage and preview JSON recommendations
+bindu-studio system-config storage advise --offline --target-profile pi --storage-media sd --json
+
+# Audit only spool_routing or SQLite
+bindu-studio system-config storage badger advise --scope spool_routing
+bindu-studio system-config storage sqlite advise
+
+# Apply recommendations atomically and verify with system-config validate
+bindu-studio system-config storage advise --target-mem-mb 1024 --target-cpus 2 --storage-media sd --apply --yes
+bindu-studio system-config validate
+```
+
 ---
 
 ## Execution Engine, CEL Sharding & BPR `plugin_env` (`system-config execution`)

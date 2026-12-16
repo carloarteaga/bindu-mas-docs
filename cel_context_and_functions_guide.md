@@ -89,7 +89,7 @@ Exposes safe, non-sensitive runtime parameters loaded from `binduConfig.json`:
 | `config.server.description` | `string` | `"Galicia Edge 2"` | Host/node descriptive text. |
 | `config.logging.level` | `string` | `"INFO"` | Active system logging level (`"DEBUG"`, `"INFO"`, `"WARN"`, `"ERROR"`). |
 | `config.logging.format` | `string` | `"json"` | Log format (`"json"` or `"text"`). |
-| `config.time.ntp_server` | `string` | `"pool.ntp.org"` | Active NTP time synchronization host. |
+| `config.time.ntp_server` | `string` | `"pool.ntp.org"` | Deprecated and ignored by the runtime (exposed only for legacy expression compatibility; host OS `chrony`/`systemd-timesyncd` handles NTP). |
 | `config.maintenance_cron` | `string` | `"0 0 4 * * *"` | Automated maintenance cron schedule. |
 | `config.maintenance_reset` | `bool` | `true` | Automated post-maintenance service reset toggle (frees CGO/glibc memory). |
 

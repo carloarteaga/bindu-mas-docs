@@ -116,17 +116,22 @@ This section defines how the reactor connects to its reasoning engine (whether a
 | Field Name | HTML ID | Data Type | Required | Default Value | Description / Constraints |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **Reactor ID** | `reactor-id` | String | **Yes** | *None* | Alphanumeric unique key (e.g. `thermal-guard-1`). Spaces and special characters are forbidden. Immutable once saved. |
-| **API Endpoint** | `reactor-endpoint` | URL | **Yes** | `http://localhost:11434/v1/chat/completions` | Standard OpenAI-compatible HTTP endpoint (Ollama, vLLM, OpenAI) OR TypeSafe AI System One endpoint (`https://api.typesafe.ai/v1/systemone`). |
-| **API Key Secret** | `reactor-api-key` | String | No | `sk-not-needed-for-local` | Authentication token or encrypted secret reference. For cloud LLMs (TypeSafe, OpenAI, Groq), use encrypted references matching `secret:KEY_NAME` (managed via `bindu-studio secrets set <KEY_NAME>`). For local unauthenticated engines (Ollama, llama.cpp), use a placeholder like `ollama-local` or `sk-not-needed-for-local`. The console UI provides dynamic badges (🔐 Active Secret, 💻 Local Engine, ⚠️ Plaintext Warning) and resolves references during connection tests. |
-| **Model ID** | `reactor-model` | String | **Yes** | `qwen2.5:0.5b` | The specific model name (e.g. `qwen2.5:0.5b`, `llama3:8b`, `gpt-4o`, or `jev-latest` / `jev-1.14.0` for TypeSafe System One). |
-| **Provider (Optional)** | `provider` | String | No | *Auto* | Protocol engine (`"openai"` for System-2 chat/completions or `"typesafe"` for System-1 `/v1/systemone` calibrated decisions). Auto-detected from `api_endpoint` / `model_id` when omitted. |
-| **Questions (Optional)** | `questions` | JSON Object | No | *Auto-Compiled* | Optional question overrides (`noul`, `choice`, `score` with custom `instructions` and `criteria`). Compiled natively for `typesafe` and propagated into `system_instruction` and `json_schema` descriptions for `openai`/Ollama. |
+| **API Endpoint** | `reactor-endpoint` | URL | **Yes** | `http://localhost:11434/v1/chat/completions` | Standard OpenAI-compatible HTTP endpoint (Ollama, vLLM, OpenAI), Anthropic native Messages endpoint (`https://api.anthropic.com/v1/messages`), OR TypeSafe AI System One endpoint (`https://api.typesafe.ai/v1/systemone`). |
+| **API Key Secret** | `reactor-api-key` | String | No | `sk-not-needed-for-local` | Authentication token or encrypted secret reference. For cloud LLMs (TypeSafe, OpenAI, Anthropic, Groq), use encrypted references matching `secret:KEY_NAME` (managed via `bindu-studio secrets set <KEY_NAME>`). For local unauthenticated engines (Ollama, llama.cpp), use a placeholder like `ollama-local` or `sk-not-needed-for-local`. The console UI provides dynamic badges (🔐 Active Secret, 💻 Local Engine, ⚠️ Plaintext Warning) and resolves references during connection tests. |
+| **Model ID** | `reactor-model` | String | **Yes** | `qwen2.5:0.5b` | The specific model name (e.g. `qwen2.5:0.5b`, `qwen3.5:4b`, `claude-sonnet-4-20250514`, `gpt-4o`, or `jev-latest` / `jev-1.14.0` for TypeSafe System One). |
+| **Provider (Optional)** | `provider` | String | No | *Auto* | Protocol engine (`"openai"` for System-2 chat/completions, `"anthropic"` for native Claude `/v1/messages` with `x-api-key` and `tool_use`, or `"typesafe"` for System-1 `/v1/systemone` calibrated decisions). Auto-detected from `api_endpoint` / `model_id` when omitted. |
+| **Questions (Optional)** | `questions` | JSON Object | No | *Auto-Compiled* | Optional question overrides (`noul`, `choice`, `score` with custom `instructions` and `criteria`). Compiled natively for `typesafe` and propagated into `system_instruction` and `json_schema` descriptions for `openai`/Ollama/Anthropic. |
 | **Max Concurrency** | `reactor-concurrency` | Number | **Yes** | `1` | Max number of simultaneous asynchronous reasoning tasks spawned on the node. For Raspberry Pi/Edge nodes, set to `1` or `2` to preserve CPU/RAM. |
 | **Confidence Threshold**| `reactor-confidence`| Number | **Yes** | `0.70` | Numeric floating-point limit between `0.0` and `1.0`. Only inferences scoring above this value will be packaged and published to the mesh. |
 | **Inference Timeout (s)** | `reactor-timeout` | Number | No | `90` | Optional maximum execution time in seconds allowed for a single inference transaction (LLM reasoning and S3 media retrieval). Increase this value (e.g. to 180s) to prevent timeouts when loading heavy models on slow CPU/Edge hardware. |
 | **Hydration Timeout (s)** | `hydration_timeout` | Number | No | `10` | Optional SQL `context_query` timeout in seconds, decoupled from `inference_timeout` so slow queries fail fast with `HYDRATION_FAILED`. |
 | **Max Prompt Bytes** | `max_prompt_bytes` | Number | No | `1048576` | Optional byte limit for the rendered prompt + schema before calling the LLM; emits `PROMPT_BUDGET_EXCEEDED` if exceeded. |
 | **Max Context Tokens** | `max_context_tokens` | Number | No | *Unbounded* | Optional token budget (e.g. matching local Ollama `num_ctx`). Deterministically trims oldest `.history` rows to prevent silent server-side truncation. |
+| **Max Tokens** | `max_tokens` | Number | No | *Unset* (`2048` on Anthropic) | Optional maximum output tokens requested from the LLM. Prevents runaway generation on local models; emits `LLM_OUTPUT_TRUNCATED` if `finish_reason=length` or `stop_reason=max_tokens`. |
+| **Temperature** | `temperature` | Number | No | *Unset* | Optional sampling temperature (`0.0` to `2.0`). Lower values (e.g. `0.0`–`0.2`) improve JSON stability and determinism. |
+| **Reasoning Effort** | `reasoning_effort` | String | No | *Unset* | Optional reasoning effort hint (`"none"`, `"minimal"`, `"low"`, `"medium"`, `"high"`) forwarded to reasoning-capable models. |
+| **Disable Thinking** | `disable_thinking` | Boolean | No | `false` | Optional flag to disable extended thinking/reasoning mode (sets `reasoning_effort: "none"`, `think: false` on Ollama endpoints such as `qwen3.5`, and `thinking: {"type":"disabled"}` on native Anthropic). |
+| **Model Options** | `model_options` | JSON Object | No | *None* | Optional provider-specific parameters merged into the outgoing request body (e.g. `top_p`, `seed`, `repeat_penalty`). |
 
 ---
 
@@ -163,10 +168,10 @@ This section defines what events or schedules wake up the reactor, and how the r
 > When a reactor is triggered periodically by a `cron` schedule, there is no physical triggering message. As a result, the `payload` and `head` prompt variables are empty maps. A `context_query` (SQLite SELECT query) is **mandatory** to retrieve database state to evaluate templates and expressions.
 
 > [!IMPORTANT]
-> **Eventual Consistency Notice (Trigger Payload vs. `context_query` / `history_count`)**
+> **Temporal Isolation & Enqueue-Time Context Snapshot (`context_query` / `history_count`)**
 > Reactors are awakened **in-memory** as soon as Mochi MQTT dispatches a message, while persistence to SQLite (`v_messages`) happens asynchronously through the BadgerDB spool (`spool-sql/`, typically within `writer_flush_interval_ms = 50 ms` or longer under burst backlog).
-> - **Always reference the current event via `{{.trigger_payload}}` / `payload` / `head`**—never expect the triggering message to already appear in `context_query` / `{{.history}}`.
-> - Treat `context_query` strictly as **prior historical window** context; do not rely on read-your-own-writes across back-to-back events in a reactor chain.
+> - **Enqueue-Time Snapshot:** When a trigger arrives, Bindu snapshots `context_query` at **enqueue time** (before waiting in any inference queue) and excludes rows with `$when > trigger_when`, as well as the triggering `$id` and `$causation_id`. Queued tasks never receive readings taken *after* an alarm fired, nor treat the triggering reading as historical context.
+> - **Always reference the current event via `{{.trigger_payload}}` / `payload` / `head`**—treat `context_query` / `{{.history}}` strictly as **prior historical window** context.
 
 ---
 
@@ -310,7 +315,7 @@ When sending requests to OpenAI, Ollama, or vLLM endpoints, Bindu dynamically bu
 }
 ```
 * **Neural Token Constraint:** Constrains token sampling at the inference level, forcing the model to generate exact keys.
-* **Automatic Fallback:** If an older LLM provider returns HTTP 400 for `json_schema`, the worker automatically falls back to `"type": "json_object"` and relies on in-memory sanitization.
+* **Automatic Fallback:** If an older OpenAI-compatible provider returns HTTP 400 for `json_schema`, the worker falls back to `"type": "json_object"`. For Anthropic endpoints or providers whose 400 error indicates `response_format` / `json_object` is unsupported, Bindu strips `response_format` (or uses native `tool_use` when `provider: "anthropic"`) instead of sending `json_object`.
 
 ### 2. In-Memory Key Normalization & Dynamic Smart Aliases
 Before validating or emitting the payload:
@@ -665,10 +670,13 @@ When applying an `AISemanticReactorSet` configuration to the mesh, operators can
 bindu-studio semantic-ai-reactor validate --file ./ai_rules.json
 
 # 2. Dry-run prompt hydration, System 1 compilation, and Post-AI CEL gate (`output_condition` / `error_mapping`)
+# When running locally with --config (e.g. pre-deployment poc_message_types.json), dry-run automatically preloads
+# encrypted secrets from --base-dir (accessControlConfig.brs) to resolve secret:<KEY> pointers.
 bindu-studio semantic-ai-reactor dry-run \
   --file ./ai_rules.json \
   --reactor-id quality-inspector-slm \
-  --payload '{"item_id":"PART-102","image_score":0.72}'
+  --payload '{"item_id":"PART-102","image_score":0.72}' \
+  --base-dir ./root
 # Inspect rejected_output and simulated_error_event in JSON output when output_condition vetoes emission!
 
 # 3. Non-destructive merge of AI reactors (Recommended - Safe Upsert)

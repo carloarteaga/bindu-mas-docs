@@ -30,11 +30,11 @@ Each object inside the `fields.reactors` array defines a single independent AI r
 | Field Name | Data Type | Required | Description / Constraints |
 | :--- | :--- | :--- | :--- |
 | `reactor_id` | String | **Yes** | Unique alphanumeric identifier for the instance (e.g. `"thermal-guard"`). No spaces or special characters allowed. |
-| `api_endpoint` | URL | **Yes** | OpenAI-compatible endpoint (`"http://localhost:11434/v1/chat/completions"`) or TypeSafe System One endpoint (`"https://api.typesafe.ai/v1/systemone"`). |
-| `api_key_secret` | String | No | Bearer token for remote API gateways. For secure production use, reference encrypted secrets via `"secret:KEY_NAME"` (e.g. `"secret:TYPESAFE_API_KEY"`). Use placeholders (e.g. `"ollama-local"`) for local unauthenticated LLMs. |
-| `model_id` | String | **Yes** | Exact catalog model name on the host (e.g. `"qwen2.5-coder:0.5b"`, `"llama3:8b"`, or `"jev-latest"` / `"jev-1.14.0"` for TypeSafe System One). |
-| `provider` | String | No | Optional protocol selector: `"openai"` (System-2 Chat/Completions) or `"typesafe"` (System-1 `/v1/systemone` calibrated decisions). Auto-detected from `api_endpoint` or `model_id` if omitted. |
-| `questions` | Object | No | Optional map of question primitives (`noul`, `choice`, `score`) with `instructions` and `criteria`. Compiled natively for `typesafe` (System One) and automatically propagated into `system_instruction` and `json_schema` `description` fields for `openai`/Ollama providers. |
+| `api_endpoint` | URL | **Yes** | OpenAI-compatible endpoint (`"http://localhost:11434/v1/chat/completions"`), Anthropic native Messages endpoint (`"https://api.anthropic.com/v1/messages"`), or TypeSafe System One endpoint (`"https://api.typesafe.ai/v1/systemone"`). |
+| `api_key_secret` | String | No | Bearer or API key token for remote API gateways. For secure production use, reference encrypted secrets via `"secret:KEY_NAME"` (e.g. `"secret:TYPESAFE_API_KEY"`, `"secret:ANTHROPIC_API_KEY"`). Use placeholders (e.g. `"ollama-local"`) for local unauthenticated LLMs. |
+| `model_id` | String | **Yes** | Exact catalog model name on the host (e.g. `"qwen2.5-coder:0.5b"`, `"qwen3.5:4b"`, `"claude-sonnet-4-20250514"`, or `"jev-latest"` / `"jev-1.14.0"` for TypeSafe System One). |
+| `provider` | String | No | Optional protocol selector: `"openai"` (System-2 Chat/Completions), `"anthropic"` (native Claude `/v1/messages` with `x-api-key` and `tool_use`), or `"typesafe"` (System-1 `/v1/systemone` calibrated decisions). Auto-detected from `api_endpoint` or `model_id` if omitted. |
+| `questions` | Object | No | Optional map of question primitives (`noul`, `choice`, `score`) with `instructions` and `criteria`. Compiled natively for `typesafe` (System One) and automatically propagated into `system_instruction` and `json_schema` `description` fields for `openai`/Ollama/Anthropic providers. |
 | `max_concurrency` | Integer | **Yes** | Max concurrent asynchronous LLM tasks allowed (usually `1` or `2` for edge hardware). |
 | `trigger_message_types` | Array of Strings | **Yes** | List of message types that activate the reactor (e.g. `["FreezerTelemetry"]`). |
 | `trigger_condition` | String | No | Safe Google CEL pre-filter evaluated on CPU before executing the reactor (e.g. `"payload.temperature > -15.0"`). |
@@ -42,8 +42,13 @@ Each object inside the `fields.reactors` array defines a single independent AI r
 | `hydration_timeout` | Integer | No | Optional SQL context hydration timeout in seconds (default: `10`), decoupled from `inference_timeout`. |
 | `max_prompt_bytes` | Integer | No | Optional outgoing text prompt byte budget before calling the LLM (default: `1048576` / 1 MiB). Exceeding it emits `PROMPT_BUDGET_EXCEEDED`. |
 | `max_context_tokens` | Integer | No | Optional estimated token budget (e.g. `4096` for local Ollama `num_ctx`). When exceeded, oldest `.history` rows are deterministically trimmed before failing with `PROMPT_BUDGET_EXCEEDED`. |
+| `max_tokens` | Integer | No | Optional maximum output tokens requested from the LLM (defaults to `2048` on native Anthropic). Truncated responses emit `LLM_OUTPUT_TRUNCATED`. |
+| `temperature` | Float | No | Optional sampling temperature (`0.0` to `2.0`). |
+| `reasoning_effort` | String | No | Optional reasoning effort hint (`"none"`, `"minimal"`, `"low"`, `"medium"`, `"high"`). |
+| `disable_thinking` | Boolean | No | Optional flag to disable extended thinking/reasoning mode (sets `reasoning_effort: "none"`, `think: false` on Ollama endpoints such as `qwen3.5`, and `thinking: {"type":"disabled"}` on native Anthropic). |
+| `model_options` | Object | No | Optional provider-specific JSON parameters merged into the outgoing request body (e.g. `top_p`, `seed`). |
 | `history_count` | Integer | **Yes** | Number of previous messages of the trigger type to pull from SQLite database memory. |
-| `context_query` | SQL String | No | Parameterized SELECT query (`?`, no `{{...}}` interpolation or trailing `;`) against `v_messages`. Supports both `raw_json` envelopes and lightweight projected columns (`SELECT "$when" AS sample_time, json_extract(...) AS temp ...`). |
+| `context_query` | SQL String | No | Parameterized SELECT query (`?`, no `{{...}}` interpolation or trailing `;`) against `v_messages`. Snapshotted at **enqueue time** with temporal & self-exclusion (`$when < trigger_when`, `$id != trigger_id`, `$id != causation_id`). Supports both `raw_json` envelopes and lightweight projected columns (`SELECT "$when" AS sample_time, json_extract(...) AS temp ...`). |
 | `response_message_type` | String | **Yes** | The message type schema the LLM result is packed and published as (e.g. `"StorageRiskAssessment"`). |
 | `confidence_threshold` | Float | **Yes** | Floating threshold (`0.0` to `1.0`). Inferences below this confidence score are skipped. |
 | `mapping_template` | Object | **Yes** | Map translating LLM response fields to the output message fields. Can be `{}` for direct pass-through mode or populated for template transformation. |
@@ -157,7 +162,7 @@ AI Agents can use the following complete, validated message block as a baseline 
 `AISemanticReactorSet` executes the complete **3-Tier Deterministic Sandwich (`CEL → AI → CEL`)** atomically inside a single reactor invocation, before any candidate message reaches the mesh:
 
 1. **Pre-AI Gate (`trigger_condition`)**: Sub-microsecond CPU CEL filter decides whether to invoke the reactor at all.
-2. **Hydration, Strict Credential/Media Resolution & Inference**: Runs read-only `context_query`, resolves `secret:...` strictly in memory, fetches strict base64 media payloads, invokes LLM / System 1 (`Jev`), inspects `finish_reason` and HTTP status, runs `mapping_template` + smart alias/schema coercion + `confidence_threshold` + strict `MessageType` validation (`ValidateFullGenericMessage`).
+2. **Hydration, Strict Credential/Media Resolution & Inference**: Snapshots `context_query` at enqueue time (filtering out future `$when > trigger_when`, `$id`, and `$causation_id`), resolves `secret:...` strictly in memory, fetches strict base64 media payloads, invokes OpenAI-compat / native Anthropic (`/v1/messages`) / System 1 (`Jev`), inspects `finish_reason` / `stop_reason` and HTTP status, runs `mapping_template` + smart alias/schema coercion + `confidence_threshold` + strict `MessageType` validation (`ValidateFullGenericMessage`).
 3. **Atomic Post-AI Gate (`output_condition` + `error_mapping`)**: Evaluates `output_condition` against the **final coerced candidate fields (`output`)** alongside the raw AI output (`resp`), triggering event (`head`, `payload`), SQL context (`db`), topology (`mesh`), node config (`config`), and schema catalog (`schema`).
    - If `output_condition` evaluates to **`true`**, the event is emitted normally via `ctx.Emit`.
    - If `output_condition` evaluates to **`false`**, emission is atomically vetoed (no `response_message_type` message is emitted), `AICognitiveProfile` records `execution_status: "rejected_post_condition"`, and an `ErrorEvent` is emitted instead (default code `OUTPUT_CONDITION_REJECTED`, overridden by `error_mapping`).

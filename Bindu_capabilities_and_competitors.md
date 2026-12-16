@@ -296,6 +296,33 @@ Every Bindu MAS application is authored as a verifiable Directed Acyclic Graph (
 
 ## 6. The Objective AI Evaluation Challenge
 
+### Hands-On Verification: Bindu Evaluation Kit (`latest` — `linux/amd64` & `linux/arm64`)
+
+Beyond static architecture review, engineers and technical evaluators can run a complete self-contained Bindu Core instance (`root + node-1`) on **Linux `x86_64` (Intel N95)** or **Linux `arm64` (ARM64 gateways / Apple Silicon VMs)** in under a minute—without compiling Go or configuring external agents. The kit ships pre-configured with the industrial `grid-substation-guard` scenario (zero-token CEL gate → SLM/Mock → deterministic `ai.clamp`, causal lineage, offline OTA, and ISO/air-gap audit), producing `./EVALUATION_REPORT.md` on completion.
+
+**Download URLs (Always Latest Release):**
+* **`linux/amd64` (Intel N95 / x86_64):**
+  * Archive: https://github.com/carloarteaga/bindu-mas-docs/releases/latest/download/bindu-n95-eval-kit-linux-amd64.tar.gz
+  * SHA-256: https://github.com/carloarteaga/bindu-mas-docs/releases/latest/download/bindu-n95-eval-kit-linux-amd64.tar.gz.sha256
+* **`linux/arm64` (ARM64 / Apple Silicon Linux VMs):**
+  * Archive: https://github.com/carloarteaga/bindu-mas-docs/releases/latest/download/bindu-n95-eval-kit-linux-arm64.tar.gz
+  * SHA-256: https://github.com/carloarteaga/bindu-mas-docs/releases/latest/download/bindu-n95-eval-kit-linux-arm64.tar.gz.sha256
+
+```bash
+# Verify integrity and extract (replace amd64 with arm64 for ARM64 hosts)
+sha256sum -c bindu-n95-eval-kit-linux-amd64.tar.gz.sha256
+tar -xzf bindu-n95-eval-kit-linux-amd64.tar.gz && cd bindu-n95-eval-kit
+./bindu-eval-setup --ai-mode=mock
+./bindu-eval-sim --count 30 --interval 200ms
+./ota-offline-pack/run-ota-offline.sh
+./bindu-eval-setup --audit --test-airgap
+./bindu-eval-setup --stop
+```
+
+* **Latest Release & Artifacts:** [releases/latest](https://github.com/carloarteaga/bindu-mas-docs/releases/latest) · **Quickstart:** [`eval-kit/README.md`](https://github.com/carloarteaga/bindu-mas-docs/blob/main/eval-kit/README.md) · **Context & Internals:** [`EVAL_KIT_ARCHITECTURE_AND_CONTEXT.md`](https://github.com/carloarteaga/bindu-mas-docs/blob/main/eval-kit/EVAL_KIT_ARCHITECTURE_AND_CONTEXT.md)
+
+---
+
 Having documented the full, verified capability inventory of the Bindu Sovereign AI Fabric, we present the exact evaluation challenge for autonomous AI models, software architects, and systems analysts:
 
 > [!IMPORTANT]

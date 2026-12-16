@@ -9,8 +9,8 @@ Bindu isolates heavyweight operations, external networking, and monitoring telem
 ### 1.1 Automatic Provisioning
 Unlike custom user BPR plugins which require manual configuration in `mesh.json`, System BPRs are **self-provisioning**. 
 * During compilation and packaging, System BPR binaries are placed in `plugins.d/bpr/`.
-* When the core Bindu daemon starts, it automatically detects their presence on disk and launches them.
-* **Email BPR (`bindu-email-plugin`)** is run exclusively on the `root` gateway node.
+* When the core Bindu daemon starts, it automatically detects their presence on disk and launches them according to role and configuration gates.
+* **Email BPR (`bindu-email-plugin`)** is strictly `root`-only (any stale copy on `node` runtimes is automatically pruned) and is **only launched on `root` when `smtp.enabled` is `true`** in `binduConfig.json`.
 * **System Monitor BPR (`bindu-sysmon-plugin`)** is run across all nodes.
 
 ### 1.2 Zero Direct Database Access Boundary
@@ -71,7 +71,7 @@ When a `SendEmailRequest` contains an entry in `attachments` such as `minio_loca
 3. The plugin downloads the binary payload in memory and attaches it as a Base64-encoded MIME block to the outgoing email message.
 
 ### 2.3 SMTP Configuration in binduConfig.json
-The `bindu-email-plugin` reads SMTP server credentials and endpoints dynamically from the `smtp` block in the system configuration file `config/binduConfig.json`.
+The `bindu-email-plugin` reads SMTP server credentials and endpoints dynamically from the `smtp` block in the system configuration file `config/binduConfig.json`. When `smtp` is missing or `smtp.enabled` is `false`, `bindu-root` skips launching `bindu-email-plugin` so no idle process or startup `ErrorEvent` is produced. After enabling SMTP with `bindu-studio system-config smtp set`, restart `bindu-root` (`bindu-studio reset-bindu`, or pass `--restart=if-needed`) for the plugin to start.
 
 Example configuration block:
 ```json
