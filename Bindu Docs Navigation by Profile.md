@@ -20,6 +20,7 @@ Use this page as the entry point for the distributed docs library.
   Supporting docs: `mesh_user_guide.md`, `Bindu Studio Mesh Node Deployment.md`
 - Integration:
   `Bindu-Integration-User-Manual.md`
+  Supporting docs: `client-sdk/README.md` (Node.js & Python Leaf Client SDKs), `mobile_and_leaf_client_guide.md`, `system_mcp_bpr_user_guide.md` (MCP System BPR & AI Guardrail)
 
 ## 1) Operator (day-to-day operations)
 

@@ -21,6 +21,7 @@ Current top-level commands:
 - `license` — inspect/update installed license token.
 - `lifecycle` — product import, activation, and scheduled backup configuration (`backup config`).
 - `maintenance` — run immediate ledger pruning (`run`) and configure scheduled maintenance/retention caps (`policy show|set`).
+- `mcp-server` — validate, dry-run, merge, show, export, and reset the declarative `MCPServerSet` semantic contract (`resources`, `exposed_tools`, `subscriptions`) on `bindu-root`.
 - `mesh` — inspect/update mesh topology, live diagnostics, link/parent-seed policy (`link-policy`, `parent-seed`), and node enrollment tokens (`enrollment-tokens`).
 - `message-samples` — export persisted samples from SQL and replay them through `bindu/in`.
 - `message-types` — inspect, audit dependencies (`use`), advise retention/routing (`advise` / `advisor` / `optimize`), import, export, update, and hot-reload message types.
@@ -37,7 +38,7 @@ Current top-level commands:
 - `self-update` — update `bindu-studio` binary.
 - `semantic-ai-reactor` — validate (Pre- & Post-AI CEL ASTs, schemas, questions), dry-run (`--node`, including `output_condition` / `error_mapping` veto simulation), export, import/merge (`--move`, `--allow-duplicate`), delete, and inspect (`list --node` / `status --node`) active semantic AI reactor deployments.
 - `solution` — declarative MAS solution manifests and bundles (`MASSolutionSet`) for AI-driven deployment and cloning.
-- `system-config` — inspect and manage `binduConfig.json` through functional subcommands (`show`, `server`, `console-access`, `studio`, `logging`, `storage`, `execution`, `smtp`, `system-plugins`, `plugin-policy`, `mesh-security`) and low-level schema/transfer tools (`validate`, `get`, `set`, `plan`, `list`, `export`, `import`, `merge`).
+- `system-config` — inspect and manage `binduConfig.json` through functional subcommands (`show`, `server`, `console-access`, `studio`, `logging`, `storage`, `execution`, `smtp`, `mcp-server`, `system-plugins`, `plugin-policy`, `mesh-security`) and low-level schema/transfer tools (`validate`, `get`, `set`, `plan`, `list`, `export`, `import`, `merge`).
 
 Use this to print the live command tree from your current binary:
 

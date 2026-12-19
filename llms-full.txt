@@ -1266,8 +1266,11 @@ Bindu implements a mathematically rigorous, bounded cognitive architecture gover
 * **Dynamic Zero-RAG Context Hydration:** Eliminates the latency, vector database infrastructure, and retrieval drift of Agentic RAG. Cognitive reactors hydrate their prompt state directly from verified semantic entities in SQLite `v_messages` (e.g., the last known machine calibration, active shift operator, ambient weather) in microseconds.
 * **Zero-Plaintext Vault Secrets:** AI API keys (OpenAI, Anthropic, TypeSafe Jev) are stored encrypted in Bindu's local security vaults. Keys are never hardcoded in JSON configuration files, git repositories, or exported bundles, and are injected directly into reactor memory at invocation time.
 * **BPR External Process Plugin Contract:** Computer vision models (YOLOX-S, YOLOv8) and native C++ inference engines (ONNX Runtime) execute as **isolated OS processes**. Communication occurs strictly via standard JSON over `stdin`/`stdout`. A crash or memory leak in a C++ neural inference library can never crash the Bindu Go engine or disrupt mesh routing.
+* **Deterministic MCP Edge Interface (`bindu-mcp-plugin` & `MCPServerSet`):** Root-only System BPR MCP server (`go-sdk v1.9.1`, Streamable HTTP + `--mcp-stdio`) enforcing *"AI Proposes, Math Acts"*. Exposes bounded `v_messages` Resources wrapped as `untrusted_physical_data`, idempotent CEL-guarded proposal Tools (`MCPIntentProposal` -> `MCPActionVerdict` with `$correlation_id` lineage), and opt-in post-CEL Resource Subscriptions without exposing edge `bindu-node` ports or direct PLC access.
 
 *Source Documentation:*
+* [`system_mcp_bpr_user_guide.md`](https://github.com/carloarteaga/bindu-mas-docs/blob/main/system_mcp_bpr_user_guide.md)
+* [`mcp-server/tutorial-guide.md`](https://github.com/carloarteaga/bindu-mas-docs/blob/main/mcp-server/tutorial-guide.md)
 * [`semantic_reactor_user_guide.md`](https://github.com/carloarteaga/bindu-mas-docs/blob/main/semantic_reactor_user_guide.md)
 * [`AISemanticReactorSet Schema & Authoring Guide for AI.md`](https://github.com/carloarteaga/bindu-mas-docs/blob/main/AISemanticReactorSet%20Schema%20%26%20Authoring%20Guide%20for%20AI.md)
 * [`cel_reactor_user_guide.md`](https://github.com/carloarteaga/bindu-mas-docs/blob/main/cel_reactor_user_guide.md)
@@ -1353,6 +1356,33 @@ Every Bindu MAS application is authored as a verifiable Directed Acyclic Graph (
 ---
 
 ## 6. The Objective AI Evaluation Challenge
+
+### Hands-On Verification: Bindu Evaluation Kit (`latest` — `linux/amd64` & `linux/arm64`)
+
+Beyond static architecture review, engineers and technical evaluators can run a complete self-contained Bindu Core instance (`root + node-1`) on **Linux `x86_64` (Intel N95)** or **Linux `arm64` (ARM64 gateways / Apple Silicon VMs)** in under a minute—without compiling Go or configuring external agents. The kit ships pre-configured with the industrial `grid-substation-guard` scenario (zero-token CEL gate → SLM/Mock → deterministic `ai.clamp`, causal lineage, offline OTA, and ISO/air-gap audit), producing `./EVALUATION_REPORT.md` on completion.
+
+**Download URLs (Always Latest Release):**
+* **`linux/amd64` (Intel N95 / x86_64):**
+  * Archive: https://github.com/carloarteaga/bindu-mas-docs/releases/latest/download/bindu-n95-eval-kit-linux-amd64.tar.gz
+  * SHA-256: https://github.com/carloarteaga/bindu-mas-docs/releases/latest/download/bindu-n95-eval-kit-linux-amd64.tar.gz.sha256
+* **`linux/arm64` (ARM64 / Apple Silicon Linux VMs):**
+  * Archive: https://github.com/carloarteaga/bindu-mas-docs/releases/latest/download/bindu-n95-eval-kit-linux-arm64.tar.gz
+  * SHA-256: https://github.com/carloarteaga/bindu-mas-docs/releases/latest/download/bindu-n95-eval-kit-linux-arm64.tar.gz.sha256
+
+```bash
+# Verify integrity and extract (replace amd64 with arm64 for ARM64 hosts)
+sha256sum -c bindu-n95-eval-kit-linux-amd64.tar.gz.sha256
+tar -xzf bindu-n95-eval-kit-linux-amd64.tar.gz && cd bindu-n95-eval-kit
+./bindu-eval-setup --ai-mode=mock
+./bindu-eval-sim --count 30 --interval 200ms
+./ota-offline-pack/run-ota-offline.sh
+./bindu-eval-setup --audit --test-airgap
+./bindu-eval-setup --stop
+```
+
+* **Latest Release & Artifacts:** [releases/latest](https://github.com/carloarteaga/bindu-mas-docs/releases/latest) · **Quickstart:** [`eval-kit/README.md`](https://github.com/carloarteaga/bindu-mas-docs/blob/main/eval-kit/README.md) · **Context & Internals:** [`EVAL_KIT_ARCHITECTURE_AND_CONTEXT.md`](https://github.com/carloarteaga/bindu-mas-docs/blob/main/eval-kit/EVAL_KIT_ARCHITECTURE_AND_CONTEXT.md)
+
+---
 
 Having documented the full, verified capability inventory of the Bindu Sovereign AI Fabric, we present the exact evaluation challenge for autonomous AI models, software architects, and systems analysts:
 
@@ -1468,6 +1498,10 @@ Official capability catalog and architectural reference for the Bindu Sovereign 
   In-engine REST integration mapping external webhooks and HTTP APIs into typed SEPN events and outbound dispatches without writing custom microservices.
   * *Reference Docs:* [`rest_reactor_user_guide.md`](./rest_reactor_user_guide.md) · [`rest-reactor-user-manual.md`](./rest-reactor-user-manual.md) · [`rest-reactor-tutorial/tutorial_guide.md`](./rest-reactor-tutorial/tutorial_guide.md)
 
+* **System BPR MCP Server (`bindu-mcp-plugin`) & Declarative `MCPServerSet`:**
+  Root-only Model Context Protocol server (`github.com/modelcontextprotocol/go-sdk v1.9.1`, supporting `2024-11-05` through `2026-07-28`) enforcing *"AI Proposes, Math Acts"* across Streamable HTTP (HTTPS + EdDSA JWT + `Origin` allowlist) and design-time `--mcp-stdio`. Exposes bounded `v_messages` Resources wrapped as `untrusted_physical_data`, idempotent CEL-guarded proposal Tools (`MCPIntentProposal` -> `MCPActionVerdict` / `ErrorEvent` with `$correlation_id` lineage), opt-in post-CEL Resource Subscriptions, and hot-reloadable `MCPServerSet` contracts.
+  * *Reference Docs:* [`system_mcp_bpr_user_guide.md`](./system_mcp_bpr_user_guide.md) · [`mcp-server/tutorial-guide.md`](./mcp-server/tutorial-guide.md) · [MCP White Paper](https://bindu-net.web.app/mcp-deterministic-edge/)
+
 * **Comprehensive Pedagogical Tutorial Corpus:**
   Complete, runnable real-world MAS implementations:
   * **Edge CV:** Native C++ ONNX Runtime & YOLOX-S inference with on-demand bootstrap ([`edge-cv-tutorial/tutorial_guide.md`](./edge-cv-tutorial/tutorial_guide.md)).
@@ -1476,6 +1510,7 @@ Official capability catalog and architectural reference for the Bindu Sovereign 
   * **BLE Beacons:** Personnel safety and micro-location tracking ([`ble-tutorial/tutorial_guide.md`](./ble-tutorial/tutorial_guide.md)).
   * **Agroforestry Carbon:** Amazon Suzano carbon sequestration auditing ([`amazon-suzano-carbon-tutorial/tutorial_guide.md`](./amazon-suzano-carbon-tutorial/tutorial_guide.md)).
   * **Mining Fleet:** Predictive heavy machinery telemetry and maintenance dispatch ([`mining-heavy-equipment-tutorial/tutorial_guide.md`](./mining-heavy-equipment-tutorial/tutorial_guide.md)).
+  * **MCP Guardrail & Agent Simulator:** Root-only `bindu-mcp-plugin`, `MCPServerSet` contract, CEL setpoint clamping, Ollama tool-calling host, and interactive simulator ([`mcp-server/tutorial-guide.md`](./mcp-server/tutorial-guide.md)).
 
 ---
 
@@ -2699,6 +2734,88 @@ When an autonomous AI agent (such as Google Antigravity, Gemini Code Assist, Cla
 
 
 ================================================================================
+# DOCUMENT: client-sdk/README.md
+================================================================================
+
+# Bindu Leaf Client SDK (`client-sdk`)
+
+Zero-dependency Leaf Client SDKs for **Node.js (>= 18)** and **Python (>= 3.9)** to integrate public web applications (Backend-for-Frontend), backend microservices, edge services, and AI agents with Bindu over **MQTTS (TLS)** and **HTTPS SQL Query**.
+
+---
+
+## Structure
+
+```text
+client-sdk/
+├── nodejs/                        # Zero-dependency Node.js (>= 18) SDK
+│   ├── BinduClient.js             # Canonical Node.js Leaf Client (MQTTS + REST SQL)
+│   ├── mqtt_wire.js               # Zero-dependency MQTT 3.1.1 wire codec
+│   ├── examples/
+│   │   └── bff-server-example.js  # Ready-to-run HTTP BFF server
+│   ├── test/
+│   │   └── bindu_client.test.js   # Unit + real TLS integration tests (node --test)
+│   └── README.md
+├── python/                        # Zero-dependency Python (>= 3.9) SDK
+│   ├── pyproject.toml
+│   ├── bindu_client/
+│   │   ├── client.py              # BinduClient (sync/thread-safe) + AsyncBinduClient (asyncio)
+│   │   └── mqtt_wire.py           # Zero-dependency MQTT 3.1.1 wire codec
+│   ├── examples/
+│   │   └── bff_server_example.py  # Ready-to-run ThreadingHTTPServer BFF example
+│   ├── tests/
+│   │   └── test_bindu_client.py   # Unit + real TLS integration tests (unittest)
+│   └── README.md
+└── README.md                      # This multi-language overview
+```
+
+---
+
+## Why a Server-Side BFF Leaf Client?
+
+When building a **public multi-user web application** (such as an intake portal where anonymous visitors submit cases and receive AI-assisted replies), connecting end-user browsers directly to the Bindu MQTT broker introduces two risks:
+1. **Credential Exposure:** MQTT credentials would be embedded in browser JavaScript.
+2. **Cross-User Reply Visibility:** Bindu's MQTT broker authorizes subscriptions by **`MessageType` category** (not per `case_id`), so any browser client subscribed to `WebCaseReply/+/+` could see replies belonging to other visitors.
+
+Running **`BinduClient`** inside your **Node.js** or **Python** backend solves both without any broker or `authhook` changes:
+
+```mermaid
+flowchart LR
+    B1["Visitor A Browser"] -- "HTTPS POST /api/case" --> BFF["Backend Server (Node.js or Python BinduClient)"]
+    B2["Visitor B Browser"] -- "HTTPS POST /api/case" --> BFF
+    BFF -- "Single MQTTS (TLS) Connection\nUser: web-trybindu (application)\nbindu/in + WebCaseReply/+/+" --> Root["Bindu Root (Port 8883 / 1885)"]
+```
+
+- **Zero changes to Bindu Core:** The broker keeps its standard category-based ACLs and 3-level topic contract (`$type/$group/$producer`).
+- **Strict per-visitor isolation:** `requestReply()` / `request_reply()` tags each request with a unique `$correlation_id` (and optional `fields.case_id`) and resolves **only** the matching reply to the HTTP session that originated it.
+- **Zero third-party dependencies:** Both SDKs rely exclusively on language standard libraries (`tls`/`https`/`crypto` in Node.js; `ssl`/`socket`/`urllib` in Python).
+
+---
+
+## Choosing a Language Runtime
+
+| Runtime | Entrypoint | Sync / Async | Guide |
+|---|---|---|---|
+| **Node.js (>= 18)** | `BinduClient` (`nodejs/index.js`) | Promise / `async-await` | [`nodejs/README.md`](./nodejs/README.md) |
+| **Python (>= 3.9)** | `BinduClient` & `AsyncBinduClient` (`python/bindu_client`) | Thread-safe sync + `asyncio` adapter | [`python/README.md`](./python/README.md) |
+
+---
+
+## Running Both Test Suites
+
+Requires `openssl` (for ephemeral test CA/server/client certificates):
+
+```bash
+# Node.js (>= 18)
+cd public/console/docs/client-sdk/nodejs
+npm test
+
+# Python (>= 3.9)
+cd public/console/docs/client-sdk/python
+python3 -m unittest discover -s tests -v
+```
+
+
+================================================================================
 # DOCUMENT: scheduled_events_user_guide.md
 ================================================================================
 
@@ -3482,6 +3599,930 @@ curl -s -X POST http://localhost:8080/api/v1/messages/sql \
 
 
 ================================================================================
+# DOCUMENT: system_mcp_bpr_user_guide.md
+================================================================================
+
+# System BPR Plugin: MCP Server (`bindu-mcp-plugin`) User Guide 🤖🛡️
+
+Bindu isolates external AI protocol handling from core Go routines using **System BPR (Binary Process Reactor) Plugins**. **`bindu-mcp-plugin`** exposes Bindu's deterministic edge substrate to external AI models, coding assistants, and local SLMs via the **Model Context Protocol (MCP)** — enforcing *"AI Proposes, Math Acts"* through Google CEL guardrails and immutable SQLite WAL lineage (`$correlation_id`).
+
+---
+
+## 1. Overview & Architecture
+
+### 1.1 Self-Provisioning & Conditional Activation
+Like [`bindu-email-plugin`](./system_email_bpr_user_guide.md), `bindu-mcp-plugin` is a **root-only System BPR Plugin**:
+* Packaged automatically inside `plugins.d/bpr/bindu-mcp-plugin/1.0.0/` for `root` distributions (any stale copy on `node` runtimes is automatically pruned).
+* Conditionally launched **only on `root`** when `mcp_server.enabled` is `true` in `binduConfig.json`. When `mcp_server` is omitted or `enabled: false` (default), `bindu-root` skips spawning the process and opens zero MCP HTTP ports.
+* Monitored natively via `MessageState` (`fields.system_plugins`) and the built-in `system_hardware_monitor` CEL watchdog.
+
+### 1.2 Dual Operation Modes (*Runtime* vs. *Design-Time*)
+
+| Mode | Invocation | Transport | Purpose |
+|---|---|---|---|
+| **Runtime (System BPR)** | Spawned automatically by `bindu-root` (`BINDU_PLUGIN_TOKEN` present) | **Streamable HTTP** over HTTPS (`mcp_server.bind:port/endpoint_path`), southbound `bpr/v1` (`stdin/stdout`) + `ctx.QueryReadOnly` | Exposes bounded `v_messages` **Resources** and CEL-guarded **Tools** (`MCPIntentProposal` -> `CELReactor` -> `MCPActionVerdict` / `ErrorEvent`). |
+| **Design-Time (`stdio`)** | Launched by Antigravity, Gemini CLI, Claude Code, or Cursor with `--mcp-stdio` | **MCP `stdio`** (JSON-RPC 2.0 on `stdin/stdout`, logs strictly to `stderr`) | Exposes Studio validators (`validate_message_types`, `cel_reactor_validate`, `cel_reactor_dry_run`, `semantic_reactor_dry_run`, `solution_validate`) and read-only [`BINDU.md`](./BINDU.md). |
+
+### 1.3 Zero Direct Database & Zero Direct Actuator Boundary
+* `bindu-mcp-plugin` **never** opens SQLite files directly on disk (`data/`) and **never** writes directly to PLCs, Modbus TCP, or UHF RFID readers.
+* **Resources** query `v_messages` strictly via Bindu's authenticated REST SQL API (`ctx.QueryReadOnly`) with parameterized queries, `LIMIT` caps (`<= 100`), short-TTL in-memory caching, and `untrusted_physical_data` wrapping against indirect prompt injection.
+* **Tools** emit `MCPIntentProposal` through BPR `ctx.Emit`, returning only after a correlated `MCPActionVerdict` (`accepted`, `clamped`, `rejected`) or `ErrorEvent` arrives with matching `$correlation_id`.
+* **Root-Only Runtime Boundary:** `bindu-mcp-plugin` never runs on edge `bindu-node` instances (`allowedRoles: ["root"]`, enforced in `bprplugins` and `runtime_helpers.go`).
+
+---
+
+## 2. MCP Protocol Support Matrix & Alignment with Bindu
+
+Built on the official **`github.com/modelcontextprotocol/go-sdk v1.9.1`** (supporting protocol revisions `2024-11-05` through `2026-07-28`), `bindu-mcp-plugin` strictly follows a **"no fake capabilities"** policy: `initialize` only advertises primitives backed by deterministic code in each mode.
+
+### 2.1 Supported Standard Server Profile
+
+| MCP Feature | Status | Behavior & Bindu Alignment |
+|---|---|---|
+| **Transports & Lifecycle** (`initialize`, `ping`, `server/discover`) | **Supported (100%)** | **Streamable HTTP** (`ModeRuntime`, `bindu-root` only) with TLS/mTLS, EdDSA JWT, `Origin` allowlist, `MaxRequestBodyBytes`, `PropagateRequestCancellation: true`, and `http.Server` `WriteTimeout: 120s` (selectively cleared per-request via `http.NewResponseController(w).SetWriteDeadline(time.Time{})` only on authenticated `GET` SSE streams within `max_sse_streams_per_caller`, keeping `120s` active on `POST` and rejected traffic); plus **`stdio`** (`--mcp-stdio`, `ModeDesign`). |
+| **`Instructions` & Honest Capabilities** | **Supported (100%)** | Sends model `Instructions` explaining CEL admission guardrails and `untrusted_physical_data`; omits `Logging` (`nil`) and `Tools` when disabled; sets `ListChanged: false` and advertises `Subscribe: true` strictly in `ModeRuntime`/`ModeAll` when `mcp_server.subscriptions.enabled=true` on `root`. |
+| **Tools** (`tools/list`, `tools/call`, JSON Schema, `ToolAnnotations`) | **Supported (100%)** | Read-only SQL query tools, CEL-guarded proposal tools (`MCPIntentProposal` -> `MCPActionVerdict` / `ErrorEvent`), and offline `bindu-studio` validators (`ModeDesign`). |
+| **Resources & Templates** (`resources/list`, `resources/templates/list`, `resources/read`) | **Supported (Bounded Read)** | Read-only parameterized queries over `v_messages` via `ctx.QueryReadOnly` with `LIMIT <= 100`, `TTLQueryCache`, secret redaction, and `untrusted_physical_data` wrapping. |
+| **Prompts** (`prompts/list`, `prompts/get`) | **Supported (100%)** | Structured triage/authoring prompts: `diagnose_node_incident`, `audit_rfid_discrepancy`, and (design-time) `author_cel_guardrail`. |
+| **Pagination** (`PageSize: 50`, `nextCursor`) | **Supported (100%)** | Cursor-based pagination across `tools/list`, `resources/list`, `resources/templates/list`, and `prompts/list`. |
+| **Progress Notifications** (`notifications/progress`) | **Supported (100%)** | Emits real milestones when the client supplies a `progressToken`: `0.25` (`MCPIntentProposal` emitted with `$correlation_id`), `0.75` (if reconciling `v_messages` on timeout), and `1.0` (verdict/status resolved). |
+| **Cancellation** (`notifications/cancelled`) | **Supported (100%)** | Propagates cancellation into `SubmitProposal` (`<-ctx.Done()`) and HTTP request handlers (`PropagateRequestCancellation: true`). |
+| **Resource Subscriptions** (`resources/subscribe`, `resources/unsubscribe`, `subscriptions/listen`, `notifications/resources/updated`) | **Supported (Opt-In `root`-Only)** | Disabled by default (`Subscribe: false`, returns `-32601`). When enabled on `root` (`mcp_server.subscriptions.enabled: true`), `bindu-mcp-plugin` consumes **only** terminal post-CEL `MessageType` signals (`MCPResourceSignal` and whitelisted `subscriptions.rules`), coalesces notifications non-blockingly, invalidates `TTLQueryCache`, enforces per-session/SSE-stream quotas, and preserves `http.Server.WriteTimeout: 120s` for `POST`/non-SSE traffic. Never advertised or enabled in `--mcp-stdio` or on `bindu-node`. |
+| **Autocompletion** (`completion/complete`) | **Supported (100%)** | Scope-checked (`mcp:resources:read`), SQL-safe (`ValidateSafeIdentifier`), capped at `20` values (`Total`, `HasMore`) for prompt arguments and URI template parameters (`node_id`, `reader_id`, `device_id`, `correlation_id`, `window_minutes`, `input_type`, `output_type`). Disabled templates return empty results. |
+
+### 2.2 Intentionally Disabled / Excluded Capabilities
+
+To avoid misleading strict MCP clients (Claude, Gemini CLI, Antigravity, Cursor, Ollama hosts) or compromising Bindu's edge reliability:
+* **Dynamic `listChanged` (`notifications/*/list_changed`):** Set to `false` because exposed tools, resources, and prompts are fixed per startup configuration.
+* **`logging/setLevel` / `notifications/message`:** Capability intentionally omitted (`nil`; also deprecated toward MCP `2026-07-28` SEP-2577). Operational faults emit native Bindu `ErrorEvent` records.
+* **Client-Initiated Primitives (`sampling/createMessage`, `elicitation/create`, `roots/list`):** Not used; Bindu's deterministic edge kernel never requests LLM inference back from an external client.
+
+### 2.3 How MCP Aligns with Bindu's Architecture
+1. **Bounded Context Compilation (`Resources` + `completion/complete`):** Exposes filtered `v_messages` state, causal lineage, and active node/device identifiers within strict row/byte budgets instead of raw DB dumps.
+2. **Cognitive Admission Control ("AI Proposes, Math Acts"):** Every mutating `tools/call` becomes an `MCPIntentProposal` evaluated in sub-microsecond CEL memory, producing an immutable `$correlation_id` proof trail and deterministic `accepted` / `clamped` / `rejected` verdict.
+3. **BPR Process Isolation & Edge Safety:** Isolating HTTP/TLS/JSON-RPC inside a `root`-only BPR child process keeps `bindu-root` routing/storage deterministic and leaves `bindu-node` completely free of northbound MCP ports.
+
+---
+
+## 3. System Message Contracts (`MCPIntentProposal` & `MCPActionVerdict`)
+
+#### `MCPIntentProposal` (Ingress Intent Emitted by `bindu-mcp-plugin`)
+* **`tool_name`** (`string`, required): Whitelisted MCP tool identifier (e.g. `propose_breaker_setpoint`).
+* **`caller_id`** (`string`, required): Authenticated external MCP client ID.
+* **`target_node`** (`string`, optional): Target gateway node ID registered in `mesh.json` (sets `$node-dest`; use `"root"` on single-node deployments without child nodes).
+* **`target_action`** (`string`, required): Semantic action evaluated by downstream CEL reactors.
+* **`idempotency_key`** (`string`, optional): Caller deduplication key preventing duplicate execution on LLM retries. Retained in-memory in `RuntimeDispatcher` (keyed by `caller_id::tool_name::idempotency_key`, bounded to `2048` entries) for `mcp_server.execution.idempotency_window_seconds` (default `300s`; `0` disables caching). Only terminal verdicts (`status != "timeout_pending"`) are cached: retries within the window do **not** re-emit `MCPIntentProposal` and instead replay the **previously audited `MCPActionVerdict`** with the original `$correlation_id` (not an error; cache resets if `bindu-mcp-plugin` restarts).
+* **`proposed_fields`** (`json`, required): Schema-validated arguments proposed by the AI model.
+
+#### `MCPActionVerdict` (Deterministic Egress Verdict Consumed by `bindu-mcp-plugin`)
+* **`tool_name`** (`string`, required): Originating MCP tool name.
+* **`status`** (`string`, required, enum `accepted | clamped | rejected`): Deterministic outcome from CEL.
+* **`reason`** (`string`, optional): Human-readable guardrail explanation.
+* **`reactor_id`** (`string`, optional): CEL reactor identifier that issued the verdict.
+* **`applied_fields`** (`json`, optional): Final accepted or clamped values applied downstream.
+
+#### `MCPResourceSignal` (Terminal CEL Anomaly Signal Consumed by `bindu-mcp-plugin` on `root`)
+* **`resource_uri`** (`string`, required): Subscribed MCP resource URI affected by this signal.
+* **`trigger_type`** (`string`, optional): Terminal CEL trigger identifier (e.g. `GridAnomalyTrigger`).
+* **`severity`** (`string`, optional, enum `info | warning | critical`): Deterministic alert severity.
+* **`correlation_id`** (`string`, optional): Causal `$correlation_id` linking back to `v_messages`.
+* **`summary`** (`string`, optional): Bounded sanitized reason for waking the MCP host.
+
+---
+
+## 4. Exposed MCP Primitives
+
+### 4.1 Resources & Resource Templates (Read-Only Bounded Context)
+* `bindu://mesh/topology` — Active node presence records (`NodePresence`, `ParentPresence`).
+* `bindu://mesh/health` — Bounded `MessageState` heartbeats across mesh nodes.
+* `bindu://schemas/message-types` — Registered Bindu `MessageType` definitions.
+* `bindu://nodes/{node_id}/telemetry/latest` — Recent `v_messages` rows for `node_id`.
+* `bindu://rfid/{reader_id}/proximity` — Filtered UHF RFID proximity records for `reader_id`.
+* `bindu://plc/{device_id}/telemetry` — Bounded PLC/substation telemetry for `device_id`.
+* `bindu://audit/lineage/{correlation_id}` — Full causal chain (`$id`, `$causation_id`, `$trace`, `$trace_timing`).
+* `bindu://docs/BINDU.md` *(design-time `stdio` only)* — Read-only MAS Creator Handbook.
+
+### 4.2 Tools & Prompts
+* **Runtime Query Tools (`readOnlyHint: true`):** `query_recent_events`, `list_error_events`, `explain_correlation` (require `mcp:resources:read` scope).
+* **Runtime Proposal Tools (`readOnlyHint: false`):** Configured declaratively in `MCPServerSet` (`fields.tools.exposed_tools[]`, require declared `required_scopes`).
+* **Design-Time Studio Tools (`--mcp-stdio`):** `validate_message_types`, `cel_reactor_validate`, `cel_reactor_dry_run`, `semantic_reactor_dry_run`, `solution_validate`.
+* **Prompts:** `diagnose_node_incident`, `audit_rfid_discrepancy`, and *(design-time)* `author_cel_guardrail`.
+* **Autocompletion (`completion/complete`) & Progress (`notifications/progress`):** Prompt arguments and template variables (`{node_id}`, `{reader_id}`, `{device_id}`, `{correlation_id}`) support prefix completion (`<= 20` values), and proposal `tools/call` requests with a `progressToken` stream real `$correlation_id` execution milestones.
+
+---
+
+## 5. Host Infrastructure (`binduConfig.json`) vs. Declarative `MCPServerSet` Artifact
+
+Bindu separates node-level network/auth infrastructure from the hot-reloadable semantic contract:
+- **Host Infrastructure (`binduConfig.json` via `bindu-studio system-config mcp-server`)**: `enabled`, `bind`, `port`, `endpoint_path`, `tls`, `auth.clients` (Ed25519 keys in vault), and `execution` bounds.
+- **Declarative Semantic Contract (`MCPServerSet` via `bindu-studio mcp-server` and Console UI `/console/mcp-server`)**: `resources`, `tools`, and `subscriptions` (`Routing: ["local"]`, `RetentionMode: "count"`, `RetentionValue: 1`, `$producer: "root"`). Applying an `MCPServerSet` hot-reloads `bindu-mcp-plugin` without restarting `bindu-root`.
+
+### 5.1 Host Configuration (`binduConfig.json`)
+
+```bash
+# 1. Inspect effective defaults (enabled=false by default)
+bindu-studio system-config mcp-server show
+
+# 2. Enable Streamable HTTP endpoint on loopback with EdDSA JWT authentication
+bindu-studio system-config mcp-server set \
+  --enabled=true \
+  --bind 127.0.0.1 \
+  --port 8443 \
+  --endpoint-path /mcp \
+  --auth-mode eddsa_jwt \
+  --yes
+
+# 3. Authorize an external MCP client (store public key in vault via secrets set)
+bindu-studio secrets set MCP_CLIENT_OPS_PUB --value "<BASE64_ED25519_PUB>" --yes
+bindu-studio system-config mcp-server clients add \
+  --caller-id agent-ops-01 \
+  --public-key-secret MCP_CLIENT_OPS_PUB \
+  --scopes mcp:resources:read,mcp:tools:propose \
+  --rate-limit-per-min 60 \
+  --max-concurrent-calls 4 \
+  --yes
+
+# 4. Restart bindu-root once when changing host bind/port/TLS/auth so BPRManager spawns bindu-mcp-plugin
+bindu-studio reset-bindu --auth console:StrongPass123 --yes
+```
+
+### 5.2 Semantic Contract (`MCPServerSet` CLI & Console `/console/mcp-server`)
+
+```bash
+# Validate, dry-run, and merge declarative MCPServerSet (resources, tools, subscriptions)
+bindu-studio mcp-server validate --file ./public/console/docs/mcp-server/poc_mcp_server.json
+bindu-studio mcp-server dry-run --file ./public/console/docs/mcp-server/poc_mcp_server.json
+bindu-studio mcp-server merge --file ./public/console/docs/mcp-server/poc_mcp_server.json --yes --auth console:StrongPass123
+
+# Inspect active singleton contract or export/reset
+bindu-studio mcp-server show --auth console:StrongPass123
+bindu-studio mcp-server export --out-path ./mcp-server-backup.json --auth console:StrongPass123
+```
+
+You can also inspect host status and edit/apply `MCPServerSet` visually in the Web Console at `http://localhost:8080/console/index.html#mcp-server`.
+
+> [!IMPORTANT]
+> **Root-Only Enforcement (`allowedRoles: ["root"]`) & CLI Behavior:**
+> * `bindu-studio system-config mcp-server` validates schema/security fields (`binduConfig.json`) cleanly so `root` configurations can be authored and validated with `bindu-studio system-config validate`.
+> * Running these CLI commands on a `bindu-node` host will **never** start an MCP listener: `bindu-node` distributions exclude/prune `bindu-mcp-plugin` (`syncSystemBPRPluginsAt`), and even if `mcp_server.enabled: true` is present in `binduConfig.json`, `bindu-node` runtime enforces `allowedRoles: ["root"]` (`bpr.system_plugin.skipped` with `reason=role_not_root` and `bpr.plugin.role_disallowed`) and refuses to spawn or register the plugin.
+>
+> **Security & Ollama Integration:**
+> * Never reuse the internal mesh CA (`runtime/tls/ca.crt`) as `tls.client_ca_file` for external MCP clients; use a dedicated external CA when enabling `client_auth=require_and_verify`.
+> * Local SLMs in **Ollama** (`qwen2.5`, `qwen3`, `llama3.1`, `mistral`) connect via a lightweight MCP Host bridge translating `/api/chat` `tool_calls` into `tools/call` — see the executable simulator in [`mcp-server/simulate_mcp_agent.go`](./mcp-server/simulate_mcp_agent.go).
+
+---
+
+## 6. Error Events & Triage
+
+| Error Code | Severity | Cause | Remediation |
+|---|---|---|---|
+| `MCP_CONFIG_READ_FAILED` | `error` | `binduConfig.json` missing or unreadable by `bindu-mcp-plugin`. | Verify `config/binduConfig.json` permissions and `BINDU_CONFIG_PATH`. |
+| `MCP_CONFIG_INVALID` | `error` | `mcp_server` failed semantic/security validation (e.g. non-loopback bind without TLS/auth). | Run `bindu-studio system-config validate` and inspect `bindu-studio system-config mcp-server show`. |
+| `MCP_TLS_INIT_FAILED` | `error` | Custom TLS cert/key or `client_ca_file` unreadable/invalid. | Check paths in `mcp_server.tls.*` or switch to `--tls-mode auto`. |
+| `MCP_LISTEN_FAILED` | `error` | Port `mcp_server.port` already in use or bind address unavailable. | Change port via `bindu-studio system-config mcp-server set --port <PORT> --yes`. |
+| `MCP_SERVER_INIT_FAILED` | `error` | Unresolved `secret:<KEY>` or invalid Ed25519 key in `mcp_server.auth.clients`. | Verify vault entry via `bindu-studio secrets get <KEY>` and `bindu-studio system-config mcp-server clients list`. |
+| `MCP_HTTP_SERVE_FAILED` | `error` | Runtime Streamable HTTP listener terminated unexpectedly. | Inspect `bindu-root` logs and restart service (`bindu-studio reset-bindu`). |
+
+---
+
+## 7. Next Steps & Interactive Tutorial
+Proceed to the [MCP Server Deterministic Guardrail Tutorial](./mcp-server/tutorial-guide.md) (and [Architectural Plan](./mcp-server/tutorial-plan.md)) to deploy the substation CEL safety guardrail and run the prompt-capturing MCP Agent Simulator (`simulate_mcp_agent.sh`) with `--llm mock` or `--llm ollama`.
+
+
+================================================================================
+# DOCUMENT: mcp-server/tutorial-guide.md
+================================================================================
+
+# Bindu MCP Server Tutorial Guide — Deterministic Guardrail & Client Agent Simulator
+
+This guide explains how the **Model Context Protocol (MCP)** works inside **Bindu**, how to enable the **`bindu-mcp-plugin`** System BPR Plugin via `bindu-studio system-config mcp-server`, how to manage the declarative `MCPServerSet` contract via `bindu-studio mcp-server`, how to connect **Ollama** or IDE/CLI clients (`Antigravity`, `Gemini CLI`, `Claude Code`, `Cursor`), and how to run the **`simulate_mcp_agent.go`** simulator.
+
+---
+
+## 1. Key Concepts for Users and AI Agents
+
+### 1.1. What operations can an agent perform over MCP?
+MCP is **not limited** to `GET`/`PUT`. It exposes two complementary JSON-RPC 2.0 primitives:
+- **`resources/list` and `resources/read` (Bounded Context):** Equivalent to safe reads (`bindu://mesh/topology`, `bindu://nodes/{node_id}/telemetry/latest`, `bindu://audit/lineage/{correlation_id}`) backed by parameterized SQL over `v_messages` with a fixed `LIMIT` and `untrusted_physical_data` wrapping against *indirect prompt injection*.
+- **`tools/list` and `tools/call` (Commands with Deterministic CEL Guardrail):** Equivalent to JSON-Schema-typed RPC calls (`propose_breaker_setpoint`, `query_recent_events`, `list_error_events`). In Bindu, **a tool never writes directly to a PLC**: it emits `MCPIntentProposal` onto the internal bus where **Google CEL** reactors approve, clamp, or veto the intent before touching hardware.
+
+### 1.2. How does a natural-language prompt use `mcp_server`?
+The user does not write JSON or special commands in the prompt:
+1. The MCP client is configured once with Bindu's endpoint (`mcpServers` in *design-time* `stdio` or the Streamable HTTP URL in *runtime*).
+2. Upon connecting, the client calls `tools/list` and `resources/list` and injects the schemas into the model's context.
+3. When you write:
+   > *"Check substation-1 telemetry and, if it exceeds 75 °C, propose a breaker setpoint of 18.0 kV."*
+   the model reads `bindu://nodes/substation-1/telemetry/latest` (`resources/read`) and then calls `propose_breaker_setpoint` (`tools/call`). Bindu CEL applies the guardrail (`clamp` to `14.5 kV`) and returns the `$correlation_id`.
+
+### 1.3. Does Ollama support MCP?
+`ollama serve` does not speak MCP on its own, but models with *tool calling* (`qwen2.5`, `qwen3`, `llama3.1`, `llama3.2`, `mistral`) work with Bindu MCP through an **MCP Host bridge** connecting Ollama's `POST /api/chat` to `github.com/modelcontextprotocol/go-sdk/mcp`. The **`simulate_mcp_agent.go`** simulator in this tutorial implements that exact bridge (as well as a GPU-free `--llm mock` mode).
+
+### 1.4. Current MCP Protocol Coverage and Bindu Alignment
+Built on **`github.com/modelcontextprotocol/go-sdk v1.9.1`** with an **honest capabilities** policy (nothing advertised without real code backing it), Bindu's MCP server runs at *runtime* **exclusively on `bindu-root`** (never on `bindu-node`) and supports:
+- **Transports & Lifecycle:** `Streamable HTTP` (HTTPS + EdDSA JWT + `Origin` validation + intact `WriteTimeout: 120s`) on `bindu-root` and `stdio` (`--mcp-stdio`) in *design-time*.
+- **Full Standard Query/Action Primitives:** `Tools` (JSON Schema + `ToolAnnotations`), `Resources` + `ResourceTemplates`, `Prompts`, pagination (`PageSize: 50` / `nextCursor`), cancellation (`notifications/cancelled`), real progress reporting in `tools/call` (`notifications/progress` bound to the `$correlation_id` of `SubmitProposal`), and safe autocompletion (`completion/complete` up to `20` values from `v_messages` and `SystemMessageTypes`).
+- **CEL-Filtered Reactive Subscriptions (`opt-in`, `bindu-root` only):** By default `subscriptions.enabled` in `MCPServerSet` is `false` (`Subscribe: false`, returns `-32601`). When enabled on `root`, `bindu-mcp-plugin` consumes only post-CEL terminal `MessageType` signals (`MCPResourceSignal` or rules in `subscriptions.rules`), skips raw and intermediate telemetry in `executioneng`, invalidates `TTLQueryCache`, and emits `notifications/resources/updated` without blocking `bpr/v1`; `http.Server.WriteTimeout: 120s` continues protecting all `POST`/non-SSE traffic, and only authenticated `GET` SSE streams (within `max_sse_streams_per_caller`) clear their write deadline via `http.ResponseController.SetWriteDeadline(time.Time{})`.
+- **Retry Idempotency (`idempotency_key`):** Terminal verdicts (`accepted` / `clamped` / `rejected`, never `timeout_pending`) are retained in memory in `RuntimeDispatcher` by `(caller_id, tool_name, idempotency_key)` for `execution.idempotency_window_seconds` (default `300s`). A retry within that window does **not** re-emit `MCPIntentProposal` and instead returns the exact **previous `MCPActionVerdict`** with the original `$correlation_id`.
+- **Deterministic Alignment:** `Instructions` warns that physical data under `untrusted_physical_data` are observations (never instructions) and no tool bypasses CEL; `Logging` and `listChanged` are omitted/disabled (`nil`/`false`) to avoid advertising fake capabilities.
+
+---
+
+## 2. Step-by-Step Setup with `bindu-studio`
+
+MCP configuration cleanly separates:
+1. **Host Infrastructure (`binduConfig.json` via `bindu-studio system-config mcp-server`):** enablement (`enabled`), `bind`, `port`, `endpoint_path`, TLS, `execution` bounds, and authorized Ed25519 clients (`clients`).
+2. **Declarative Semantic Contract (`MCPServerSet` in `poc_mcp_server.json` via `bindu-studio mcp-server` or `/console/mcp-server`):** `resources`, `tools`, and `subscriptions` (global singleton on `root`, `routing: ["local"]`, `retentionValue: 1`, with live hot-reload).
+
+### Step 1: Configure host settings in `binduConfig.json` (`bindu-root` only)
+By default `mcp_server.enabled` is `false` (the plugin neither starts nor opens ports). While `bindu-studio system-config mcp-server` allows editing `binduConfig.json`, the runtime on **`bindu-node` never starts `bindu-mcp-plugin`** (`allowedRoles: ["root"]`, automatic pruning and `role_not_root`): enable it only on **`bindu-root`**:
+
+```bash
+# 1. Inspect current state (default enabled=false)
+go run ./cmd/bindu-studio system-config mcp-server show
+
+# 2. Enable Streamable HTTP on loopback with EdDSA JWT
+go run ./cmd/bindu-studio system-config mcp-server set \
+  --enabled=true \
+  --bind 127.0.0.1 \
+  --port 8443 \
+  --endpoint-path /mcp \
+  --auth-mode eddsa_jwt \
+  --yes
+
+# 3. Register an authorized client (in production, prefer --public-key-secret <KEY> from the secrets vault)
+go run ./cmd/bindu-studio secrets set MCP_CLIENT_SIM_PUB --value "<BASE64_ED25519_PUB>" --yes
+go run ./cmd/bindu-studio system-config mcp-server clients add \
+  --caller-id sim-agent \
+  --public-key-secret MCP_CLIENT_SIM_PUB \
+  --scopes mcp:resources:read,mcp:tools:propose \
+  --rate-limit-per-min 60 \
+  --max-concurrent-calls 4 \
+  --yes
+
+# 4. Restart bindu-root once after changing host bind/port/TLS/auth so BPRManager spawns bindu-mcp-plugin
+go run ./cmd/bindu-studio reset-bindu --auth console:StrongPass123 --yes
+```
+
+### Step 2: Validate, certify (`dry-run`), and deploy `MCPServerSet` + MAS artifacts
+
+```bash
+# Validate declarative artifacts (including poc_mcp_server.json and solution_mcp_guardrail.json)
+go run ./cmd/bindu-studio message-types validate --base-dir . --config ./public/console/docs/mcp-server/poc_message_types.json
+go run ./cmd/bindu-studio mcp-server validate --base-dir . --file ./public/console/docs/mcp-server/poc_mcp_server.json --message-types ./public/console/docs/mcp-server/poc_message_types.json
+go run ./cmd/bindu-studio cel-reactor validate --base-dir . --file ./public/console/docs/mcp-server/poc_cel_reactor_config.json --message-types ./public/console/docs/mcp-server/poc_message_types.json
+go run ./cmd/bindu-studio solution validate --base-dir . --file ./public/console/docs/mcp-server/solution_mcp_guardrail.json
+
+# Dry-run MCPServerSet (prints compiled summary without mutating ledger) and CEL reactor dry-run
+go run ./cmd/bindu-studio mcp-server dry-run --base-dir . --file ./public/console/docs/mcp-server/poc_mcp_server.json
+go run ./cmd/bindu-studio cel-reactor dry-run --base-dir . --file ./public/console/docs/mcp-server/poc_cel_reactor_config.json --message-types ./public/console/docs/mcp-server/poc_message_types.json \
+  --payload '{"$type":"MCPIntentProposal","tool_name":"propose_breaker_setpoint","caller_id":"sim-agent","target_node":"substation-1","target_action":"propose_breaker_setpoint","proposed_fields":{"target_kv":18.5}}'
+
+# Deploy all tutorial artifacts (or manage MCPServerSet visually at http://localhost:8080/console/index.html#mcp-server)
+./public/console/docs/mcp-server/deploy_mcp_tutorial.sh
+```
+
+---
+
+## 3. Run the MCP Client Agent Simulator (`simulate_mcp_agent.go`)
+
+The simulator acts as a **real MCP client** using `go-sdk/mcp`. It can connect to:
+- An active `bindu-mcp-plugin` over **Streamable HTTP** (`--endpoint https://127.0.0.1:8443/mcp`)
+- Or in **Design-Time `stdio`** mode (`--transport stdio --stdio-bin ./bin/bindu-mcp-plugin`)
+
+### Mode A — Deterministic simulator without an external LLM (`--llm mock`)
+Ideal for testing the MCP pipeline, prompt capture, and `resources/read` + `tools/call` without a GPU:
+
+> [!NOTE]
+> **`target_node` and `$node-dest` Routing:** `bindu-mcp-plugin` maps `target_node` to `$node-dest` on the emitted `MCPIntentProposal`. On a single-node `bindu-root` deployment (with no child nodes in `mesh.json`), target `root`. Use an edge node ID such as `substation-1` only when that node is enrolled in `mesh.json`.
+
+```bash
+./public/console/docs/mcp-server/simulate_mcp_agent.sh \
+  --endpoint https://127.0.0.1:8443/mcp \
+  --token "<JWT_EDDSA>" \
+  --insecure-tls \
+  --llm mock \
+  --prompt "Check root and set the breaker to 18.5 kV"
+```
+
+### Mode B — Interactive prompt capture with Ollama (`--llm ollama`)
+Make sure you have a *tool-calling* model pulled in Ollama (`ollama pull qwen2.5:7b`):
+
+```bash
+./public/console/docs/mcp-server/simulate_mcp_agent.sh \
+  --endpoint https://127.0.0.1:8443/mcp \
+  --token "<JWT_EDDSA>" \
+  --insecure-tls \
+  --llm ollama \
+  --ollama-model qwen2.5:7b
+```
+
+Enter prompts in the console (using `root` on single-node deployments, or an enrolled node ID such as `substation-1` in multi-node meshes), for example:
+- `List available nodes and check mesh health`
+- `Read root telemetry and propose 13.9 kV` *(verdict: `accepted`)*
+- `Propose raising root breaker setpoint to 19.2 kV` *(verdict: `clamped` to `14.5 kV`)*
+- `Propose raising root breaker setpoint to 35.0 kV` *(verdict: `rejected` by safety invariant)*
+
+### Mode C — Connecting from Antigravity / Gemini CLI / Claude Code (*Design-Time* `stdio`)
+Add to your `mcpServers` configuration:
+
+```json
+{
+  "mcpServers": {
+    "bindu-design": {
+      "command": "/path/to/bindu-mcp-plugin",
+      "args": ["--mcp-stdio", "--base-dir", "/path/to/bindu"]
+    }
+  }
+}
+```
+
+### Mode D — CEL-Filtered Reactive Subscription (`--subscribe`)
+When `subscriptions.enabled` is `true` in `MCPServerSet` on `bindu-root`, the simulator can wait for `notifications/resources/updated` events instead of polling continuously (only waking the model on real anomalies emitted by CEL):
+
+```bash
+./public/console/docs/mcp-server/simulate_mcp_agent.sh \
+  --endpoint https://127.0.0.1:8443/mcp \
+  --token "<JWT_EDDSA>" \
+  --insecure-tls \
+  --subscribe "bindu://plc/sub-1/telemetry" \
+  --llm mock
+```
+
+
+================================================================================
+# DOCUMENT: error_events_user_guide.md
+================================================================================
+
+# ❗ ErrorEvent — Centralized Error Lifecycle, Filtering & Resolution Guide
+
+## 1. Overview
+
+Bindu treats runtime, schema, plugin, reactor, and structured application errors as first-class **semantic events** (`ErrorEvent`) stored in the SQLite WAL ledger (`v_messages`) and routed bottom-up (`["local", "parent"]`) to `bindu-root`.
+
+The centralized `ErrorEvent` subsystem provides:
+1. **Guaranteed Identity (`$id`) & Single Persistence**: Every `ErrorEvent` carries a unique `$id` (`uuid` or backfilled `err-legacy-<id>`), valid `$arriveTime`, and is persisted **once** (via MQTT ingress `bindu/in`, falling back to `DBErrorReporter` only when MQTT is unavailable).
+2. **Multi-Dimensional Filtering & Resolution (`fixed` / `deleted` / `purge`)**: Operators and AI agents can inspect, filter, and resolve errors by `$id`, `$producer`, `origin_producer`, `$group`, `group_id`, `error_type`, `severity`, `topic`, `source_component`, MAS `--solution`, time window, or text search.
+3. **Immediate Diagnostics Hygiene**: Marking an `ErrorEvent` as `fixed` or `deleted` hides it **immediately** from the Console Error Events modal, `bindu-studio doctor benchmark`, `bindu-studio reactors advise`, and `bindu-studio doctor`, while preserving an audit trail (`fixed_at`, `fixed_by`, `resolution_note`) until maintenance purges it.
+4. **Automatic Go `slog` Error Hook**: Runtime `slog.Error` logs are forwarded asynchronously as `ErrorEvent`s while the MQTT publisher is active, with secret redaction, cooldown deduplication, and strict anti-recursion guards.
+5. **Full Surface Parity**: Identical filtering and resolution capabilities across the **Web Console Modal**, **`bindu-studio error-event` CLI**, and **REST API (`/api/v1/error-events*`)**.
+
+---
+
+## 2. Canonical `ErrorEvent` Schema
+
+`ErrorEvent` is a built-in system `MessageType` (`category: "system"`, `routing: ["local", "parent"]`, `persist: true`, `retentionMode: "count"`, `retentionValue: 100`, `longevity: "P7D"`).
+
+| Field | Location | Type / Values | Purpose |
+| :--- | :--- | :--- | :--- |
+| `$id` | Envelope | `string` (UUID) | Guaranteed unique identifier for targeted `inspect` and `fix`. |
+| `$producer` | Envelope | `string` | Gateway node ID that emitted the error (e.g. `root`, `node-1`). |
+| `$group` | Envelope | `string` | Routing partition (canonically `mesh`). |
+| `origin_producer` | `fields` | `string` | Actual culprit component/plugin/reactor (e.g. `bindu-sysmon-plugin`, `madridbus-emt-stop-arrives`). |
+| `group_id` | `fields` | `string` | Operational subdomain (`plugins`, `reactors`, `storage`, `security`, `mesh`, `logs`). |
+| `client_id` | `fields` | `string` | MQTT client ID or `slog:<node_id>`. |
+| `error_type` | `fields` | `string` | Machine-readable error code (e.g. `BPR_PLUGIN_SPAWN_FAILED`, `PLUGIN_MAILBOX_FULL`, `SCHEMA_INVALID`, `REST_REACTOR_FETCH_FAILED`, `LLM_QUOTA_EXCEEDED`, `OUTPUT_CONDITION_REJECTED`, `LOG_*`). |
+| `severity` | `fields` | `debug \| info \| warn \| error \| critical \| fatal` | Top-level severity (auto-normalized from payload or log level). |
+| `status` | `fields` | `active \| fixed \| deleted` | Resolution lifecycle state (`active` by default). |
+| `source_component` | `fields` | `string` | Originating subsystem (`dispatcher`, `bpr`, `cel`, `rest`, `semantic-ai`, `lifecycle`, `logger`). |
+| `topic` | `fields` | `string` | Originating topic (`bindu/in`, `bindu/plugin/...`, `bindu/logs/...`). |
+| `reason` | `fields` | `string` | Human-readable error explanation. |
+| `payload` | `fields` | `string` | Original trigger payload or structured diagnostic JSON (capped at `4096` bytes). |
+| `fixed_at` | `fields` | `date-time` (RFC3339Nano) | Timestamp when the error was marked `fixed` or `deleted`. |
+| `fixed_by` | `fields` | `string` | Authenticated operator or API user who resolved the error. |
+| `resolution_note` | `fields` | `string` | Optional audit note describing what was fixed. |
+
+---
+
+## 3. Resolution Lifecycle & Maintenance Hygiene
+
+Unlike `DashboardDefinition` or `MASSolutionSet` (where a `"deleted"` tombstone deletes the entire `($type, $group, $producer)` triplet), `ErrorEvent` uses `root` / `<node_id>` as `$producer`. Deleting an entire node triplet would wipe unrelated errors from other plugins or reactors on the same node.
+
+Instead, `ErrorEvent` resolution works per matched filter set via `DBWriter` (`sql_ctrl` lane):
+- **`fixed` (default)**: Sets `fields.status = "fixed"`, `fixed_at`, `fixed_by`, and `resolution_note`. Immediately excluded from active Console views, `doctor benchmark`, `reactors advise`, and `doctor` diagnostics, while remaining queryable with `--status fixed` / `--status all` for 24h auditability.
+- **`deleted`**: Sets `fields.status = "deleted"`. Immediately excluded from active views and physically deleted on the next `maintenance` run.
+- **`hard_delete` / `purge`**: Physically removes matching rows from SQLite immediately via `DBWriter`.
+- **Daily Maintenance**: `maintenance.RunNow` runs `PurgeResolvedErrorEvents` *before* evaluating triplet count retention — removing `status='deleted'` immediately and `status='fixed'` older than `24h`, while never wiping unrelated `active` `ErrorEvent`s on the same node.
+
+---
+
+## 4. Web Console: `❗ Error Events` Modal
+
+Open the modal from the top bar (`❗ Error Events`).
+
+1. **Filtering Toolbar**:
+   - Filter by **Status** (`Active only`, `Fixed`, `Deleted`, `All`), **Severity**, **Producer (Node)**, **Origin Producer**, **Group / Group ID**, **Error Type**, **Time Range** (`All time`, `1h`, `24h`, `7d`, `30d`), and **Search** (`reason`, `topic`, `$id`).
+   - Expand **Summary by error_type & severity** and click any badge to apply that quick filter immediately.
+2. **✏️ Edit / Fix Mode**:
+   - Click **✏️ Edit / Fix** in the modal header to reveal:
+     - Row checkboxes + **Select all visible**
+     - An optional **Resolution Note** input
+     - Bulk actions: **✅ Fix Selected**, **🗑️ Delete Selected**, **✅ Fix All Filtered (N)**, **🗑️ Delete All Filtered (N)**, and **🧹 Purge Resolved**
+     - Per-row quick buttons: **✅** (mark fixed) and **🗑️** (mark deleted).
+
+---
+
+## 5. CLI: `bindu-studio error-event`
+
+`bindu-studio error-event` (aliases: `error-events`, `errors`, `err`) exposes full parity with the Console modal and emits AI-ready JSON (`--json`).
+
+### Subcommands
+- `bindu-studio error-event list` (`ls`): List and filter ErrorEvents.
+- `bindu-studio error-event summary` (`stats`): Grouped counts by `error_type`, `severity`, `origin_producer`, `producer`, and `group_id`.
+- `bindu-studio error-event inspect <id>` (`show`, `get`): Inspect deep diagnostics, original payload, and full envelope for one `$id`.
+- `bindu-studio error-event fix` (`resolve`, `delete`, `clear`): Mark matching ErrorEvents as `fixed` (default), `deleted` (`--mark-deleted`), or hard-deleted (`--hard-delete`).
+- `bindu-studio error-event purge`: Physically remove ErrorEvents already marked `fixed` or `deleted`.
+
+### Safety & Examples
+- Bulk `fix` commands (anything beyond a single `--id`) require `--yes` unless `--dry-run` is passed.
+
+```bash
+# List active errors for a specific plugin or reactor in JSON
+bindu-studio error-event list --origin-producer bindu-sysmon-plugin --severity error --json
+
+# Show grouped counts over the last 24 hours
+bindu-studio error-event summary --range 24h
+
+# Inspect a single ErrorEvent by $id
+bindu-studio error-event inspect <error-id>
+
+# Fix a single ErrorEvent with an audit note
+bindu-studio error-event fix --id <error-id> --note "rebuilt plugin binary"
+
+# Preview which ErrorEvents match a reactor before clearing them
+bindu-studio error-event fix --origin-producer madridbus-emt-stop-arrives --dry-run
+
+# Mark all matching errors for a MAS solution as fixed
+bindu-studio error-event fix --solution coldchain-watchdog --note "schema synchronized" --yes
+
+# Mark warn-level errors older than 24h for deletion and run purge
+bindu-studio error-event fix --severity warn --older-than 24h --mark-deleted --yes
+bindu-studio error-event purge --yes
+```
+
+---
+
+## 6. REST API Endpoints
+
+All endpoints live on `bindu-root` (`console` / `studio` listeners):
+- `GET /api/v1/error-events` — Filtered list, facets, and summaries (`RequireQueryAuth` / `RequireApiReadOnlyOrAdmin`).
+- `GET /api/v1/error-events/{id}` — Single ErrorEvent inspection (`RequireQueryAuth` / `RequireApiReadOnlyOrAdmin`).
+- `POST /api/v1/error-events/fix` (alias `/resolve`) — Mark `fixed`, `deleted`, or `hard_delete`, with `dry_run` support (`RequireAdminAuth` / `RequireApiAdmin`).
+- `POST /api/v1/error-events/purge` — Physically purge `fixed`/`deleted` rows (`RequireAdminAuth` / `RequireApiAdmin`).
+
+---
+
+## 7. Automatic Go `slog` → `ErrorEvent` Hook
+
+Bindu wraps its default `slog.Handler` with `hookutils.ErrorEventSlogHandler`:
+- **Lifecycle-gated**: Disabled during early startup (`InitRuntime`), activated only after the MQTT broker and `BinduHook` start (`StartMQTTServer`), and disabled at the start of `waitForShutdown` before closing HTTP/MQTT/DBWriter.
+- **Zero-recursion & non-blocking**: Enqueues via a bounded non-blocking channel (`256`), skips internal error-pipeline prefixes (`error-event.*`, `dbwriter.*`, `db.save.failed`, `shutdown.*`) and `skip_error_event=true` / `WithSuppressLogErrorEvent(ctx)`, enforces per-signature cooldown deduplication, and redacts sensitive attribute keys (`password`, `secret`, `token`, `api_key`, `authorization`, `auth`, `key`).
+- **Benchmark isolation**: Errors originating from the `slog` hook carry `source_component: "logger"` and do not inflate agent `ERR%` in `doctor benchmark` unless an explicit `reactor_id` or `plugin_id` attribute is present.
+
+Configure via CLI (`bindu-studio system-config logging`) or under `logging.error_events` in `binduConfig.json` (validated by `public/console/schema/binduConfigurationSchema.json`):
+
+```bash
+bindu-studio system-config logging show
+bindu-studio system-config logging set \
+  --error-events-enabled true \
+  --error-events-min-level ERROR \
+  --error-events-cooldown-seconds 5 \
+  --yes
+```
+
+```json
+"logging": {
+  "level": "INFO",
+  "format": "json",
+  "retention_days": 7,
+  "max_size_mb": 500,
+  "error_events": {
+    "enabled": true,
+    "min_level": "ERROR",
+    "cooldown_seconds": 5
+  }
+}
+```
+
+---
+
+## 8. Semantic AI Reactor (`AISemanticReactorSet`) Error Codes & Custom `error_mapping`
+
+The Semantic AI Reactor (`bprplugins/semantic_orchestrator.go`, `semantic_reactor_worker.go`, and host dispatcher) emits structured `ErrorEvent` messages (`group_id: "reactors"`) across every stage of inference and Post-AI gating:
+
+| Category | `error_type` Codes | Typical Severity & Details |
+| :--- | :--- | :--- |
+| **Billing, Quota & Auth** | `LLM_QUOTA_EXCEEDED`, `LLM_AUTH_FAILED`, `LLM_SECRET_UNRESOLVED` | `critical` (`402`/billing/credit markers, `401`/`403`, or unresolved `"secret:<KEY>"` Vault pointer). |
+| **Rate Limit & Upstream Outage** | `LLM_RATE_LIMITED`, `LLM_PROVIDER_UNAVAILABLE`, `LLM_MODEL_NOT_FOUND`, `LLM_CONTEXT_LENGTH_EXCEEDED`, `LLM_HTTP_ERROR`, `LLM_CALL_FAILED` | `error` (`429` includes `retry_after`, `5xx`, `404` missing model, context overflow, network/deadline errors). |
+| **Model Output Anomalies** | `LLM_OUTPUT_TRUNCATED`, `LLM_CONTENT_REFUSED`, `LLM_DECODE_FAILED`, `LLM_INCOMPLETE_RESPONSE`, `LLM_INVALID_JSON` | `finish_reason: "length"` (`error`), `content_filter`/`refusal` (`warning`), or invalid/incomplete JSON. |
+| **Staging, Filtering & Schema** | `TRIGGER_CONDITION_EVAL_FAILED`, `HYDRATION_FAILED`, `MEDIA_RESOLUTION_FAILED`, `RESPONSE_SCHEMA_UNAVAILABLE`, `LLM_LOW_CONFIDENCE_FILTERED`, `OUTPUT_SCHEMA_VALIDATION_FAILED`, `LLM_CONCURRENCY_TIMEOUT` | Strict attachment staging failures, missing target schemas, confidence filtering, or schema validation rejection before emission. |
+| **Atomic Post-AI CEL Gate** | `OUTPUT_CONDITION_REJECTED` *(or custom code via `error_mapping`)*, `OUTPUT_CONDITION_EVAL_FAILED` | Emitted when `output_condition` vetoes candidate emission (`false`) or fails evaluation (fail-closed). |
+| **Worker / IPC Lifecycle** | `REACTOR_DISPATCH_FAILED`, `REACTOR_PROCESS_EXITED`, `EMIT_RESPONSE_FAILED` | `critical` / `error` when BPR dispatch fails or the worker process exits unexpectedly. |
+
+### Custom Domain Context via `error_mapping`
+When configuring an `AISemanticReactorSet`, an optional `error_mapping` CEL map builds domain-specific `ErrorEvent` records whenever `output_condition` evaluates to `false`:
+- **Reserved override keys:** `error_type` (or `code`), `severity`, `reason` (or `message`), `group_id`, `origin_producer`, `topic` (or `origin_topic`), `client_id`.
+- **Custom diagnostic keys:** Any additional keys are evaluated and attached as JSON fields inside `fields.payload` (`details`).
+- **Security & failure handling:** Post-AI CEL expressions execute without access to `secrets` (`IncludeSecrets: false`). If any `error_mapping` expression fails at runtime, the emission veto still holds and the error string is recorded in `details.error_mapping_errors`.
+- See [Semantic AI Reactor User Guide](./semantic_reactor_user_guide.md) and [AISemanticReactorSet Schema & Authoring Guide for AI](./AISemanticReactorSet%20Schema%20%26%20Authoring%20Guide%20for%20AI.md).
+
+
+================================================================================
+# DOCUMENT: doctor_benchmark_user_guide.md
+================================================================================
+
+# ⚡ Bindu Doctor Benchmark — Semantic Latency & Bottleneck Guide
+
+## 1. Overview & Purpose
+
+**Bindu Doctor Benchmark** measures the real-world performance of Bindu's Semantic Event Processing Network (SEPN) directly from persisted messages in the SQLite WAL ledger (`v_messages`) or exported `message-samples` snapshots.
+
+It answers four operational and architectural questions in one unified view:
+1. **Per-Agent Latency Breakdown (`cel`, `rest`, `semantic-ai`, `bpr`)**: How much time each reactor or BPR plugin spends in SQLite context hydration, expression evaluation, external I/O (HTTP / LLM inference), and IPC/runtime overhead (`p50`, `p95`, `p99`, `avg`, `max`, token usage, retries, errors, and fan-out ratio).
+2. **Node-to-Root Transit Latency (`$arriveTime - $when`)**: How long messages take to travel from edge gateways (`node-1`, `bindu-pi3-uno`, etc.) to `bindu-root`, cross-referenced with `MessagePong.rtt_ms` (`Ping RTT / 2`) to separate network latency from `routingQueue` backlog and **clock skew**.
+3. **End-to-End Semantic Flow Chains (`Type1 -> Agent1 -> Type2 -> Agent2 -> Type3`)**: Reconstructs causal execution paths defined in the [Ontology](./ontology_user_guide.md) DAG, measuring step-by-step share of E2E latency, completion rates, and drop points.
+4. **Diagnostic Bottleneck Advisor (Human & AI-Ready)**: Automatically detects anti-patterns (e.g., an LLM reactor receiving raw high-frequency telemetry without a CEL Horn Clause gate, heavy `context_query` hydration, REST retry storms, or NTP drift) and emits structured reconfiguration hints.
+
+```mermaid
+flowchart LR
+    Edge["📦 Edge Node ($when, RFC3339Nano)"] -->|"$correlation_id, $causation_id, $trace_timing"| Agent1{{"🔀 CEL / 🔌 BPR"}}
+    Agent1 -->|"mTLS MQTT (Node -> Root)"| Root["⚛️ Root Ledger ($arriveTime)"]
+    Root --> Agent2(["🧠 Semantic AI / 🌐 REST"])
+    Agent2 -->|"AICognitiveProfile / RESTExecutionProfile"| Ledger[("SQLite v_messages")]
+    Ledger --> Bench["⚡ Doctor Benchmark Engine"]
+```
+
+---
+
+## 2. Causal Lineage & Precision Envelope Contract
+
+To trace chains `MessageType1 -> Agent1 -> MessageType2 -> Agent2 -> MessageType3` with microsecond accuracy, Bindu stamps UTC `RFC3339Nano` timestamps (`$when`, `$arriveTime`) and propagates three optional envelope headers validated by `genericMessageSchema.json`:
+
+| Envelope Header | Type | Meaning |
+| :--- | :--- | :--- |
+| `"$correlation_id"` | `string` | Root `$id` of the initial event that started the causal chain. |
+| `"$causation_id"` | `string` | Immediate parent message `$id` that triggered the agent emitting this message. |
+| `"$trace"` | `array[string]` | Ordered execution markers (e.g. `["cel:temp-gate", "semantic-ai:temp-advisor", "rest:ticket-hook"]`). |
+| `"$trace_timing"` | `array[object]` | Per-agent execution spans: `{agent, kind, node, in_id, in_when, exec_ms, context_ms, out_when}`. |
+
+### Correlation Modes & Precision Safeguards (`DataQuality`)
+* **`exact`**: Reconstructed deterministically from `$correlation_id`, `$causation_id`, and `$trace_timing`.
+* **`profile_linked`**: Linked through `AICognitiveProfile.source_event_id` and `RESTExecutionProfile.source_event_id`.
+* **`heuristic` / `mixed`**: Fallback for legacy samples lacking `$causation_id`; matches `MessageType1 -> MessageType2` by `$producer` / `$node-exec` within `--match-window` (default `5s`).
+* **Non-Dilution of Legacy Samples**: When exact `$trace_timing` spans (or `RFC3339Nano` transit timestamps) exist for an agent or node, `1s`-truncated legacy samples are excluded from latency percentiles (`p50/p95/p99`) so historical `0.00ms` rounding does not distort real sub-millisecond performance.
+* **Authoritative Error Rate & Resolved `ErrorEvent` Exclusion**:
+  * Agents with authoritative execution profiles (`RESTExecutionProfile`, `AICognitiveProfile`) compute `EXECS` and `ERR%` directly from `execution_status` on the measured profile set rather than double-counting `ErrorEvent` rows on top of successful profile latencies.
+  * Active `ErrorEvent` queries are bounded independently from profile queries so error bursts never evict `RESTExecutionProfile` or `AICognitiveProfile` rows from the analysis window.
+  * `ErrorEvent` records marked `status = "fixed"` or `status = "deleted"` (via Console or `bindu-studio error-event fix`) are immediately excluded from `Summary.ErrorEvents`, agent error attribution, and advisor checks. Runtime `slog` errors (`source_component = "logger"`) without an explicit `reactor_id` or `plugin_id` do not inflate agent `ERR%`.
+* **Data Coverage Diagnostics (`skip_reasons`)**: Explains when domain messages lack `$trace_timing`, when legacy `1s` transitions were excluded/rounded, or when all traffic originated locally on root.
+* **`ErrorEvent` Penalty & Sub-Millisecond / Custom Chain Fidelity**: Unattributed active `ErrorEvent`s reduce `SystemHealthScore` and surface in the Diagnostic Advisor (`ledger-error-events`); `AICognitiveProfile` / `$trace_timing` preserves sub-millisecond `ExtIO Avg`; installed BPR manifests resolve remote node `SubKind`; E2E percentiles fall back to positive step latency sums when coarse timestamps invert; and `selective gate` diagnostics separate expected pre-gate CEL shedding from post-gate completion drops (e.g., mid-window OTA plugin deployment).
+* **Clearer Header Counters**: CLI reports `Measurable: agents=<active_agents> (samples=<latency_samples>)` so distinct active agent count and sample count are unambiguous. Once an underlying bug is resolved, run `bindu-studio error-event fix --origin-producer <agent> --yes` (or use **✏️ Edit / Fix** in the Console Error Events modal) to clear stale active errors immediately. See [error_events_user_guide.md](./error_events_user_guide.md).
+
+---
+
+## 3. Web Console: `⚡ Doctor Benchmark` Dashboard
+
+You can launch the interactive Benchmark modal from three places in the Bindu Console:
+1. **`🚀 Publish Message` → `⚡ Doctor Benchmark`** (pre-filters by the currently selected Message Type and active MAS Scope).
+2. **`🧬 Ontology` → `⚡ Doctor Benchmark`** (inherits Solution, Time Range, and Message Types filters).
+3. **`💠 Mesh Config` → `🕸️ Inspect Mesh Topology` → `⚡ Doctor Benchmark`** (inherits Solution, Agent Type, and Message Types filters).
+
+### 3.1 Filtering Controls
+* **📦 Solution**: Strictly scopes agents, BPR plugins, Message Types, `ErrorEvent`s, SQL queries, and flow chains to the active `MASSolutionSet` (synchronized with `BinduMASScope`).
+* **⏱️ Range**: `Last 1 Hour`, `Last 24 Hours` (default), `Last 7 Days`, `Last 30 Days`, or `All Samples`.
+* **🖥️ Node**: Filter transit and executions to a specific gateway node (e.g., `node-1`, `root`).
+* **🤖 Agents**: Toggle any combination of `🔀 CEL`, `🌐 REST`, `🧠 Semantic AI`, and `🔌 BPR`.
+* **✉️ Types**: Searchable multi-select combobox to isolate flows involving one or more `MessageTypes`.
+* **🔀 Flow**: Substring filter on chain signatures (e.g., `TempReading ->`).
+* **💤 Show Idle (0 execs)**: Toggle whether configured agents with `0` executions in the selected window appear in the active matrix (by default they are grouped cleanly inside the collapsible **Configured Idle Agents** drawer).
+
+### 3.2 Dashboard Tabs & Exports
+* **ℹ️ Data Coverage Banner**: Appears automatically whenever `data_quality.skip_reasons` detects excluded legacy `1s` transitions, missing `$trace_timing` spans, or zero remote transit samples.
+* **📊 Overview & Advisor**:
+  * **KPI Strip**: System Health Score (`0-100`), Events/Throughput (`msg/s`), Flow Completion `%` (separating intentional **`Gated`** CEL trigger-condition branches from pipeline failures), E2E `p50/p95`, Node → Root `p50/p95`, and Data Quality (`CorrelationMode`, Sub-second `%`, measurable agent count).
+  * **Charts**: Stacked bar chart breaking down per-agent latency (`Hydration`, `Eval/CEL`, `External IO`, `Other/IPC`), plus Node → Root `p50`/`p95` overlaid against `Ping Half-RTT`.
+  * **Diagnostic Advisor**: Severity-graded cards (`🔴 Critical`, `🟡 Warning`, `🔵 Info`) with concrete **Reconfiguration Hints**. Exact error attribution (`origin_producer`, `ReactorID:`, JSON `plugin_id`/`reactor_id`, and whole-token boundaries) prevents prefix collisions between agents.
+  * **🧪 What-If CEL Pre-Filter Simulator**: Enter a candidate CEL `trigger_condition` (with optional Input Type and Target AI Agent ID) to evaluate counterfactual event shedding, token savings, and global decision latency drops (`p50` / `p95`) directly against real ledger samples without running live LLM inference.
+* **🤖 Agents (CEL / REST / AI / BPR)**: Summary cards per active runtime category and full per-agent matrix formatted cleanly in **`µs`**, **`ms`**, **`s`**, or **`—`** (when unmeasured). Real installed BPR bundles are loaded from `<plugin-id>/<version>/manifest.json` (excluding internal core system plugins and synthetic orchestrator adapters), including execution accounting for pure cron/source BPR emitters.
+* **📡 Node → Root Transit**: Edge-to-root latency table, queue overhead (`p50 - PingHalfRTT`), live node **RAM Free** telemetry from `MessageState`, clock skew flags, and per-`MessageType` transit badges.
+* **🧬 End-to-End Flows & Traces**: Select any discovered chain to render an annotated **Mermaid** latency flowchart (`% E2E`, `p50`, `p95`), step waterfall table, `selective gate` badges for zero-error conditional Horn-clause branches, and expandable **Sample Trace Instances** (slowest and dropped traces).
+* **🤖 Copy AI Context / ⬇️ JSON / ⬇️ Markdown**: Copies or downloads the compact AI-ready summary or full `BenchmarkReport` for LLM root-cause analysis.
+
+---
+
+## 4. CLI Operation: `bindu-studio doctor benchmark`
+
+`bindu-studio doctor benchmark` (aliases: `bench`, `perf`) shares the exact same analytics engine as the Web Console, querying live `v_messages` via `POST /api/v1/messages/sql` (or reading an offline `message-samples` JSON bundle with `--samples-file`).
+
+```bash
+# 1. Full benchmark over the last 24 hours
+bindu-studio doctor benchmark --range 24h
+
+# 2. Filter by MessageTypes and specific agent categories
+bindu-studio doctor benchmark --types TempReading,TempAlert --agent-type cel,semantic-ai
+
+# 3. Scope to a MAS solution and emit AI-ready JSON
+bindu-studio doctor benchmark --solution industrial-potato-mas --json
+
+# 4. Offline benchmark from exported message-samples JSON -> Markdown file
+bindu-studio doctor benchmark --samples-file ./message-samples.json --format md --out ./bench.md
+
+# 5. CI / E2E SLO gate (fails with exit != 0 if critical bottleneck or E2E p95 > 500ms)
+bindu-studio doctor benchmark --range 1h --fail-on-issue --slo-ms 500
+
+# 6. Counterfactual What-If CEL pre-filter simulation over a production snapshot
+bindu-studio doctor benchmark --samples-file ./message-samples.json --message-types ./poc_message_types.json --what-if-cel "payload.temp > 80.0" --what-if-type TempReading
+```
+
+### Flags Reference
+| Flag | Short | Default | Description |
+| :--- | :---: | :---: | :--- |
+| `--range` | `-r` | `24h` | Time window preset: `1h`, `24h`, `7d`, `30d`, `all` (or Go duration). |
+| `--start` | `-s` | `""` | Explicit start timestamp (RFC3339). |
+| `--end` | `-e` | `""` | Explicit end timestamp (RFC3339). |
+| `--types` | `-t` | `""` | Comma-separated `MessageType` filter. |
+| `--agent-type` | `-a` | `all` | Comma-separated agent types: `all`, `cel`, `rest`, `semantic-ai`, `bpr`. |
+| `--agent` | | `""` | Comma-separated specific reactor/plugin IDs. |
+| `--node` | | `""` | Comma-separated gateway node IDs. |
+| `--solution` | | `""` | MAS Solution ID or slug (strictly isolates solution agents, plugins, types, errors, and chains). |
+| `--flow` | | `""` | Substring filter for chain signature (`Type1 -> ...`). |
+| `--include-idle` | | `false` | Include configured agents with `0` executions in active benchmark tables. |
+| `--samples-file` | | `""` | Analyze an offline `message-samples` JSON file without querying live root. |
+| `--message-types` | | `""` | Optional `poc_message_types.json` path for offline schema ontology resolution with `--samples-file`. |
+| `--what-if-cel` | | `""` | Simulate inserting a CEL `trigger_condition` gate before a Semantic AI reactor (quantifies shed rate, tokens saved, and global p50/p95 drop). |
+| `--what-if-agent` | | `""` | Target Semantic AI reactor ID for `--what-if-cel` (auto-inferred when omitted). |
+| `--what-if-type` | | `""` | Target trigger `MessageType` for `--what-if-cel` (auto-inferred when omitted). |
+| `--limit` | | `5000` | Maximum number of recent ledger rows to analyze. |
+| `--match-window` | | `5s` | Heuristic correlation window for legacy samples. |
+| `--json` | | `false` | Emit structured JSON (`BenchmarkReport` + `ai_context_summary`). |
+| `--format` | `-f` | `text` | Output format: `text`, `json`, `md`. |
+| `--out` | `-o` | `""` | Write report to file path instead of stdout. |
+| `--fail-on-issue` | | `false` | Exit non-zero on critical bottleneck or `--slo-ms` breach. |
+| `--slo-ms` | | `0` | Optional E2E `p95` threshold in milliseconds (used with `--fail-on-issue`). |
+
+---
+
+## 5. Interpreting Diagnostic Advisor Findings
+
+| Issue ID / Category | What It Means | Recommended Reconfiguration |
+| :--- | :--- | :--- |
+| `subsecond-precision-loss` | Legacy samples lack `RFC3339Nano` fractional digits. | Upgrade nodes/root to emit `RFC3339Nano` timestamps. |
+| `clock-skew-*` | `$arriveTime < $when` on root for messages from an edge node. | Enable/sync NTP (`chrony` / `systemd-timesyncd`) on gateway and root. |
+| `transport-backlog-*` | `Node -> Root` `p95` is >5x `PingHalfRTT` (or >1000ms). | Check BadgerDB/routingQueue backlog and ensure telemetry never sets `"child"` routing. |
+| `heavy-hydration-*` | SQLite `context_query` takes >50ms or >35% of reactor runtime (enriched with `MessageState` RAM telemetry when low free RAM contributes to page-cache eviction). | Filter by `"$type"` and `"$producer"` with bounded `LIMIT` to hit `idx_messages_triplet_arrive`; reduce `history_count` if node free RAM is low. |
+| `node-memory-pressure-*` | Node `MessageState` reports `< 128 MB` available RAM or `>= 90%` memory usage (`critical` at `< 64 MB` / `>= 95%`). | Keep local SLM `max_concurrency=1`, use `retentionMode="count"`, or offload Semantic AI inference to root. |
+| `ai-ungated-*` / `ai-latency-*` | LLM/SLM reactor is triggered directly by raw high-rate telemetry or `p95 > 5s`. | Insert a sub-millisecond CEL Horn Clause pre-filter (`Msg -> CEL -> Trigger -> AI`) and quantify savings with `--what-if-cel`, or use a local edge SLM. |
+| `ai-semantic-drift-*` | `>= 20%` of Semantic AI/REST runs require post-hoc schema coercion (`coerced_fields` in `AICognitiveProfile`). | Tighten `system_instruction`, `response_format` `json_schema`, or System One `questions`, then run `semantic-ai-reactor dry-run`. |
+| `ai-prefix-cache-bust-*` | Dynamic per-event placeholders (`{{.trigger_event}}`, `{{.history}}`, etc.) are placed inside `system_instruction`. | Keep `system_instruction` static so local SLM radix/KV prefix caches hit across requests; move volatile fields into `semantic_prompt_template`. |
+| `ai-latency-regression-*` | Second-half `inference_latency_ms` `p50` jumped `>= 2x` (`+200ms`) without a proportional `prompt_tokens` increase. | Inspect local SLM keep-alive, prefix-cache invalidation, model reloads, or concurrent contention. |
+| `rest-retries-*` | >=10% of REST reactor calls trigger HTTP retries. | Tune `request.timeout` / `retry_policy`, inspect external API health, or debounce with CEL. |
+| `cel-slow-*` | CEL reactor `p95 > 25ms` (exceeding microsecond budget). | Optimize `context_query` and verify `MessageType` retention uses `count` instead of `days`. |
+| `fanout-*` | Output/input ratio > `3.0x` on an agent. | Add `trigger_condition` gating or debounce bursts to avoid queue amplification. |
+
+---
+
+## 6. Related Guides
+- [`ontology_user_guide.md`](./ontology_user_guide.md) — Formal Horn Clause DAG structure and `bindu-studio ontology`
+- [`publish_message_user_guide.md`](./publish_message_user_guide.md) — Publishing validated test payloads and accessing `⚡ Doctor Benchmark`
+- [`queries_user_guide.md`](./queries_user_guide.md) — Read-only SQL querying over `v_messages`
+- [`Bindu Studio — User Guide (Command Overview).md`](./Bindu%20Studio%20%E2%80%94%20User%20Guide%20(Command%20Overview).md) — Full `bindu-studio` CLI command reference
+
+
+================================================================================
+# DOCUMENT: reactors_advisor_user_guide.md
+================================================================================
+
+# Reactor & Solution Semantic Advisor (`bindu-studio reactors advise`)
+
+`bindu-studio reactors advise` (aliases: `advisor`, `audit-solution`, `validate-solution`) is a deterministic engineering and CI/CD auditing command that evaluates **how CEL, Semantic AI, REST reactors, and BPR plugins are wired inside a MAS solution (`MASSolutionSet`)**.
+
+Unlike per-file syntactic validation (`cel-reactor validate`, `semantic-ai-reactor validate`, `rest-reactor validate`), `reactors advise` performs **cross-artifact topology, SQL hydration AST, output-contract, and live `v_messages` liveness verification** strictly from the CLI—keeping the Web Console lightweight.
+
+---
+
+## 1. Command Surface & Flags
+
+```bash
+bindu-studio reactors advise [reactor-id] [flags]
+# Aliases: advisor, audit-solution, validate-solution
+```
+
+| Flag | Default | Description |
+|---|---|---|
+| `--solution <id>` | `""` | Filter audit to a specific `MASSolutionSet` (`solution_id` or `name`). |
+| `--reactor <id>` | `""` | Filter by specific reactor or BPR plugin ID (also accepted as positional `[reactor-id]`). |
+| `--type <kind>` | `all` | Filter by component category: `cel`, `semantic-ai`, `rest`, `bpr`, or `all`. |
+| `--reactors-file <path>` | — | Repeatable offline JSON file(s) containing `CELReactorSet`, `AISemanticReactorSet`, `RESTReactorSet`, `reactors_sets`, or plugin manifests (`plugin.json` / `manifest.json`). |
+| `--message-types-file <path>` | — | Offline `MessageTypes` JSON file (e.g., `poc_message_types.json`). |
+| `--solution-file <path>` | — | Offline `MASSolutionSet` manifest or `.bundle.json` solution bundle. |
+| `--mesh-file <path>` | — | Optional offline `mesh.json` topology file for IP/node placement checks. |
+| `--smoke-plan` | `false` | Generate synthetic trigger envelopes (via `message-types gen-examples`), `dry-run` commands, `--smoke-test` commands, and SQL verification queries. |
+| `--smoke-test` | `false` | Publish synthetic trigger event(s) over MQTT (`bindu/in`) and verify correlated response (`$causation_id` / `$trace`) or controlled `ErrorEvent` in `v_messages`. Requires `--yes`. |
+| `--smoke-timeout <dur>` | `10s` | Bounded wait window per reactor during `--smoke-test`. |
+| `--yes` | `false` | Confirm live MQTT publication when running `--smoke-test`. |
+| `--range <window>` | `24h` | Time window for live `RUNTIME_LIVENESS` correlation (`1h`, `24h`, `7d`, `30d`, `all`). |
+| `--json` | `false` | Emit structured JSON (`summary`, `reactors[]`, `findings[]`, `smoke_plans[]`, `ai_prompt_patch`). |
+| `--root-url`, `--config`, `--base-dir`, `--auth`, `--user`, `--pass` | — | Standard `bindu-root` connection and authentication flags. |
+
+---
+
+## 2. Deterministic Diagnostic Rules
+
+### A. Activation, Topology & Execution Liveness
+
+| Rule Code | Severity | What It Checks |
+|---|---|---|
+| `DEAD_TRIGGER` | `CRITICAL` | Reactor declares `trigger_message_types` / `input_message_type` `"X"`, but `"X"` is unregistered, no BPR plugin/reactor/observed node produces `"X"`, or `"X"` uses `routing: ["local"]` on an edge node while the reactor runs on `gateway_node_id: "root"`. |
+| `NODE_PLACEMENT_MISMATCH` | `WARNING` / `OPTIMIZATION` | `AISemanticReactor` or `RESTReactor` points to a local/LAN endpoint (`192.168.x.x`, `localhost`) that mismatches `gateway_node_id` / mesh IP ownership (`WARNING`), or a local-actuation `CELReactor` runs unnecessarily on `root` instead of the edge node (`OPTIMIZATION`). |
+| `UNGATED_TRIGGER` | `WARNING` | `AISemanticReactor` or `RESTReactor` triggers directly on high-frequency/continuous telemetry (e.g., `ModbusData`, raw sensors) without an upstream CEL Horn-clause gate or selective `trigger_condition`. |
+| `RUNTIME_LIVENESS` | `CRITICAL` | When connected to live `bindu-root` (`v_messages`), checks whether recent trigger `$id` events have correlated responses (`$causation_id` or `$trace` / `$trace_timing`) and computes trigger rate, `ErrorEvent` rate, and `p95` latency. Alerts if triggers exist with `0` executions, `>10%` `ErrorEvent`, or crashed/stopped BPR plugins. |
+
+### B. SQL Hydration (`context_query` & `history_count`)
+
+| Rule Code | Severity | What It Checks |
+|---|---|---|
+| `RETENTION_UNDERFLOW` | `CRITICAL` | Reactor requests `history_count = N` or `context_query` uses `LIMIT N`, but the target `MessageType` has `persist: false`, `retentionMode: "none"`, or `retentionValue < N`. |
+| `UNBOUNDED_HYDRATION` | `CRITICAL` | `context_query` selects from `v_messages` without `LIMIT` or with `LIMIT > 100` (violating Bindu's `count <= 100` bound). Recommends a `LIMIT` aligned with `retentionValue`. |
+| `MISSING_INDEX_PREDICATE` | `WARNING` | `context_query` queries `v_messages` (or filters `fields.*` in `WHERE`) without predicates on `"$type" = '...'` (and `"$producer"` when filtering per-device `fields.*` without `GROUP BY`), risking SQLite WAL full-table scans. |
+| `CONTEXT_TOKEN_OVERFLOW` | `WARNING` | In `AISemanticReactor`, estimates raw hydration budget (`LIMIT × properties × 18 tokens`). If `> 2,000` tokens without `GROUP BY` / SQL aggregation, warns on prefill latency / KV-cache thrashing and recommends compact `GROUP BY` / `AVG` / `MAX` / `COUNT` or reducing `LIMIT`. |
+
+### C. Output Contract & Secret Integrity
+
+| Rule Code | Severity | What It Checks |
+|---|---|---|
+| `MISSING_REQUIRED_OUTPUT_FIELD` | `CRITICAL` | Verifies `response_message_type` / `output_message_type` exists in `MessageTypes` and that all `required: true` schema properties are mapped in `mapping_template` (`semantic-ai`), `transformation_expression` (`cel`), or `response_map` (`rest`). |
+| `PLAINTEXT_SECRET_MAPPING` | `CRITICAL` | Ensures no `type: "secret"` output property, `api_key_secret`, or sensitive REST header embeds a plaintext literal instead of `secret:KEY_NAME` (or `secret('KEY_NAME')`). |
+
+---
+
+## 3. Common Workflows
+
+### Offline Pre-Deployment Audit (CI / Local Bundles)
+```bash
+# Audit an exported MAS bundle + BPR plugin manifest with smoke plans
+bindu-studio reactors advise \
+  --solution-file ./bundles/potato_mas_solution.bundle.json \
+  --reactors-file ./bindu-modbus-plugin/plugin.json \
+  --smoke-plan
+
+# Audit offline split files and emit machine-readable JSON
+bindu-studio reactors audit-solution \
+  --reactors-file ./poc_cel_reactor_config.json \
+  --reactors-file ./poc_semantic_reactor_config.json \
+  --message-types-file ./poc_message_types.json \
+  --json
+```
+
+### Live Cluster Audit & End-to-End Smoke Verification
+```bash
+# Audit all reactors & runtime liveness for a live MAS solution
+bindu-studio reactors advise \
+  --solution potato-processing-solution \
+  --auth console:SuperSecret1
+
+# Publish synthetic trigger event via MQTT and verify correlated output in v_messages
+bindu-studio reactors advise \
+  --reactor potato-immediate-fryer-actuator \
+  --smoke-test --yes \
+  --smoke-timeout 10s \
+  --auth console:SuperSecret1
+```
+
+
+================================================================================
+# DOCUMENT: ontology_user_guide.md
+================================================================================
+
+# 🧬 Bindu Ontology & Deductive Knowledge Graph User Guide
+
+## 1. Overview & Formal Foundation
+
+In Bindu, an **Ontology** is not an abstract, academic RDF/OWL file disconnected from operations. It is the **living, formal model of reality** running across the edge mesh:
+
+* **Concept Nodes (Ground Terms & Invariants)**: Formally declared in `poc_message_types.json` / `MessageTypeConfig` schemas (with strict typing, retention policies, longevity, and directionality rules).
+* **Deductive Horn Clauses ($P_1 \land P_2 \dots \rightarrow Q$)**: Google CEL reactors evaluating real-time propositions in sub-microsecond Go memory and holding sole execution authority (**"AI Perceives. Math Acts."**).
+* **Ground Term Extractors**: Semantic AI reactors (SLMs, VLMs) translating analog sensor inputs into structured facts with zero execution authority.
+* **Empirical Ledger Event Activity**: The immutable SQLite WAL transaction log (`v_messages`), recording every assertion, producer, and derivation timestamp.
+
+---
+
+## 2. The Two Layers of Bindu's Ontology
+
+```mermaid
+flowchart LR
+    subgraph Declarative ["Layer 1: Declarative Knowledge Graph"]
+        IN["✉️ Input MessageType"] --> CEL{{"🔀 CEL Horn Clause"}}
+        CEL ==> OUT["✉️ Derived Fact"]
+    end
+    subgraph Dynamic ["Layer 2: Empirical Ledger Provenance"]
+        WAL[("SQLite WAL v_messages")] -.->|event counts & timestamps| IN
+        WAL -.->|firing frequencies| CEL
+        WAL -.->|observed facts| OUT
+    end
+```
+
+1. **Declarative Layer (Static)**:
+   - Defines what *can logically exist and be deduced* in the system before the first byte arrives.
+   - Maps inputs (`input_message_type`), context queries (`context_query`), Horn rules, and deduced outputs (`output_message_type`).
+2. **Empirical Layer (Dynamic Window)**:
+   - Evaluates the ledger over a time interval $[t_{start}, t_{end}]$ (default: **Last 24 Hours**).
+   - Annotates nodes with observed event volume, active producers (`$producer`), and first/last seen timestamps.
+   - Measures edge transition frequencies.
+
+---
+
+## 3. Web Console `🧬 Ontology` Guide
+
+Navigate to **`🧬 Ontology`** in the left sidebar of the Bindu Console.
+
+### 3.1 Filtering & Scoping Controls
+* **📦 Solution Filter**:
+  - Automatically synchronized with the active MAS solution scope (`window.BinduMASScope`).
+  - When scoped to an active solution (e.g. `potato-industrial-mas`), the graph displays **only** the MessageTypes, reactors, and plugins declared in that solution's manifest and narrows ledger enrichment queries to those types (`idx_messages_vtype_vwhen`).
+  - When set to `🌐 All Solutions (Global)`, the entire cluster topology is synthesized.
+  - For interactive responsiveness on large ledgers, the Console view aggregates event counts per `MessageType` without per-producer breakdown and caches built graphs briefly (15s TTL); full `$producer` lists remain included in CLI/file exports (`--format json` / `json-ld`).
+* **⏱️ Time Range Selector**:
+  - Quick Presets: `Last 1 Hour`, `Last 24 Hours` (default), `Last 7 Days`, `Last 30 Days`, or `All Time (Declarative)`.
+* **✉️ Message Types Filter**:
+  - Searchable multi-select combobox allows isolating specific event chains (e.g. `PotatoRawScan`, `PotatoDefectDetected`).
+* **⚡ Doctor Benchmark**:
+  - Click `⚡ Doctor Benchmark` in the toolbar to launch the live latency & bottleneck dashboard directly from your current Ontology scope (`solution_id`, `time_range`, `msg_types`). See [`doctor_benchmark_user_guide.md`](./doctor_benchmark_user_guide.md).
+* **⛶ Fullscreen Mode**:
+  - Click `⛶ Fullscreen` to expand the interactive canvas into a maximized full-screen inspection workspace. Press `Esc` or click `✕ Exit Fullscreen` to return.
+
+### 3.2 Interactive Canvas & Minimap Mirror
+* **Drag & Pan**: Click and drag anywhere on the canvas to navigate large graphs.
+* **Infinite Mouse-Wheel Zoom**: Scroll up/down to zoom smoothly between `0.1x` and `30.0x`. Floating buttons (`➕`, `➖`, `🔄`) provide one-click reset.
+* **🗺️ Minimap Mirror**: Clones the rendered SVG into the top-right mirror box for compact graphs (`<= 35` nodes) or displays a lightweight node-count summary on larger ontologies to keep pan/zoom responsive. Dragging inside the minimap window pans the main canvas view directly.
+* **🎨 Deductive Legend**:
+  - 🟦 `MessageType Schema`: Light blue box.
+  - 🔷 `Observed Fact (Active)`: Darker blue border with observed event count.
+  - 🟪 `CEL Horn Clause`: Purple hexagon ($P \land Q \rightarrow R$).
+  - 🟩 `Semantic AI Grounding`: Green ellipse.
+  - 🟧 `REST External Reactor`: Orange component.
+  - 🟨 `BPR Hardware Plugin`: Amber folder.
+  - `==>`: Forward-chaining deduction.
+  - `-.->`: SQLite WAL context query dependency.
+
+---
+
+## 4. CLI Operation: `bindu-studio ontology`
+
+### 4.1 Exporting the Ontology (`bindu-studio ontology export`)
+Export the graph into standard industry formats:
+
+```bash
+# Export to Mermaid flowchart (.mmd) for documentation or Obsidian
+bindu-studio ontology export --format mermaid --range 24h --out ./ontology.mmd
+
+# Export to Graphviz DOT (.dot) for Gephi, Graphviz CLI, or PlantUML
+bindu-studio ontology export --format dot --range 7d --out ./ontology.dot
+
+# Export to D3/Cytoscape Node-Link JSON
+bindu-studio ontology export --format json --solution potato-mas --out ./graph.json
+
+# Export to W3C Linked Data JSON-LD (RDF/OWL standard)
+bindu-studio ontology export --format json-ld --range all
+```
+
+#### Flags:
+| Flag | Short | Default | Description |
+| :--- | :---: | :---: | :--- |
+| `--format` | `-f` | `mermaid` | Export format: `mermaid`, `dot`, `json`, `json-ld`. |
+| `--range` | `-r` | `24h` | Time window preset: `1h`, `24h`, `7d`, `30d`, `all`. |
+| `--start` | `-s` | `""` | RFC3339 start timestamp (e.g. `2026-11-10T00:00:00Z`). |
+| `--end` | `-e` | `""` | RFC3339 end timestamp (e.g. `2026-11-10T23:59:59Z`). |
+| `--types` | `-t` | `""` | Comma-separated whitelist of `MessageType` names. |
+| `--solution` | | `""` | MAS Solution ID filter. |
+| `--producer` | `-p` | `""` | Filter by producer ID or gateway node. |
+| `--agent-type` | | `all` | Filter: `all`, `cel-reactor`, `semantic-ai-reactor`, `rest-reactor`, `bpr-plugin`. |
+| `--include-properties` | | `false` | Include schema property details inside MessageType nodes. |
+| `--out` | `-o` | `""` | Target output file (defaults to stdout). |
+
+### 4.2 Inspecting Graph Integrity (`bindu-studio ontology inspect`)
+Verify DAG invariants, calculate causal depths, and audit orphan schemas:
+
+```bash
+bindu-studio ontology inspect --range 24h
+```
+
+Output:
+```text
+💠 BINDU ONTOLOGY GRAPH SUMMARY
+-------------------------------------------------------------
+Scope:                Global (All MAS Solutions)
+Total Message Types:  34 (9 active in observed window)
+Deductive Reactors:   6
+BPR Hardware Plugins: 4
+Total Causal Edges:   18
+Observed Event Count: 1,420
+Deductive Depth:      4 levels
+DAG Invariant:        Strictly Acyclic DAG (verified)
+Orphan Schemas:       1
+Dead-End Schemas:     3
+```
+
+
+================================================================================
 # DOCUMENT: Bindu Studio — User Guide (Command Overview).md
 ================================================================================
 
@@ -3508,6 +4549,7 @@ Current top-level commands:
 - `license` — inspect/update installed license token.
 - `lifecycle` — product import, activation, and scheduled backup configuration (`backup config`).
 - `maintenance` — run immediate ledger pruning (`run`) and configure scheduled maintenance/retention caps (`policy show|set`).
+- `mcp-server` — validate, dry-run, merge, show, export, and reset the declarative `MCPServerSet` semantic contract (`resources`, `exposed_tools`, `subscriptions`) on `bindu-root`.
 - `mesh` — inspect/update mesh topology, live diagnostics, link/parent-seed policy (`link-policy`, `parent-seed`), and node enrollment tokens (`enrollment-tokens`).
 - `message-samples` — export persisted samples from SQL and replay them through `bindu/in`.
 - `message-types` — inspect, audit dependencies (`use`), advise retention/routing (`advise` / `advisor` / `optimize`), import, export, update, and hot-reload message types.
@@ -3524,7 +4566,7 @@ Current top-level commands:
 - `self-update` — update `bindu-studio` binary.
 - `semantic-ai-reactor` — validate (Pre- & Post-AI CEL ASTs, schemas, questions), dry-run (`--node`, including `output_condition` / `error_mapping` veto simulation), export, import/merge (`--move`, `--allow-duplicate`), delete, and inspect (`list --node` / `status --node`) active semantic AI reactor deployments.
 - `solution` — declarative MAS solution manifests and bundles (`MASSolutionSet`) for AI-driven deployment and cloning.
-- `system-config` — inspect and manage `binduConfig.json` through functional subcommands (`show`, `server`, `console-access`, `studio`, `logging`, `storage`, `execution`, `smtp`, `system-plugins`, `plugin-policy`, `mesh-security`) and low-level schema/transfer tools (`validate`, `get`, `set`, `plan`, `list`, `export`, `import`, `merge`).
+- `system-config` — inspect and manage `binduConfig.json` through functional subcommands (`show`, `server`, `console-access`, `studio`, `logging`, `storage`, `execution`, `smtp`, `mcp-server`, `system-plugins`, `plugin-policy`, `mesh-security`) and low-level schema/transfer tools (`validate`, `get`, `set`, `plan`, `list`, `export`, `import`, `merge`).
 
 Use this to print the live command tree from your current binary:
 

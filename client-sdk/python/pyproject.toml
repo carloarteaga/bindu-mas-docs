@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "bindu-client-sdk"
+version = "1.0.0"
+description = "Zero-dependency Python MQTTS Leaf Client SDK for Bindu (Backend-for-Frontend, backend services, and AI agents)"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "Apache-2.0" }
+keywords = ["bindu", "mqtt", "mqtts", "sepn", "sdk", "bff"]
+dependencies = []
+
+[tool.setuptools.packages.find]
+include = ["bindu_client*"]

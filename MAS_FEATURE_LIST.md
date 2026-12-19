@@ -90,6 +90,10 @@ Official capability catalog and architectural reference for the Bindu Sovereign 
   In-engine REST integration mapping external webhooks and HTTP APIs into typed SEPN events and outbound dispatches without writing custom microservices.
   * *Reference Docs:* [`rest_reactor_user_guide.md`](./rest_reactor_user_guide.md) · [`rest-reactor-user-manual.md`](./rest-reactor-user-manual.md) · [`rest-reactor-tutorial/tutorial_guide.md`](./rest-reactor-tutorial/tutorial_guide.md)
 
+* **System BPR MCP Server (`bindu-mcp-plugin`) & Declarative `MCPServerSet`:**
+  Root-only Model Context Protocol server (`github.com/modelcontextprotocol/go-sdk v1.9.1`, supporting `2024-11-05` through `2026-07-28`) enforcing *"AI Proposes, Math Acts"* across Streamable HTTP (HTTPS + EdDSA JWT + `Origin` allowlist) and design-time `--mcp-stdio`. Exposes bounded `v_messages` Resources wrapped as `untrusted_physical_data`, idempotent CEL-guarded proposal Tools (`MCPIntentProposal` -> `MCPActionVerdict` / `ErrorEvent` with `$correlation_id` lineage), opt-in post-CEL Resource Subscriptions, and hot-reloadable `MCPServerSet` contracts.
+  * *Reference Docs:* [`system_mcp_bpr_user_guide.md`](./system_mcp_bpr_user_guide.md) · [`mcp-server/tutorial-guide.md`](./mcp-server/tutorial-guide.md) · [MCP White Paper](https://bindu-net.web.app/mcp-deterministic-edge/)
+
 * **Comprehensive Pedagogical Tutorial Corpus:**
   Complete, runnable real-world MAS implementations:
   * **Edge CV:** Native C++ ONNX Runtime & YOLOX-S inference with on-demand bootstrap ([`edge-cv-tutorial/tutorial_guide.md`](./edge-cv-tutorial/tutorial_guide.md)).
@@ -98,6 +102,7 @@ Official capability catalog and architectural reference for the Bindu Sovereign 
   * **BLE Beacons:** Personnel safety and micro-location tracking ([`ble-tutorial/tutorial_guide.md`](./ble-tutorial/tutorial_guide.md)).
   * **Agroforestry Carbon:** Amazon Suzano carbon sequestration auditing ([`amazon-suzano-carbon-tutorial/tutorial_guide.md`](./amazon-suzano-carbon-tutorial/tutorial_guide.md)).
   * **Mining Fleet:** Predictive heavy machinery telemetry and maintenance dispatch ([`mining-heavy-equipment-tutorial/tutorial_guide.md`](./mining-heavy-equipment-tutorial/tutorial_guide.md)).
+  * **MCP Guardrail & Agent Simulator:** Root-only `bindu-mcp-plugin`, `MCPServerSet` contract, CEL setpoint clamping, Ollama tool-calling host, and interactive simulator ([`mcp-server/tutorial-guide.md`](./mcp-server/tutorial-guide.md)).
 
 ---
 

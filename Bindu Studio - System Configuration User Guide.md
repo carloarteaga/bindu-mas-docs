@@ -55,6 +55,7 @@ bindu-studio system-config logging         Inspect/update log level, format, ret
 bindu-studio system-config storage         Inspect/tune SQLite WAL & BadgerDB spools (default, spool_sql, spool_routing)
 bindu-studio system-config execution       Inspect/tune actor mailboxes, CEL shards, and BPR plugin env (`plugin-env`)
 bindu-studio system-config smtp            Inspect/configure SMTP email settings and secret:<KEY> vault references
+bindu-studio system-config mcp-server      Inspect/configure MCP System BPR host settings (mcp_server.*, clients)
 bindu-studio system-config system-plugins  Inspect/update built-in system plugin schedule (node_state_cron)
 bindu-studio system-config plugin-policy   Inspect/update BPR certified bundle import policy
 bindu-studio system-config mesh-security   Inspect/update mesh system key ID and PKI rotation cron
@@ -396,6 +397,35 @@ bindu-studio system-config smtp set \
   --tls-policy mandatory \
   --yes
 bindu-studio system-config smtp show
+```
+
+---
+
+## MCP Server section notes (`mcp_server.*` for `bindu-mcp-plugin`)
+
+When configuring `mcp_server` in `binduConfig.json` (root-only conditional System BPR adapter):
+
+- `enabled` (`boolean`, default `false`): Enables or disables `bindu-mcp-plugin` on `bindu-root`.
+- `bind` (`string`, default `127.0.0.1`), `port` (`integer`, default `8443`), `endpoint_path` (`string`, default `/mcp`): Streamable HTTP listener settings.
+- `tls.*`: `mode` (`auto` | `custom` | `disabled`), `cert`, `key`, `client_auth` (`none` | `verify_if_given` | `require_and_verify`), `client_ca_file` (external CA isolated from the internal mesh CA).
+- `allowed_origins` (`[]string`): Origin prefixes allowed to connect (DNS rebinding mitigation).
+- `auth.*`: `mode` (`eddsa_jwt` | `mtls` | `eddsa_and_mtls` | `none_local_only`), `clock_skew_seconds`, and `clients[]` (`caller_id`, `public_key_ed25519` supporting `secret:<KEY>`, `scopes`, `rate_limit_per_min`, `max_concurrent_calls`).
+- `execution.*`: `default_timeout_ms`, `max_request_bytes`, `idempotency_window_seconds`, `max_concurrent_global`, `restart_policy`.
+- `design_time.*`: `allow_studio_tools`, `docs_readonly` (for `--mcp-stdio` mode).
+- *(Semantic MCP contracts — `resources.*`, `tools.exposed_tools[]`, and `subscriptions.*` — are managed declaratively as `MCPServerSet` artifacts via `bindu-studio mcp-server` or `/console/mcp-server`, not in `binduConfig.json`.)*
+
+Example CLI commands:
+```bash
+bindu-studio system-config mcp-server show
+bindu-studio system-config mcp-server get --field enabled --json
+bindu-studio system-config mcp-server set --enabled=true --bind 127.0.0.1 --port 8443 --endpoint-path /mcp --auth-mode eddsa_jwt --yes
+bindu-studio secrets set MCP_CLIENT_OPS_PUB --value "<BASE64_ED25519_PUB>" --yes
+bindu-studio system-config mcp-server clients add --caller-id agent-ops-01 --public-key-secret MCP_CLIENT_OPS_PUB --scopes mcp:resources:read,mcp:tools:propose --yes
+
+# Declarative MCPServerSet semantic contract (resources, exposed_tools, subscriptions)
+bindu-studio mcp-server validate --file ./poc_mcp_server.json
+bindu-studio mcp-server dry-run --file ./poc_mcp_server.json
+bindu-studio mcp-server merge --file ./poc_mcp_server.json --yes --auth console:StrongPass123
 ```
 
 ---

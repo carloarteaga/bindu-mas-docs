@@ -23,6 +23,8 @@
 - [Routing & Directionality Guide](routing_and_directionality_guide.md): Invariant rules for local, parent, and child event propagation.
 - [Retention Policies Guide](retention_policies_guide.md): Declarative sliding-window retention semantics preventing edge storage bloat.
 - [Mobile & Leaf Client Guide](mobile_and_leaf_client_guide.md): Contract and architecture for Android (Kotlin) and iOS (Swift) leaf clients.
+- [Integration User Manual](Bindu-Integration-User-Manual.md): Canonical guide across MQTT, Read-Only REST SQL Query, and Plugin Runtime (BPR).
+- [Leaf Client SDKs (Node.js & Python)](client-sdk/README.md): Zero-dependency Node.js and Python Leaf Client SDKs (`BinduClient`, `AsyncBinduClient`) for MQTTS BFF isolation, backend services, AI agents, and HTTPS SQL queries.
 - [Scheduled Events Guide](scheduled_events_user_guide.md): Dual-purge architecture, cron triggers, and semantic database cleanup.
 - [mTLS & Certificate Lifecycle](mtls_and_certificate_lifecycle_guide.md): Mesh dialing, internal CA, and cluster security contract.
 - [Raw Ingress & Adapters](raw_ingress_and_mqtt_adapters_guide.md): Memory-based binary frame ingestion and CEL translation.
@@ -33,7 +35,17 @@
 - [Semantic AI Reactor User Guide](semantic_reactor_user_guide.md): 3-tier CEL+AI sandwich, dynamic hydration, and secret vaults.
 - [Plugin Execution Model User Guide](plugin_execution_model_user_guide.md): BPR external process JSON stdin/stdout isolation.
 - [REST Reactor User Guide](rest_reactor_user_guide.md): Declarative HTTP webhooks and external API orchestrators.
+- [System MCP BPR User Guide](system_mcp_bpr_user_guide.md): Root-only MCP Server (`bindu-mcp-plugin`) exposing bounded `v_messages` Resources and CEL-guarded Tools via Streamable HTTP and `--mcp-stdio`.
+- [ErrorEvent Lifecycle & Diagnostics](error_events_user_guide.md): Guaranteed `$id`, resolution (`fixed`/`deleted`), purging, `bindu-studio error-event`, and clean benchmark attribution.
+- [Doctor Benchmark & Counterfactuals](doctor_benchmark_user_guide.md): Causal latency measurement (`$correlation_id`, `$trace_timing`) and `--what-if-cel` counterfactual simulation.
+- [Reactors Advisor (`reactors advise`)](reactors_advisor_user_guide.md): Static DAG closure, SQL hydration audits, and live smoke-test verification.
+- [Ontology & Deductive Graph](ontology_user_guide.md): Horn-clause derivation graph inspection and Mermaid/DOT/JSON-LD export.
 - [Studio CLI Guide](Bindu%20Studio%20%E2%80%94%20User%20Guide%20(Command%20Overview).md): Studio command-line toolkit.
+
+## Executive White Papers (bindu-net.web.app)
+- [Turning Physical Hardware into an MCP-Native, Deterministic Edge](https://bindu-net.web.app/mcp-deterministic-edge/): *AI Proposes, Math Acts* — bridging industrial hardware (UHF RFID, BLE, PLCs, handhelds) to LLMs and local SLMs via MCP under microsecond Google CEL guardrails.
+- [The Deterministic Operating Substrate](https://bindu-net.web.app/deterministic-operating-substrate/): Compiling probabilistic AI into sovereign edge systems with the Closed-Loop Semantic Compiler.
+- [Edge SLM Physics & Bounded Context Compilation](https://bindu-net.web.app/edge-slm-physics/): `O(N²)` prefill physics, KV-cache prefix pinning, and Dual-Path execution on 1–8 GB edge hardware.
 
 ## Tutorials & Reference Implementations
 - [Edge Computer Vision Tutorial](edge-cv-tutorial/tutorial_guide.md): YOLOX-S ONNX runtime BPR plugin with on-demand bootstrap.
@@ -43,4 +55,5 @@
 - [Agroforestry Carbon Credits](amazon-suzano-carbon-tutorial/tutorial_guide.md): Satellite telemetry and carbon sequestration verification.
 - [Heavy Mining Fleet](mining-heavy-equipment-tutorial/tutorial_guide.md): Predictive telemetry and maintenance dispatch.
 - [Hello World Plugin](hello-world-tutorial/tutorial_guide.md): Minimal standalone Go plugin and console integration.
+- [MCP Server & Agent Simulator](mcp-server/tutorial-guide.md): Deterministic MCP guardrail (`bindu-mcp-plugin`), CEL setpoint clamping, Ollama tool-calling host, and interactive prompt simulator.
 - [Complete MAS Lifecycle](mas-complete-lifecycle-tutorial/tutorial_guide.md): End-to-end bundling, certification, and rollout.

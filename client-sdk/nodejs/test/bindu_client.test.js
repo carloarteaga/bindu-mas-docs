@@ -538,3 +538,83 @@ test('BinduClient querySQL queries HTTPS REST endpoint with Basic Auth and CA tr
   assert.equal(gotAuth, `Basic ${Buffer.from('web-trybindu:secret-pass').toString('base64')}`);
   assert.deepEqual(gotBody, { sql: 'SELECT count(*) AS cnt FROM v_messages WHERE "$type"=?', args: ['WebCase'] });
 });
+
+test('BinduClient supports unsubscribe, QoS 0 publish, AbortSignal, and keepalive PINGREQ', async (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bindu-extra-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+
+  const certs = generateTestCerts(dir);
+  const broker = new MockTLSBroker(certs);
+  const port = await broker.start();
+  t.after(() => broker.stop());
+
+  const client = new BinduClient({
+    host: '127.0.0.1',
+    port,
+    caCert: certs.caCert,
+    username: 'web-trybindu',
+    password: 'secret-pass',
+    keepAliveSec: 1,
+    autoReconnect: false,
+  });
+  await client.connect();
+  t.after(() => client.disconnect());
+
+  // QoS 0 publish
+  const q0 = await client.publishEvent('WebCase', { text: 'qos0' }, { qos: 0 });
+  assert.ok(q0.id);
+
+  // Subscribe & unsubscribe removes handler and sends UNSUBSCRIBE when last handler removed
+  const received = [];
+  const unsub1 = await client.subscribe('Notify/+/+', (env) => received.push(env));
+  await client.subscribe('Notify/+/+', (env) => received.push(env));
+  broker.sendToClients('Notify/defaultGroup/sys', { $id: 'n1', $type: 'Notify', fields: {} });
+  await new Promise((r) => setTimeout(r, 40));
+  assert.equal(received.length, 2);
+
+  await unsub1();
+  assert.equal(client._subscriptions.has('Notify/+/+'), true);
+  await client.unsubscribe('Notify/+/+');
+  assert.equal(client._subscriptions.has('Notify/+/+'), false);
+
+  // AbortSignal cancels requestReply and cleans up waiter
+  const ac = new AbortController();
+  setTimeout(() => ac.abort(), 30);
+  await assert.rejects(
+    () => client.requestReply('WebCase', { text: 'abort me' }, 'WebCaseReply', { signal: ac.signal, timeoutMs: 5000 }),
+    (err) => err instanceof BinduProtocolError && err.code === 'ABORTED'
+  );
+  assert.equal(client._correlationWaiters.size, 0);
+
+  // Keepalive PINGREQ fires
+  await new Promise((r) => setTimeout(r, 1200));
+  assert.ok(broker.pings >= 1);
+});
+
+test('BinduClient querySQL rejects missing queryUrl and HTTP error statuses', async (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bindu-sql-err-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+
+  const certs = generateTestCerts(dir);
+  const httpsSrv = https.createServer({ key: certs.serverKey, cert: certs.serverCert }, (_req, res) => {
+    res.writeHead(400, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ error: 'read-only violation' }));
+  });
+  await new Promise((resolve) => httpsSrv.listen(0, '127.0.0.1', resolve));
+  t.after(() => new Promise((resolve) => httpsSrv.close(resolve)));
+
+  const noUrlClient = new BinduClient({ caCert: certs.caCert });
+  await assert.rejects(
+    () => noUrlClient.querySQL('SELECT 1'),
+    (err) => err instanceof BinduProtocolError && err.code === 'NO_QUERY_URL'
+  );
+
+  const client = new BinduClient({
+    caCert: certs.caCert,
+    queryUrl: `https://127.0.0.1:${httpsSrv.address().port}/api/v1/messages/sql`,
+  });
+  await assert.rejects(
+    () => client.querySQL('DELETE FROM v_messages'),
+    (err) => err instanceof BinduProtocolError && err.code === 'SQL_HTTP_ERROR'
+  );
+});

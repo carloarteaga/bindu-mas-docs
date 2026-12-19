@@ -1,0 +1,38 @@
+{
+  "$type": "MASSolutionSet",
+  "$group": "solution",
+  "$producer": "mcp-substation-guardrail",
+  "$user": "console",
+  "$when": "2026-12-18T12:00:00Z",
+  "fields": {
+    "solution_id": "mcp-substation-guardrail",
+    "name": "MCP Deterministic Substation Guardrail (AI Proposes, CEL Acts)",
+    "version": "1.0.0",
+    "description": "Root-only System BPR MCP adapter exposing bounded v_messages telemetry and CEL-guarded actuator proposals with $correlation_id lineage.",
+    "status": "active",
+    "artifacts": {
+      "mesh_nodes": ["root"],
+      "message_types": [
+        "SubstationTelemetry@1.0.0",
+        "MCPIntentProposal@1.0.0",
+        "MCPActionVerdict@1.0.0",
+        "MCPResourceSignal@1.0.0"
+      ],
+      "cel_reactors": ["mcp-breaker-safety-guard"],
+      "rest_reactors": [],
+      "semantic_ai_reactors": [],
+      "plugins": ["bindu-mcp-plugin@1.0.0"],
+      "media_storage_providers": [],
+      "access_users": [],
+      "access_roles": [],
+      "dashboards": ["mcp-deterministic-guardrail-ledger"],
+      "system_config_keys": [
+        "mcp_server.enabled",
+        "mcp_server.bind",
+        "mcp_server.port",
+        "mcp_server.auth.mode",
+        "mcp_server.subscriptions.enabled"
+      ]
+    }
+  }
+}

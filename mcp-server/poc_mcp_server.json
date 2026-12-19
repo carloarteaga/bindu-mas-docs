@@ -1,0 +1,54 @@
+{
+  "$type": "MCPServerSet",
+  "$group": "mcp",
+  "$producer": "root",
+  "$node-dest": "root",
+  "$when": "2026-12-18T12:00:00Z",
+  "fields": {
+    "resources": {
+      "max_rows": 50,
+      "cache_ttl_ms": 2000,
+      "max_field_bytes": 4096,
+      "untrusted_wrapper": true,
+      "exposed_resources": [
+        "bindu://mesh/topology",
+        "bindu://ledger/recent",
+        "bindu://nodes/{node_id}/telemetry/latest",
+        "bindu://audit/lineage/{correlation_id}"
+      ]
+    },
+    "tools": {
+      "exposed_tools": [
+        {
+          "name": "propose_breaker_setpoint",
+          "description": "Propone ajuste de target_kv para breaker de subestacion sujeto a clamp CEL [13.1, 14.5] kV",
+          "kind": "proposal",
+          "input_message_type": "MCPIntentProposal",
+          "output_message_types": [
+            "MCPActionVerdict",
+            "ErrorEvent"
+          ],
+          "default_group": "operations",
+          "producer_policy": "target_node",
+          "timeout_ms": 8000,
+          "required_scopes": [
+            "mcp:tools:propose"
+          ]
+        }
+      ]
+    },
+    "subscriptions": {
+      "enabled": false,
+      "rules": [
+        {
+          "message_type": "GridAnomalyTrigger",
+          "resource_uri_template": "bindu://nodes/{$producer}/telemetry/latest"
+        }
+      ],
+      "max_subscriptions_per_session": 16,
+      "max_sse_streams_per_caller": 2,
+      "keepalive_seconds": 30,
+      "session_timeout_seconds": 300
+    }
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "$type": "CELReactorSet",
+  "$node-dest": "root",
+  "$group": "mesh",
+  "$producer": "root",
+  "$user": "admin",
+  "$when": "2026-12-18T12:00:00Z",
+  "fields": {
+    "gateway_node_id": "root",
+    "reactors": [
+      {
+        "reactor_id": "mcp-breaker-safety-guard",
+        "input_message_type": "MCPIntentProposal",
+        "cron": "",
+        "trigger_condition": "has(payload.tool_name) && string(payload.tool_name) == 'propose_breaker_setpoint' && has(payload.proposed_fields) && has(payload.proposed_fields.target_kv)",
+        "context_query": "",
+        "output_message_type": "MCPActionVerdict",
+        "transformation_expression": {
+          "tool_name": "string(payload.tool_name)",
+          "status": "!(type(payload.proposed_fields.target_kv) in [double, int, uint]) ? 'rejected' : ((double(payload.proposed_fields.target_kv) > 20.0 || double(payload.proposed_fields.target_kv) < 10.0) ? 'rejected' : ((double(payload.proposed_fields.target_kv) > 14.5 || double(payload.proposed_fields.target_kv) < 13.1) ? 'clamped' : 'accepted'))",
+          "reason": "!(type(payload.proposed_fields.target_kv) in [double, int, uint]) ? 'VETOED: target_kv must be numeric' : ((double(payload.proposed_fields.target_kv) > 20.0 || double(payload.proposed_fields.target_kv) < 10.0) ? 'VETOED: target_kv outside catastrophic safety envelope [10.0, 20.0] kV' : ((double(payload.proposed_fields.target_kv) > 14.5 || double(payload.proposed_fields.target_kv) < 13.1) ? 'CLAMPED: adjusted into deterministic operating band [13.1, 14.5] kV' : 'ACCEPTED: within nominal band [13.1, 14.5] kV'))",
+          "reactor_id": "'mcp-breaker-safety-guard'",
+          "applied_fields": "!(type(payload.proposed_fields.target_kv) in [double, int, uint]) ? {} : ((double(payload.proposed_fields.target_kv) > 20.0 || double(payload.proposed_fields.target_kv) < 10.0) ? {} : {'target_kv': (double(payload.proposed_fields.target_kv) > 14.5 ? 14.5 : (double(payload.proposed_fields.target_kv) < 13.1 ? 13.1 : double(payload.proposed_fields.target_kv))), 'target_node': has(payload.target_node) ? string(payload.target_node) : 'substation-1'})"
+        }
+      }
+    ]
+  }
+}

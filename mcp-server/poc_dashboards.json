@@ -1,0 +1,35 @@
+{
+  "dashboards": [
+    {
+      "$type": "DashboardDefinition",
+      "$group": "dashboard",
+      "$producer": "mcp-deterministic-guardrail-ledger",
+      "$id": "mcp-deterministic-guardrail-ledger",
+      "fields": {
+        "id": "mcp-deterministic-guardrail-ledger",
+        "name": "🛡️ MCP Deterministic Guardrail (AI Proposes, CEL Acts)",
+        "query": {
+          "sql": "SELECT \"$when\" AS timestamp, \"$type\" AS event_type, \"$producer\" AS target_node, json_extract(raw_json, '$.$correlation_id') AS correlation_id, COALESCE(json_extract(raw_json, '$.fields.tool_name'), '') AS tool_name, COALESCE(json_extract(raw_json, '$.fields.status'), json_extract(raw_json, '$.fields.error_type'), '') AS verdict, COALESCE(json_extract(raw_json, '$.fields.reason'), '') AS reason FROM v_messages WHERE \"$type\" IN ('MCPIntentProposal', 'MCPActionVerdict', 'ErrorEvent') ORDER BY \"$arriveTime\" DESC LIMIT 30"
+        },
+        "labels": {
+          "timestamp": "Timestamp",
+          "event_type": "MessageType",
+          "target_node": "Target Node",
+          "correlation_id": "Correlation ID",
+          "tool_name": "MCP Tool",
+          "verdict": "CEL Verdict",
+          "reason": "Deterministic Reason"
+        },
+        "view": {
+          "type": "table",
+          "title": "MCP Proposals & Deterministic CEL Verdicts",
+          "chart_type": "table",
+          "x": "timestamp",
+          "y": [
+            "verdict"
+          ]
+        }
+      }
+    }
+  ]
+}

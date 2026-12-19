@@ -28,7 +28,7 @@ flowchart LR
 ## Structure
 
 ```text
-web-client-sdk/
+nodejs/
 ├── package.json
 ├── index.js
 ├── BinduClient.js                 # Canonical Node.js Leaf Client (MQTTS + REST SQL)
@@ -130,7 +130,7 @@ Executes a parameterized read-only SQL query against Bindu's `/api/v1/messages/s
 Requires Node.js `>= 18` and `openssl` (for ephemeral test CA/server certificates):
 
 ```bash
-cd public/console/docs/web-client-sdk
+cd public/console/docs/client-sdk/nodejs
 npm test
 # or directly:
 node --test test/*.test.js

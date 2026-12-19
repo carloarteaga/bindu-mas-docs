@@ -1,0 +1,44 @@
+{
+  "message_types": [
+    {
+      "name": "SubstationTelemetry",
+      "description": "Bounded edge substation electrical and thermal telemetry stream.",
+      "version": "1.0.0",
+      "emoji": "⚡",
+      "retentionMode": "count",
+      "retentionValue": 50,
+      "routing": [
+        "local",
+        "parent"
+      ],
+      "longevity": "PT12H",
+      "persist": true,
+      "properties": [
+        {
+          "name": "node_id",
+          "type": "string",
+          "required": true,
+          "description": "Substation gateway or device identifier."
+        },
+        {
+          "name": "voltage_kv",
+          "type": "number",
+          "required": true,
+          "description": "Measured line voltage in kilovolts."
+        },
+        {
+          "name": "temp_c",
+          "type": "number",
+          "required": true,
+          "description": "Transformer core temperature in Celsius."
+        },
+        {
+          "name": "breaker_pct",
+          "type": "number",
+          "required": false,
+          "description": "Breaker load percentage (0..100)."
+        }
+      ]
+    }
+  ]
+}

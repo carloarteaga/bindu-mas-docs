@@ -272,6 +272,24 @@
         "date": "2026-08-15"
       },
       {
+        "file": "system_mcp_bpr_user_guide.md",
+        "title": "Operator & AI — System BPR: MCP Server Guide",
+        "description": "Configure bindu-mcp-plugin host settings (bindu-studio system-config mcp-server) and hot-reloadable MCPServerSet contracts (Resources, CEL-guarded Tools, post-CEL Subscriptions).",
+        "date": "2026-12-19"
+      },
+      {
+        "file": "mcp-server/tutorial-guide.md",
+        "title": "Tutorial — MCP Server Guardrail & Agent Simulator",
+        "description": "Deploy a CEL-guarded MCP substation setpoint flow and test prompt-driven tool calling using simulate_mcp_agent.go (mock or Ollama).",
+        "date": "2026-12-19"
+      },
+      {
+        "file": "mcp-server/tutorial-plan.md",
+        "title": "Architecture — MCP Server Tutorial Plan",
+        "description": "Architectural flow, artifact layout, and certification criteria for the Bindu MCP Server guardrail tutorial.",
+        "date": "2026-12-19"
+      },
+      {
         "file": "hello-world-plugin-and-spa-tutorial.md",
         "title": "Plugin Dev — Hello World Plugin + SPA",
         "description": "End-to-end tutorial: plugin init, hello-world plugin, and SPA using WSS, SQL, and Geo-Locagram.",
@@ -475,6 +493,12 @@
         "title": "Reference — Canonical Integration Guide",
         "description": "Primary public integration guide: MQTT, REST Query, BPR, security, and when to use each surface.",
         "date": "2026-08-10"
+      },
+      {
+        "file": "client-sdk/README.md",
+        "title": "Bindu Leaf Client SDKs (Node.js & Python)",
+        "description": "Zero-dependency Node.js and Python MQTTS + REST SQL Leaf Client SDKs for Backend-for-Frontend, backend services, and AI agents.",
+        "date": "2026-12-17"
       },
       {
         "file": "mobile_and_leaf_client_guide.md",

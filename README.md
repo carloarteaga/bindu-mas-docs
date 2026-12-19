@@ -48,6 +48,8 @@ Deep-dive references for specific platform mechanics:
 - **[Secrets Management & Vault Security](./secrets_management_user_guide.md):** Hardware-bound encrypted key vault (`accessControlConfig.brs`) and the Zero-Plaintext Wire guarantee.
 - **[Out-of-Band Media & S3 Storage](./media_storage_user_guide.md):** Detached binary storage (MinIO/S3), presigned URLs, and multimodal AI vision pipelines.
 - **[Mobile & Leaf Client Contract](./mobile_and_leaf_client_guide.md):** Native Android/iOS telemetry ingest, Geo-Locagram WGS84 mapping, and MQTTS/WSS contracts.
+- **[Leaf Client SDKs (Node.js & Python)](./client-sdk/README.md):** Zero-dependency `BinduClient` and `AsyncBinduClient` libraries for web BFF isolation, backend services, and AI agents over MQTTS and HTTPS SQL.
+- **[System BPR MCP Server (`bindu-mcp-plugin`)](./system_mcp_bpr_user_guide.md):** Root-only Model Context Protocol server (`Streamable HTTP` + `--mcp-stdio`) exposing bounded `v_messages` Resources, idempotent CEL-guarded Tools (*"AI Proposes, Math Acts"*), and hot-reloadable `MCPServerSet` contracts.
 - **[mTLS & Certificate Lifecycle Guide](./mtls_and_certificate_lifecycle_guide.md):** Zero-trust mesh identity, short-lived leaf certificates, and autonomous enrollment.
 
 ---
@@ -70,6 +72,7 @@ This repository includes complete, end-to-end reference tutorials and solution p
 | [`system-email-bpr-tutorial/`](./system-email-bpr-tutorial/) | Critical Alerting | Secure SMTP email delivery via BPR plugin with dynamic secret resolution when CEL detects critical anomalies. |
 | [`media-storage-tutorial/`](./media-storage-tutorial/) & [`cleanup`](./media-storage-cleanup-tutorial/) | Vision Object Storage | MinIO/S3 image ingestion, presigned upload URLs, multimodal vision inference, and automated 2-stage TTL garbage collection. |
 | [`rest-reactor-tutorial/`](./rest-reactor-tutorial/) | Enterprise ERP Integration | Declarative zero-code REST webhook egress bridges triggered by ledger events. |
+| [`mcp-server/`](./mcp-server/) | Deterministic AI & MCP | Root-only `bindu-mcp-plugin`, `MCPServerSet` contract, CEL setpoint clamping (`accepted` / `clamped` / `rejected`), Ollama tool-calling bridge, and interactive agent simulator. |
 | [`using-system-message-types/`](./using-system-message-types/) | Fleet Observability | Cluster audit of `MessageState` heartbeats, fleet storage health scoring, and anomaly detection. |
 
 ---

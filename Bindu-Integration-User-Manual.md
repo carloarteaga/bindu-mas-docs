@@ -264,16 +264,16 @@ Use plugins when you need:
 ## Recommended Integration Patterns
 
 ### Web Applications
-- **Public Multi-User Web Apps (Recommended — Backend-for-Frontend):** Use the zero-dependency Node.js [`web-client-sdk/`](./web-client-sdk/README.md) (`BinduClient.js`) on your web server. It maintains a single authenticated MQTTS connection to Bindu (`bindu/in` + `WebCaseReply/+/+`) and isolates replies per visitor using `requestReply()` (`$correlation_id` / `case_id`), keeping MQTT credentials and other users' messages off the browser.
+- **Public Multi-User Web Apps (Recommended — Backend-for-Frontend):** Use the zero-dependency Leaf Client SDKs in [`client-sdk/`](./client-sdk/README.md) on your web server—available for both **Node.js (>= 18)** ([`client-sdk/nodejs/`](./client-sdk/nodejs/README.md), `BinduClient.js`) and **Python (>= 3.9)** ([`client-sdk/python/`](./client-sdk/python/README.md), `BinduClient` & `AsyncBinduClient`). Each maintains a single authenticated MQTTS connection to Bindu (`bindu/in` + `WebCaseReply/+/+`) and isolates replies per visitor using `requestReply()` / `request_reply()` (`$correlation_id` / `case_id`), keeping MQTT credentials and other users' messages off the browser.
 - **Internal / Operator Web Dashboards:** **WSS MQTT** for live updates and **REST Query** via `POST /api/v1/messages/sql` for history and pagination.
 
 ### Backend Services
-- **MQTTS** for event-driven flows
-- **REST Query** for audits and reports
+- **MQTTS** for event-driven flows (directly via [`client-sdk/python/`](./client-sdk/python/README.md) or [`client-sdk/nodejs/`](./client-sdk/nodejs/README.md))
+- **REST Query** for audits and reports (`query_sql` / `querySQL` against `POST /api/v1/messages/sql`)
 
 ### AI Agents
-- **MQTT** for real-time perception
-- **REST Query** for memory, analysis, and planning
+- **MQTT** for real-time perception and correlated request/reply (`AsyncBinduClient` / `BinduClient`)
+- **REST Query** for memory, analysis, and planning (`POST /api/v1/messages/sql`)
 
 ### Edge Nodes & Local On-Premises Facilities (Plants / Stores / Vessels)
 - **MQTTS Ingress (`bindu/in`)**: Sensors, readers (RFID, BLE, cameras, barcode), and PLCs stream raw telemetry and state events into the local edge node.

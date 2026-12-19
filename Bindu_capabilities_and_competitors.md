@@ -208,8 +208,11 @@ Bindu implements a mathematically rigorous, bounded cognitive architecture gover
 * **Dynamic Zero-RAG Context Hydration:** Eliminates the latency, vector database infrastructure, and retrieval drift of Agentic RAG. Cognitive reactors hydrate their prompt state directly from verified semantic entities in SQLite `v_messages` (e.g., the last known machine calibration, active shift operator, ambient weather) in microseconds.
 * **Zero-Plaintext Vault Secrets:** AI API keys (OpenAI, Anthropic, TypeSafe Jev) are stored encrypted in Bindu's local security vaults. Keys are never hardcoded in JSON configuration files, git repositories, or exported bundles, and are injected directly into reactor memory at invocation time.
 * **BPR External Process Plugin Contract:** Computer vision models (YOLOX-S, YOLOv8) and native C++ inference engines (ONNX Runtime) execute as **isolated OS processes**. Communication occurs strictly via standard JSON over `stdin`/`stdout`. A crash or memory leak in a C++ neural inference library can never crash the Bindu Go engine or disrupt mesh routing.
+* **Deterministic MCP Edge Interface (`bindu-mcp-plugin` & `MCPServerSet`):** Root-only System BPR MCP server (`go-sdk v1.9.1`, Streamable HTTP + `--mcp-stdio`) enforcing *"AI Proposes, Math Acts"*. Exposes bounded `v_messages` Resources wrapped as `untrusted_physical_data`, idempotent CEL-guarded proposal Tools (`MCPIntentProposal` -> `MCPActionVerdict` with `$correlation_id` lineage), and opt-in post-CEL Resource Subscriptions without exposing edge `bindu-node` ports or direct PLC access.
 
 *Source Documentation:*
+* [`system_mcp_bpr_user_guide.md`](https://github.com/carloarteaga/bindu-mas-docs/blob/main/system_mcp_bpr_user_guide.md)
+* [`mcp-server/tutorial-guide.md`](https://github.com/carloarteaga/bindu-mas-docs/blob/main/mcp-server/tutorial-guide.md)
 * [`semantic_reactor_user_guide.md`](https://github.com/carloarteaga/bindu-mas-docs/blob/main/semantic_reactor_user_guide.md)
 * [`AISemanticReactorSet Schema & Authoring Guide for AI.md`](https://github.com/carloarteaga/bindu-mas-docs/blob/main/AISemanticReactorSet%20Schema%20%26%20Authoring%20Guide%20for%20AI.md)
 * [`cel_reactor_user_guide.md`](https://github.com/carloarteaga/bindu-mas-docs/blob/main/cel_reactor_user_guide.md)

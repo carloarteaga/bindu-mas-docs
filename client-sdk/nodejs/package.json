@@ -1,7 +1,7 @@
 {
-  "name": "bindu-web-client-sdk",
+  "name": "bindu-client-sdk",
   "version": "1.0.0",
-  "description": "Zero-dependency Node.js MQTTS Leaf Client SDK (Backend-for-Frontend) for Bindu",
+  "description": "Zero-dependency Node.js MQTTS Leaf Client SDK for Bindu (Backend-for-Frontend, backend services, and AI agents)",
   "main": "index.js",
   "scripts": {
     "test": "node --test test/*.test.js"
