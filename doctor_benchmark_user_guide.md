@@ -144,7 +144,12 @@ bindu-studio doctor benchmark --samples-file ./message-samples.json --message-ty
 | `ai-latency-regression-*` | Second-half `inference_latency_ms` `p50` jumped `>= 2x` (`+200ms`) without a proportional `prompt_tokens` increase. | Inspect local SLM keep-alive, prefix-cache invalidation, model reloads, or concurrent contention. |
 | `rest-retries-*` | >=10% of REST reactor calls trigger HTTP retries. | Tune `request.timeout` / `retry_policy`, inspect external API health, or debounce with CEL. |
 | `cel-slow-*` | CEL reactor `p95 > 25ms` (exceeding microsecond budget). | Optimize `context_query` and verify `MessageType` retention uses `count` instead of `days`. |
+| `cel-shard-collapse` | Multiple CEL worker shards are configured, but `$producer` cardinality collapses execution onto a single shard (`ShardCollapseRisk`). | Emit distinct per-device/per-sensor `$producer` keys instead of generic `"root"`; verify via `bindu-studio cel-reactor profile`. |
+| `cel-mailbox-drops` | Live `executioneng` reports dropped envelopes or delivery timeouts for `CELReactorPlugin`. | Run `bindu-studio system-config execution advise --apply` to raise mailbox depth / warn thresholds. |
+| `cel-queue-congestion` | CEL actor average queue wait exceeds threshold across shards (`AvgQueueWaitMs` inflated). | Inspect `cel-reactor profile` and tune `cel_worker_shards` via `bindu-studio system-config execution advise`. |
 | `fanout-*` | Output/input ratio > `3.0x` on an agent. | Add `trigger_condition` gating or debounce bursts to avoid queue amplification. |
+
+> **Live Execution Enrichment & MCP Parity**: `doctor benchmark` automatically consumes `/api/v1/debug/execution` (`ExecutionRuntimeSnapshot`) when connected to `bindu-root`, reporting exact filtered CEL trigger counts (`FilteredOutCount` / `FilterDropRatePct`) and shard saturation. The same report is exposed read-only to AI models via the MCP tool `run_doctor_benchmark` (alongside `get_reactor_profile`).
 
 ---
 

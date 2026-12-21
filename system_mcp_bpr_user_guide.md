@@ -25,6 +25,16 @@ Like [`bindu-email-plugin`](./system_email_bpr_user_guide.md), `bindu-mcp-plugin
 * **Tools** emit `MCPIntentProposal` through BPR `ctx.Emit`, returning only after a correlated `MCPActionVerdict` (`accepted`, `clamped`, `rejected`) or `ErrorEvent` arrives with matching `$correlation_id`.
 * **Root-Only Runtime Boundary:** `bindu-mcp-plugin` never runs on edge `bindu-node` instances (`allowedRoles: ["root"]`, enforced in `bprplugins` and `runtime_helpers.go`).
 
+> [!NOTE]
+> **Architectural Scope: Single-MAS Production Boundary & Singleton MCP Design**
+>
+> `bindu-root` and `bindu-mcp-plugin` are intentionally designed around a **one-MAS-per-deployment** production model optimized for resource-constrained edge and embedded hardware. The MCP contract (`MCPServerSet`) is exposed as a **root-only singleton** (`Routing: ["local"]`, `RetentionMode: "count"`, `RetentionValue: 1`) rather than a multi-tenant profile registry.
+>
+> * **Development / Prototyping:** Running multiple MAS solutions on a single `bindu-root` instance is supported for development and testing in trusted environments (using domain-prefixed `tool_name`s, custom `required_scopes`, and CEL filtering on `caller_id` + `tool_name` inside a master `MCPServerSet`). Note that this separates action guardrails but does **not** isolate generic read queries over the shared `v_messages` ledger.
+> * **Production Isolation:** In production, each MAS solution with distinct security, compliance, or confidentiality boundaries **must run in its own dedicated `bindu-root` instance** (preserving full physical isolation of SQLite WAL storage, TLS/mTLS, `auth.clients`, and `MCPServerSet`). Multiple lightweight Bindu instances can co-exist cleanly on the same host when needed.
+> * **Why not a Multi-Tenant MCP Registry inside `bindu-root`?** Emulating multi-tenancy inside a single `bindu-mcp-plugin` process adds core complexity and memory/CPU overhead that contradicts Bindu's embedded footprint—and risks setting misleading isolation expectations over a shared ledger.
+> * **Cross-MAS Collaboration (Roadmap — A2A Protocol):** Rather than multiplexing unrelated solutions inside one `bindu-root`, independent MAS deployments will interoperate as peer deterministic agents via the upcoming **Agent2Agent (`bindu-a2a-plugin`) gateway** while preserving strict process, ledger, and mTLS isolation per solution.
+
 ---
 
 ## 2. MCP Protocol Support Matrix & Alignment with Bindu
@@ -99,7 +109,15 @@ To avoid misleading strict MCP clients (Claude, Gemini CLI, Antigravity, Cursor,
 * `bindu://docs/BINDU.md` *(design-time `stdio` only)* — Read-only MAS Creator Handbook.
 
 ### 4.2 Tools & Prompts
-* **Runtime Query Tools (`readOnlyHint: true`):** `query_recent_events`, `list_error_events`, `explain_correlation` (require `mcp:resources:read` scope).
+* **Runtime Query & Observability Tools (`readOnlyHint: true`, require `mcp:resources:read` scope):**
+  * Ledger queries: `query_recent_events`, `list_error_events`, `explain_correlation`.
+  * Unified profiling, benchmark, doctor & compliance:
+    - `get_reactor_profile` — Unified `pkg/profiling` telemetry across `cel` (worker/active shards, `$producer` skew & collapse risk, filtered gate rates, P50/P95), `semantic-ai`, and `rest`.
+    - `run_doctor_benchmark` — Full `pkg/benchmark` DAG latency, fan-out, CEL mailbox bottlenecks, `AIContextSummary`, and counterfactual `what_if_cel` simulation.
+    - `get_solution_doctor` — Fleet solution health across mesh nodes, schemas, CEL/AI/REST reactors, BPR plugins, and dashboards.
+    - `run_advisor` — Deterministic advisor by `domain` (`reactors`, `storage`, `all`), including `$producer` sharding and profiling rules (also available offline in `--mcp-stdio` design mode).
+    - `run_iso_audit` — Automated technical checks (`ISO-42001-A.6.2.8` lineage/retention over `v_messages` without opening raw `.db` files, plus `ISO27001-A.8.24` vault & `ISO27001-A.8.15` ledger checks; also available in design mode).
+  * When `BINDU_ROOT_URL` (or `BINDU_QUERY_API_URL`) and Studio/Query auth are configured for `bindu-mcp-plugin`, `get_reactor_profile`, `run_doctor_benchmark`, and `run_advisor` automatically enrich ledger telemetry with live `/api/v1/debug/execution` metrics. All runtime outputs remain wrapped inside `untrusted_physical_data` with secret redaction.
 * **Runtime Proposal Tools (`readOnlyHint: false`):** Configured declaratively in `MCPServerSet` (`fields.tools.exposed_tools[]`, require declared `required_scopes`).
 * **Design-Time Studio Tools (`--mcp-stdio`):** `validate_message_types`, `cel_reactor_validate`, `cel_reactor_dry_run`, `semantic_reactor_dry_run`, `solution_validate`.
 * **Prompts:** `diagnose_node_incident`, `audit_rfid_discrepancy`, and *(design-time)* `author_cel_guardrail`.

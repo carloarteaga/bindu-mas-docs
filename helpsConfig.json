@@ -374,12 +374,6 @@
         "date": "2026-09-09"
       },
       {
-        "file": "mas-solution-tutorial/tutorial_guide.md",
-        "title": "Tutorial — MAS Solution Sets & Domain Manifests",
-        "description": "Master guide for packaging, validating, and deploying declarative Multi-Agent System (MASSolutionSet) solutions across the mesh.",
-        "date": "2026-09-18"
-      },
-      {
         "file": "mas-complete-lifecycle-tutorial/tutorial_guide.md",
         "title": "Tutorial — MAS 4-Paradigm Complete Lifecycle & Purge",
         "description": "Comprehensive guide for deploying, validating, monitoring with SQL interval window functions, and purging a 4-paradigm (CEL, REST, AI, BPR) Multi-Agent System.",

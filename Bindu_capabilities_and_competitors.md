@@ -210,6 +210,16 @@ Bindu implements a mathematically rigorous, bounded cognitive architecture gover
 * **BPR External Process Plugin Contract:** Computer vision models (YOLOX-S, YOLOv8) and native C++ inference engines (ONNX Runtime) execute as **isolated OS processes**. Communication occurs strictly via standard JSON over `stdin`/`stdout`. A crash or memory leak in a C++ neural inference library can never crash the Bindu Go engine or disrupt mesh routing.
 * **Deterministic MCP Edge Interface (`bindu-mcp-plugin` & `MCPServerSet`):** Root-only System BPR MCP server (`go-sdk v1.9.1`, Streamable HTTP + `--mcp-stdio`) enforcing *"AI Proposes, Math Acts"*. Exposes bounded `v_messages` Resources wrapped as `untrusted_physical_data`, idempotent CEL-guarded proposal Tools (`MCPIntentProposal` -> `MCPActionVerdict` with `$correlation_id` lineage), and opt-in post-CEL Resource Subscriptions without exposing edge `bindu-node` ports or direct PLC access.
 
+> [!NOTE]
+> **Architectural Scope: Single-MAS Production Boundary & Singleton MCP Design**
+>
+> `bindu-root` and `bindu-mcp-plugin` are intentionally designed around a **one-MAS-per-deployment** production model optimized for resource-constrained edge and embedded hardware. The MCP contract (`MCPServerSet`) is exposed as a **root-only singleton** (`Routing: ["local"]`, `RetentionMode: "count"`, `RetentionValue: 1`) rather than a multi-tenant profile registry.
+>
+> * **Development / Prototyping:** Running multiple MAS solutions on a single `bindu-root` instance is supported for development and testing in trusted environments (using domain-prefixed `tool_name`s, custom `required_scopes`, and CEL filtering on `caller_id` + `tool_name` inside a master `MCPServerSet`). Note that this separates action guardrails but does **not** isolate generic read queries over the shared `v_messages` ledger.
+> * **Production Isolation:** In production, each MAS solution with distinct security, compliance, or confidentiality boundaries **must run in its own dedicated `bindu-root` instance** (preserving full physical isolation of SQLite WAL storage, TLS/mTLS, `auth.clients`, and `MCPServerSet`). Multiple lightweight Bindu instances can co-exist cleanly on the same host when needed.
+> * **Why not a Multi-Tenant MCP Registry inside `bindu-root`?** Emulating multi-tenancy inside a single `bindu-mcp-plugin` process adds core complexity and memory/CPU overhead that contradicts Bindu's embedded footprint—and risks setting misleading isolation expectations over a shared ledger.
+> * **Cross-MAS Collaboration (Roadmap — A2A Protocol):** Rather than multiplexing unrelated solutions inside one `bindu-root`, independent MAS deployments will interoperate as peer deterministic agents via the upcoming **Agent2Agent (`bindu-a2a-plugin`) gateway** while preserving strict process, ledger, and mTLS isolation per solution.
+
 *Source Documentation:*
 * [`system_mcp_bpr_user_guide.md`](https://github.com/carloarteaga/bindu-mas-docs/blob/main/system_mcp_bpr_user_guide.md)
 * [`mcp-server/tutorial-guide.md`](https://github.com/carloarteaga/bindu-mas-docs/blob/main/mcp-server/tutorial-guide.md)

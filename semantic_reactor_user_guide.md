@@ -720,7 +720,13 @@ bindu-studio semantic-ai-reactor delete --reactor quality-inspector-slm --yes --
 
 ## 🧠 View Cognitive Profile & Dashboard Analytics
 
-To audit, monitor, and optimize the cost-efficiency of edge intelligence pipelines, Bindu Console includes an interactive **Cognitive Performance Dashboard**. Clicking the `🧠 View Cognitive Profile` button next to the deployment button launches a real-time analytics window pulling execution telemetry directly from the mesh's SQLite database.
+To audit, monitor, and optimize the cost-efficiency of edge intelligence pipelines, Bindu Console includes an interactive **Cognitive Performance Dashboard**. Clicking the `🧠 View Cognitive Profile` button next to the deployment button launches a real-time analytics window backed by the unified profiling API (`GET /console/profile/reactors?kind=semantic-ai`), eliminating raw browser SQL queries while adding queue wait and coalescing metrics.
+
+For CLI and AI automation parity:
+```bash
+bindu-studio semantic-ai-reactor profile --auth console:StrongPass123
+bindu-studio semantic-ai-reactor profile --model qwen2.5:0.5b --range 24h --include-samples --json
+```
 
 ```
 ┌───────────────────────────────────────────────────────────────────────────┐

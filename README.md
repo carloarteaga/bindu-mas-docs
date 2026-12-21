@@ -61,7 +61,6 @@ This repository includes complete, end-to-end reference tutorials and solution p
 | Solution Directory | Industry / Domain | Architectural Highlights |
 | :--- | :--- | :--- |
 | [`mas-complete-lifecycle-tutorial/`](./mas-complete-lifecycle-tutorial/) | Baseline Reference | All 6 standard artifacts, minimal BPR plugin, CEL kinetics, AI reactor, and automated scripts. |
-| [`mas-solution-tutorial/`](./mas-solution-tutorial/) | Packaging & Bundles | Declarative manifests (`solution.json`), multi-artifact versioning, and atomic distribution. |
 | [`potato-processing-pipeline-tutorial/`](./potato-processing-pipeline-tutorial/) | Industrial Food & Agriculture | Sliced potato optical inspection via `llava-phi3`, thermodynamic CIS mitigation, Modbus TCP PLC driver, and schedule dashboards. |
 | [`edge-cv-tutorial/`](./edge-cv-tutorial/) | Multimodal Edge Vision | Embedded ONNX Runtime (YOLOX-S), multi-camera RTSP capture via low-delay pipes, and CEL overlap arbitration. |
 | [`semantic-ai-reactor-tutorial/`](./semantic-ai-reactor-tutorial/) | Pharmaceutical Cold Chain | Zero-RAG SQLite state hydration, TypeSafe System One (`jev-latest`) vs local Ollama, and parallel `noul`/`choice`/`score` primitives. |

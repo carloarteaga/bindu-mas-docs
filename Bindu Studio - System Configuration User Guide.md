@@ -408,11 +408,21 @@ When configuring `mcp_server` in `binduConfig.json` (root-only conditional Syste
 - `enabled` (`boolean`, default `false`): Enables or disables `bindu-mcp-plugin` on `bindu-root`.
 - `bind` (`string`, default `127.0.0.1`), `port` (`integer`, default `8443`), `endpoint_path` (`string`, default `/mcp`): Streamable HTTP listener settings.
 - `tls.*`: `mode` (`auto` | `custom` | `disabled`), `cert`, `key`, `client_auth` (`none` | `verify_if_given` | `require_and_verify`), `client_ca_file` (external CA isolated from the internal mesh CA).
-- `allowed_origins` (`[]string`): Origin prefixes allowed to connect (DNS rebinding mitigation).
+- `allowed_origins` (`[]string`): Strict Origin URLs (`scheme://host[:port]`) allowed to connect (DNS rebinding mitigation).
 - `auth.*`: `mode` (`eddsa_jwt` | `mtls` | `eddsa_and_mtls` | `none_local_only`), `clock_skew_seconds`, and `clients[]` (`caller_id`, `public_key_ed25519` supporting `secret:<KEY>`, `scopes`, `rate_limit_per_min`, `max_concurrent_calls`).
 - `execution.*`: `default_timeout_ms`, `max_request_bytes`, `idempotency_window_seconds`, `max_concurrent_global`, `restart_policy`.
 - `design_time.*`: `allow_studio_tools`, `docs_readonly` (for `--mcp-stdio` mode).
 - *(Semantic MCP contracts — `resources.*`, `tools.exposed_tools[]`, and `subscriptions.*` — are managed declaratively as `MCPServerSet` artifacts via `bindu-studio mcp-server` or `/console/mcp-server`, not in `binduConfig.json`.)*
+
+> [!NOTE]
+> **Architectural Scope: Single-MAS Production Boundary & Singleton MCP Design**
+>
+> `bindu-root` and `bindu-mcp-plugin` are intentionally designed around a **one-MAS-per-deployment** production model optimized for resource-constrained edge and embedded hardware. The MCP contract (`MCPServerSet`) is exposed as a **root-only singleton** (`Routing: ["local"]`, `RetentionMode: "count"`, `RetentionValue: 1`) rather than a multi-tenant profile registry.
+>
+> * **Development / Prototyping:** Running multiple MAS solutions on a single `bindu-root` instance is supported for development and testing in trusted environments (using domain-prefixed `tool_name`s, custom `required_scopes`, and CEL filtering on `caller_id` + `tool_name` inside a master `MCPServerSet`). Note that this separates action guardrails but does **not** isolate generic read queries over the shared `v_messages` ledger.
+> * **Production Isolation:** In production, each MAS solution with distinct security, compliance, or confidentiality boundaries **must run in its own dedicated `bindu-root` instance** (preserving full physical isolation of SQLite WAL storage, TLS/mTLS, `auth.clients`, and `MCPServerSet`). Multiple lightweight Bindu instances can co-exist cleanly on the same host when needed.
+> * **Why not a Multi-Tenant MCP Registry inside `bindu-root`?** Emulating multi-tenancy inside a single `bindu-mcp-plugin` process adds core complexity and memory/CPU overhead that contradicts Bindu's embedded footprint—and risks setting misleading isolation expectations over a shared ledger.
+> * **Cross-MAS Collaboration (Roadmap — A2A Protocol):** Rather than multiplexing unrelated solutions inside one `bindu-root`, independent MAS deployments will interoperate as peer deterministic agents via the upcoming **Agent2Agent (`bindu-a2a-plugin`) gateway** while preserving strict process, ledger, and mTLS isolation per solution.
 
 Example CLI commands:
 ```bash
@@ -581,7 +591,7 @@ The `"execution"` section tunes in-process message dispatch capacity (`Execution
 - `plugin_mailbox_max_depth` (`integer`, `1..1000000`, default `10000`): Maximum queued envelopes per plugin actor shard before `Deliver` fails loudly with `ErrPluginMailboxFull`, increments drop counters, logs a rate-limited `WARN` (`execution.plugin.delivery.dropped`), and emits an aggregated `ErrorEvent` (`PLUGIN_MAILBOX_FULL`).
 - `plugin_mailbox_warn_threshold` (`integer`, `1..1000000`, default `256`): High-watermark queue depth that triggers a rate-limited `WARN` log (`execution.plugin.mailbox.high_watermark`). Semantic validation enforces `plugin_mailbox_warn_threshold <= plugin_mailbox_max_depth`.
 - `outbound_queue_capacity` (`integer`, `64..1000000`, default `4096`): Total bounded capacity distributed across sharded async outbound routing workers (4–8 workers hashed by `$producer`).
-- `cel_worker_shards` (`integer`, `0..64`, default `0`): Worker shard count for `CELReactorPlugin` (`0` = automatic `GOMAXPROCS` clamped to `[2..8]`). Sharding hashes by `$producer` to preserve strict causal ordering per producer while isolating slow `context_query` paths.
+- `cel_worker_shards` (`integer`, `0..64`, default `0`): Worker shard count for `CELReactorPlugin` (`0` = automatic `GOMAXPROCS` clamped to `[2..32]`, minimum `4` on `root`; manual override `1..64`). Sharding hashes by `$producer` to preserve strict causal ordering per producer while isolating slow `context_query` paths.
 - `plugin_env` (`object`): Per-plugin non-secret environment map (`<plugin_id> -> {<VAR>: "<value>"}`). Reserved runtime/secret prefixes (`BINDU_PLUGIN_*`, `BINDU_QUERY_*`, `BINDU_MASTER_KEY`, `BINDU_ENROLLMENT_TOKEN`, `SECRET_*`) are rejected during validation and stripped at spawn. Use `bindu-studio secrets` for credentials.
 
 Example CLI commands:
@@ -629,6 +639,23 @@ Example resulting JSON configuration:
   }
 }
 ```
+
+### Execution Advisor (`system-config execution advise`)
+
+Use the deterministic Execution Advisor (`bindu-studio system-config execution advise`, aliases: `advisor`, `optimize`) to inspect actor mailbox depth, outbound routing queue saturation, `$producer` shard collapse, and SQL `context_query` shard sizing against host hardware and (when live) `/api/v1/debug/execution` + `CELReactorSet`:
+
+```bash
+# Live analysis against running bindu-root
+bindu-studio system-config execution advise --json
+
+# Offline simulation for Pi / Edge / Server hardware targets
+bindu-studio system-config execution advise --target-profile pi --offline --json
+
+# Apply recommended execution.* tuning atomically (validates binduConfig.json schema)
+bindu-studio system-config execution advise --apply --yes
+```
+
+- **Rules Evaluated**: `EXEC_MAILBOX_DROPS` (`CRITICAL`), `EXEC_MAILBOX_PRESSURE`, `EXEC_SHARD_COLLAPSE` (warns when 1 `$producer` pins all traffic—avoiding blind shard inflation), `EXEC_PRODUCER_SKEW`, `EXEC_OUTBOUND_QUEUE_PRESSURE`, `EXEC_WARN_THRESHOLD_RATIO`, `EXEC_CEL_SQL_SHARD_EXPANSION`, `EXEC_CEL_SHARDS_OVERPROVISIONED`, `EXEC_CEL_SHARDS_UNDERPROVISIONED`, and `EXEC_EDGE_MEMORY_GUARDRAIL`.
 
 ---
 
@@ -721,3 +748,23 @@ bindu-studio reset-bindu --auth user:pass
 - Use `plan` to preview changes without writing.
 - Use `set` for a single safe change at a time.
 - Use `validate` after upgrades or manual edits.
+
+---
+
+## Multi-Instance Root Co-Hosting Checklist (Same Host)
+
+When co-hosting multiple dedicated `bindu-root` instances on the same host (one MAS per instance for production isolation), allocate non-overlapping ports and paths across **both** `binduConfig.json` (`system-config`) and `mesh.json` (`bindu-studio mesh`):
+
+* **`bindu-install-root`**: Distinct `--prefix` (isolates `runtime/`, SQLite WAL, BadgerDB, `runtime/tls/` CA, and `accessControlConfig.brs`) and distinct `--service-name`.
+* **`binduConfig.json` listeners**:
+  * `control_plane.console.port` — Web Console (`/console/`), **REST API (`/api/v1/*`)**, and **Kiosk Web-View (`/viewer`)**
+  * `control_plane.console_ws.port` — Console WebSocket (`ws-console`)
+  * `control_plane.studio.port` — Loopback **Studio & BPR SQL query REST API** (`127.0.0.1`)
+  * `mcp_server.port` — `bindu-mcp-plugin` Streamable HTTP listener (when `mcp_server.enabled: true`)
+  * `a2a_gateway.port` *(roadmap)* — `bindu-a2a-plugin` listener when enabled
+* **`mesh.json` (`root.bindu.channels`) listeners**:
+  * `rest_query.port` *(if enabled)* — Dedicated HTTPS **REST Query & Kiosk Web-View** (`/api/v1/messages/sql`, `/viewer`, `/artifacts/`, `/api/v1/tls/sign-node`); ensure it does not collide with `mcp_server.port`
+  * `mesh_mqtt.port` — Inter-node mTLS mesh listener
+  * `mqtt_integration.port` — External MQTTS ingress listener (`bindu/in`)
+  * `ws_integration.port` — External WSS integration listener (`wss-integration`, required on `root`)
+* **Backups, Identity, Kiosks & Media**: Separate `backup.destinationDir`, `bindu_server.producer_id`, per-instance cluster CA trust for kiosk browsers (`/viewer`), and out-of-band `MediaStorageSet` buckets.

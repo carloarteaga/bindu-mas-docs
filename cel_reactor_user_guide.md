@@ -68,7 +68,7 @@ Each CEL Reactor instance consists of:
 
 > [!NOTE]
 > **Producer-Sharded Concurrency, Mailbox Capacity & Slow-Execution Guardrails**
-> - **Per-`$producer` Worker Shards**: `CELReactorPlugin` runs on sharded actor workers hashed by `$producer` (default: `GOMAXPROCS` clamped `[2..8]`; tunable via `bindu-studio system-config execution set --cel-worker-shards <1..64>`). Messages from the same `$producer` execute strictly in order, while slow `context_query` scans on one producer never block unrelated producers.
+> - **Per-`$producer` Worker Shards**: `CELReactorPlugin` runs on sharded actor workers hashed by `$producer` (default `0=auto`: `GOMAXPROCS` clamped `[2..32]`, minimum `4` on `root`; manual override `1..64` via `bindu-studio system-config execution set --cel-worker-shards <1..64>` or `bindu-studio system-config execution advise`). Messages from the same `$producer` execute strictly in order, while slow `context_query` scans on one producer never block unrelated producers.
 > - **Bounded Actor Mailboxes**: Each shard queue defaults to `10000` envelopes (`execution.plugin_mailbox_max_depth`), with rate-limited high-watermark warnings at `256` (`execution.plugin.mailbox.high_watermark`) and explicit drop visibility (`execution.plugin.delivery.dropped` + `PLUGIN_MAILBOX_FULL` `ErrorEvent`).
 > - **Observability & Identity**: Slow reactor passes exceeding `250 ms` emit a `cel.reactor.slow_execution` `WARN` log with per-stage timings (`context_query`, CEL eval, publish), and emitted messages receive monotonic collision-free `$id` identifiers.
 
@@ -316,3 +316,10 @@ Constructs a standard system `ErrorEvent` alert dynamically depending on the eve
   bindu-studio cel-reactor delete --node node-1 --reactor speed-alert --auth console:password --yes
   bindu-studio cel-reactor delete --reactor speed-alert --auth console:password --yes
   ```
+* **Inspect live actor sharding, `$producer` skew & gate filtering (`profile` & Console UI `⚡ Execution Profile`)**:
+  - In the Web Console (`#cel-reactor`), click **`⚡ Execution Profile`** to open the live sharding modal backed by `GET /console/profile/reactors?kind=cel` (worker shards vs active shards, `$producer` distribution bars, `SHARD COLLAPSE RISK` warning, mailbox watermark/drops, and per-reactor `Filtered` / `Drop %` / `P95 Eval ms`).
+  - From CLI / AI automation:
+    ```bash
+    bindu-studio cel-reactor profile --auth console:password
+    bindu-studio cel-reactor profile --solution cold-chain-mas --reactor speed-alert --json
+    ```

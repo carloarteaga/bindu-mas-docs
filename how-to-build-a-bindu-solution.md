@@ -83,7 +83,7 @@ agy   # or open in your IDE: code .
 
 Before authoring contracts from scratch, inspect the working reference implementations in `public/console/docs/*-tutorial/`. Using an existing archetype as a starting point eliminates errors, grounds AI coding agents in verified contracts, and provides battle-tested templates:
 
-* **Baseline MAS Lifecycle**: [`mas-complete-lifecycle-tutorial/`](./mas-complete-lifecycle-tutorial/) & [`mas-solution-tutorial/`](./mas-solution-tutorial/) — All 6 artifacts, BPR plugin, CEL, AI, REST, and deploy/purge scripts.
+* **Baseline MAS Lifecycle**: [`mas-complete-lifecycle-tutorial/`](./mas-complete-lifecycle-tutorial/) — All 6 artifacts, BPR plugin, CEL, AI, REST, and deploy/purge scripts.
 * **Industrial Control & PLCs (Modbus)**: [`potato-processing-pipeline-tutorial/`](./potato-processing-pipeline-tutorial/) — Full factory pipeline: ingress $\to$ CEL $\to$ AI prediction $\to$ Modbus PLC dispatch.
 * **Edge Computer Vision & Multimodal SLM**: [`edge-cv-tutorial/`](./edge-cv-tutorial/) — Multicamera streaming, local SLM/YOLO inference via BPR plugins, and semantic event bridging.
 * **Cognitive Semantic AI Reasoning**: [`semantic-ai-reactor-tutorial/`](./semantic-ai-reactor-tutorial/) — Cold-chain monitoring with Ollama / TypeSafe, dynamic context hydration (`state`), and System-1 questions.

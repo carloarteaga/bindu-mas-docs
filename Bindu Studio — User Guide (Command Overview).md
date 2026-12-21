@@ -206,21 +206,24 @@ bindu-studio security audit --format json
 
 ## ISO/IEC Industrial Conformance Auditing
 
-`bindu-studio iso audit` executes an automated conformance test harness across the Bindu Core Engine, generating empirical audit dossiers mapped to official ISO/IEC standards:
+`bindu-studio iso audit` executes an automated conformance test harness across the Bindu Core Engine, generating empirical audit dossiers mapped to official ISO/IEC standards. When connected to `bindu-root` (unless `--offline` is passed), it inspects live `v_messages` lineage + `AISemanticReactorSet` persistence (`ISO-42001-A.6.2.8` with `SkipLocalDB: true`), live CEL execution telemetry (`/api/v1/debug/execution` for `ISO25010-PE-1`), and live process memory (`/api/v1/debug/memory` for `ISO25010-PE-2`):
 
 ```bash
-# 1. Full automated ISO/IEC compliance audit
-bindu-studio iso audit
+# 1. Live automated ISO/IEC compliance audit (probes /api/v1/messages/sql, /api/v1/debug/execution, /api/v1/debug/memory when connected)
+bindu-studio iso audit --root-url http://127.0.0.1:8080 --auth console:password
 
-# 2. Audit specific industrial standard
+# 2. Offline workspace static audit (explicitly tags offline synthetic probes)
+bindu-studio iso audit --offline --strict
+
+# 3. Audit specific industrial standard
 bindu-studio iso audit --standard iec-62443
 bindu-studio iso audit --standard iso-25010
 bindu-studio iso audit --standard iso-42001
 
-# 3. Export official JSON audit evidence dossier for CISO/auditor review
+# 4. Export official JSON audit evidence dossier for CISO/auditor review
 bindu-studio iso audit --format json --out ./dist/bindu-iso-report.json
 
-# 4. Generate living Markdown conformance dossier
+# 5. Generate living Markdown conformance dossier
 bindu-studio iso audit --format markdown --out ./docs/LIVE_ISO_AUDIT_REPORT.md
 ```
 

@@ -91,6 +91,16 @@ flowchart TD
   - **Partition Independence & Chronological Reconvergence:** Nodes maintain split-brain immunity during network disconnections. Upon WAN reconnection, state transitions reconcile hierarchically via chronological timestamps (`$when`) and monotonic sequence counters (`$seq`).
   - **Schema Evolution:** MessageTypes are versioned (`version: "1.0.0"`). Edge nodes reflect active types via `schema.*`. Schema synchronization (`poc_message_types.json`) propagates non-breaking additions dynamically, while invalid schemas trigger typed `ErrorEvent` rejections without crashing the core runtime.
 
+> [!NOTE]
+> **Architectural Scope: Single-MAS Production Boundary & Singleton MCP Design**
+>
+> `bindu-root` and `bindu-mcp-plugin` are intentionally designed around a **one-MAS-per-deployment** production model optimized for resource-constrained edge and embedded hardware. The MCP contract (`MCPServerSet`) is exposed as a **root-only singleton** (`Routing: ["local"]`, `RetentionMode: "count"`, `RetentionValue: 1`) rather than a multi-tenant profile registry.
+>
+> * **Development / Prototyping:** Running multiple MAS solutions on a single `bindu-root` instance is supported for development and testing in trusted environments (using domain-prefixed `tool_name`s, custom `required_scopes`, and CEL filtering on `caller_id` + `tool_name` inside a master `MCPServerSet`). Note that this separates action guardrails but does **not** isolate generic read queries over the shared `v_messages` ledger.
+> * **Production Isolation:** In production, each MAS solution with distinct security, compliance, or confidentiality boundaries **must run in its own dedicated `bindu-root` instance** (preserving full physical isolation of SQLite WAL storage, TLS/mTLS, `auth.clients`, and `MCPServerSet`). Multiple lightweight Bindu instances can co-exist cleanly on the same host when needed.
+> * **Why not a Multi-Tenant MCP Registry inside `bindu-root`?** Emulating multi-tenancy inside a single `bindu-mcp-plugin` process adds core complexity and memory/CPU overhead that contradicts Bindu's embedded footprint—and risks setting misleading isolation expectations over a shared ledger.
+> * **Cross-MAS Collaboration (Roadmap — A2A Protocol):** Rather than multiplexing unrelated solutions inside one `bindu-root`, independent MAS deployments will interoperate as peer deterministic agents via the upcoming **Agent2Agent (`bindu-a2a-plugin`) gateway** while preserving strict process, ledger, and mTLS isolation per solution.
+
 ---
 
 ## 2. The Law of Artifact Compilation (Validation-First Invariant)
@@ -180,7 +190,7 @@ Every single Bindu declarative artifact has a dedicated offline compiler/validat
 | **4. REST Call Reactors** | `poc_rest_reactor_config.json` | `go run ./cmd/bindu-studio rest-reactor validate --file <path>`<br>`rest-reactor dry-run --file <path> --payload <json>` | Validates `RESTReactorSet` schema, CEL `secret('KEY')` headers, and endpoint URLs. `dry-run` executes the real HTTP egress bridge against mock payloads to test webhook reachability, response status handling, and output message mapping. |
 | **5. Dashboard Definitions** | `poc_dashboards.json` | `go run ./cmd/bindu-studio dashboard validate --file <path> --message-types <types.json>`<br>`dashboard dry-run --file <path> --message-types <types.json>` | Validates `DashboardDefinition` schema, unique `$producer` slug alignment, SQLite `v_messages` syntax/columns, `json_extract()` paths against System & custom `MessageType` schemas, and `view.*` / `labels` column bindings. `dry-run` executes queries in-process (`:memory:` SQLite seeded via synthetic schemas or `--payload`) or against live `root` (`--live`) to catch `ALL_NULL_COLUMN` and `VIEW_TYPE_MISMATCH`. |
 | **6. Native Go BPR Plugins** | `bindu-<name>-plugin/` | `go run ./cmd/bindu-studio plugin certify --source <dir> --dry-run` | Validates `plugin.json` schema, semantic closure against message schemas, Go compilation of `types_gen.go`, automatic validation of `examples/out/*.json` fixtures, cross-compilation capability (`linux/amd64`, `linux/arm64`), strict stdio isolation, and **enforces an active in-process dry-run simulation gate** verifying that emitted messages match registered JSON schemas before any bundle is generated. |
-| **7. MAS Solution Bundles** | `solution.json`<br>`solution.bundle.json` | `go run ./cmd/bindu-studio solution validate --file <path> --strict`<br>`bindu-studio reactors advise --solution-file <path> --smoke-plan --json` | **Full graph closure & semantic wiring validator**: `solution validate` checks schema closure, syntax, plugins, and `mesh_nodes`. `reactors advise` (`audit-solution`, `validate-solution`) additionally audits `DEAD_TRIGGER`, `NODE_PLACEMENT_MISMATCH`, `UNGATED_TRIGGER`, SQL hydration (`RETENTION_UNDERFLOW`, `UNBOUNDED_HYDRATION`, `MISSING_INDEX_PREDICATE`, `CONTEXT_TOKEN_OVERFLOW`), output contracts (`MISSING_REQUIRED_OUTPUT_FIELD`, `PLAINTEXT_SECRET_MAPPING`), live `RUNTIME_LIVENESS` over `v_messages`, and `--smoke-test --yes`. |
+| **7. MAS Solution Bundles** | `solution.json`<br>`solution.bundle.json` | `go run ./cmd/bindu-studio solution validate --file <path> --strict`<br>`bindu-studio reactors advise --solution-file <path> --smoke-plan --json`<br>`bindu-studio reactors profile --solution <id> --json` | **Full graph closure, sharding & semantic wiring validator**: `solution validate` checks schema closure, syntax, plugins, and `mesh_nodes`. `reactors advise` (`audit-solution`, `validate-solution`) audits `DEAD_TRIGGER`, `NODE_PLACEMENT_MISMATCH`, `UNGATED_TRIGGER`, SQL hydration (`RETENTION_UNDERFLOW`, `UNBOUNDED_HYDRATION`, `MISSING_INDEX_PREDICATE`, `CONTEXT_TOKEN_OVERFLOW`), output contracts (`MISSING_REQUIRED_OUTPUT_FIELD`, `PLAINTEXT_SECRET_MAPPING`), live `RUNTIME_LIVENESS`, live `$producer` sharding & profiling rules (`CEL_MAILBOX_PRESSURE`, `PRODUCER_SHARD_COLLAPSE`, `PRODUCER_HOTSPOT_SKEW`, `CEL_GATE_DROP_ANOMALY`, `PROFILE_ERROR_RATE_HIGH`), and `--smoke-test --yes`. Use `reactors profile` (or `<cel\|semantic-ai\|rest>-reactor profile`) for unified execution profiling. |
 | **8. Centralized Secrets Vault** | `runtime/config/accessControlConfig.brs` | `go run ./cmd/bindu-studio access-control secrets validate`<br>`access-control secrets get <KEY>` | Validates vault file encryption integrity (AES-256-GCM), header format (`v2:`), and secret key references across configured semantic reactors, REST bridges, and storage sets. Ensures zero dangling `secret:KEY` pointers before deployment. |
 
 ### 📖 The Ground-Truth Contract Oracle (`public/console/schema/`)
@@ -668,8 +678,21 @@ echo "ts_live_abcdef123" | ./bin/bindu-studio access-control secrets set TYPESAF
 # Deep strict validation
 ./bin/bindu-studio solution validate --file ./solution.bundle.json --strict
 
-# Semantic, SQL hydration, placement & smoke-plan audit (offline or live)
+# Semantic, SQL hydration, sharding & placement audit (offline or live)
 ./bin/bindu-studio reactors advise --solution-file ./solution.bundle.json --smoke-plan --json
+
+# Unified runtime profiling across CEL shards ($producer balance), Semantic AI, and REST
+./bin/bindu-studio reactors profile --solution <solution-id> --json --auth console:StrongPass123
+./bin/bindu-studio cel-reactor profile --solution <solution-id> --json --auth console:StrongPass123
+./bin/bindu-studio semantic-ai-reactor profile --range 24h --json --auth console:StrongPass123
+./bin/bindu-studio rest-reactor profile --range 24h --json --auth console:StrongPass123
+
+# Execution engine sharding & mailbox tuning advisor
+./bin/bindu-studio system-config execution advise --json
+./bin/bindu-studio system-config execution advise --apply --yes
+
+# Live ISO/IEC conformance self-check (live ledger, execution, and memory probes; pass --offline for workspace-only)
+./bin/bindu-studio iso audit --root-url http://127.0.0.1:38080 --auth console:StrongPass123 --format json
 
 # Deploy solution bundle atomically
 ./bin/bindu-studio solution apply --file ./solution.bundle.json --yes --auth console:StrongPass123
@@ -720,13 +743,16 @@ echo "ts_live_abcdef123" | ./bin/bindu-studio access-control secrets set TYPESAF
 ./bin/bindu-studio plugin remove --plugin my-plugin --target root --uninstall --auth console:StrongPass123
 ```
 
-### 📊 Querying & Verifying the Ledger
+### 📊 Querying, Profiling & MCP Observability
 ```bash
 # Run raw SQL against mesh ledger
 curl -u console:StrongPass123 -s http://127.0.0.1:38080/api/v1/messages/sql \
   -H "Content-Type: application/json" \
   -d '{"sql": "SELECT \"$id\", \"$type\", \"$producer\", \"$when\", fields_json FROM v_messages WHERE \"$type\" = \"WorkstationPresenceSession\" ORDER BY \"$when\" DESC LIMIT 5"}'
 ```
+
+- **MCP Read-Only Observability Tools (`mcp:resources:read`)**: In addition to `query_recent_events`, `list_error_events`, and `explain_correlation`, autonomous AI agents connected to `bindu-mcp-plugin` can invoke `get_reactor_profile`, `run_doctor_benchmark`, `get_solution_doctor`, `run_advisor`, and `run_iso_audit` (`run_advisor` and `run_iso_audit` are also available in offline `--mcp-stdio` design mode).
+- **Web Console Profiling Modal Parity**: All three reactor consoles (`⚡ Execution Profile` on `#cel-reactor`, `🧠 View Cognitive Profile` on `#semantic-reactor`, and `📊 Telemetry Dashboard` on `#rest-reactor`) share the unified `/console/profile/reactors` backend.
 
 ---
 

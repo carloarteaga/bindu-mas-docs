@@ -11,6 +11,7 @@ Unlike per-file syntactic validation (`cel-reactor validate`, `semantic-ai-react
 ```bash
 bindu-studio reactors advise [reactor-id] [flags]
 # Aliases: advisor, audit-solution, validate-solution
+bindu-studio reactors profile [--solution <id>] [--reactor <id>] [--range 24h] [--json]
 ```
 
 | Flag | Default | Description |
@@ -58,6 +59,18 @@ bindu-studio reactors advise [reactor-id] [flags]
 |---|---|---|
 | `MISSING_REQUIRED_OUTPUT_FIELD` | `CRITICAL` | Verifies `response_message_type` / `output_message_type` exists in `MessageTypes` and that all `required: true` schema properties are mapped in `mapping_template` (`semantic-ai`), `transformation_expression` (`cel`), or `response_map` (`rest`). |
 | `PLAINTEXT_SECRET_MAPPING` | `CRITICAL` | Ensures no `type: "secret"` output property, `api_key_secret`, or sensitive REST header embeds a plaintext literal instead of `secret:KEY_NAME` (or `secret('KEY_NAME')`). |
+
+### D. Live `$producer` Sharding, Mailbox & Profiling Rules *(when live root is reachable)*
+
+When connected to live `bindu-root`, `reactors advise` automatically fetches `/api/v1/profile/reactors` (with fallback to `/api/v1/debug/execution`) and evaluates actor runtime health:
+
+| Rule Code | Severity | What It Checks |
+|---|---|---|
+| `CEL_MAILBOX_PRESSURE` | `CRITICAL` | Live `CELReactorPlugin` actor reports dropped envelopes (`Drops > 0`) or delivery timeouts (`DeliveryTimeouts > 0`). Recommends `bindu-studio system-config execution advise --apply --yes`. |
+| `PRODUCER_SHARD_COLLAPSE` | `WARNING` | Multiple CEL worker shards are active (`WorkerShards > 1`), but `$producer` collapses traffic onto 1 shard (`ShardCollapseRisk`). Advises partitioning telemetry `$producer` per sensor/device ID. |
+| `PRODUCER_HOTSPOT_SKEW` | `OPTIMIZATION` | Live `$producer` skew across CEL shards exceeds `5.0x` (`UniqueProducers >= 2`), limiting multi-core speedup. |
+| `CEL_GATE_DROP_ANOMALY` | `OPTIMIZATION` | Live CEL counters show `>= 10` triggers received with `100%` filtered out by `trigger_condition` (`0` emitted). Prompts verifying gate thresholds via `cel-reactor dry-run`. |
+| `PROFILE_ERROR_RATE_HIGH` | `WARNING` / `CRITICAL` | Aggregated `AICognitiveProfile` or `RESTExecutionProfile` samples (`>= 5`) show `>= 20%` (`WARNING`) or `>= 50%` (`CRITICAL`) execution failures. Recommends `<engine>-reactor profile --include-samples`. |
 
 ---
 

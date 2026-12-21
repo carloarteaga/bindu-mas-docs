@@ -72,7 +72,7 @@ Official capability catalog and architectural reference for the Bindu Sovereign 
 
 * **The 6 Standard Solution Artifacts & Level 0 DAG:**
   Declarative solution authoring structured into a verifiable Directed Acyclic Graph: Schemas (`poc_message_types.json`), CEL Reactors, Semantic AI Reactors, SQL Dashboards, BPR Plugins, and the atomic Solution Manifest (`solution_<slug>.json`).
-  * *Reference Docs:* [`BINDU.md`](./BINDU.md) · [`how-to-build-a-bindu-solution.md`](./how-to-build-a-bindu-solution.md) · [`mas-solution-tutorial/tutorial_guide.md`](./mas-solution-tutorial/tutorial_guide.md)
+  * *Reference Docs:* [`BINDU.md`](./BINDU.md) · [`how-to-build-a-bindu-solution.md`](./how-to-build-a-bindu-solution.md)
 
 * **Google CEL Kinetic Reactors (Horn Clause Engine):**
   Sub-microsecond deterministic logic execution evaluating Horn clauses ($P_1 \land P_2 \dots \rightarrow Q$) in compiled Go memory, writing immutable derivation proof trees into SQLite WAL under Bindu's Core Architectural Thesis: **"AI Perceives. Math Acts."** (*the model never holds execution authority*).

@@ -123,7 +123,6 @@ Open your AI coding assistant **inside the root directory of your solution repos
 | Industrial Archetype / Pattern | Reference Tutorial Directory | Architectural Blueprint Provided |
 | :--- | :--- | :--- |
 | **Complete MAS Lifecycle (Baseline)** | [`mas-complete-lifecycle-tutorial/`](./mas-complete-lifecycle-tutorial/) | The canonical "Hello World" MAS: All 6 standard artifacts, minimal BPR plugin, CEL, AI, REST reactors, and automated `deploy`/`purge` scripts. |
-| **MAS Solution Packaging** | [`mas-solution-tutorial/`](./mas-solution-tutorial/) | Manifest schemas (`solution.json`), multi-artifact versioning, and bundle distribution. |
 | **Industrial Control & PLCs** | [`potato-processing-pipeline-tutorial/`](./potato-processing-pipeline-tutorial/) | **The Industrial Masterpiece:** Ingress $\to$ CEL Reactor $\to$ Semantic AI Reactor (thermodynamic prediction) $\to$ BPR Plugin driving a **Modbus PLC** $\to$ Real-time telemetry dashboard. |
 | **Edge Computer Vision** | [`edge-cv-tutorial/`](./edge-cv-tutorial/) | Multimodal edge CV, multi-camera frame acquisition, local SLM/YOLO inference via BPR plugins, and semantic event bridging. |
 | **Cognitive Semantic AI Reasoning** | [`semantic-ai-reactor-tutorial/`](./semantic-ai-reactor-tutorial/) | Industrial cold-chain monitoring with Ollama / TypeSafe, dynamic context hydration (`state`), and System-1 evaluation questions (`noul`, `score`, `choice`). |

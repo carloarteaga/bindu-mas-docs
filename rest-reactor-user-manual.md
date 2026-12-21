@@ -295,7 +295,13 @@ Every time the reactor executes, an out-of-process `RESTExecutionProfile` system
 
 ### 3. How to Interpret the Telemetry Dashboard
 
-Clicking the **`📊 Telemetry Dashboard`** button in the REST Reactor top toolbar opens the real-time analytics window:
+Clicking the **`📊 Telemetry Dashboard`** button in the REST Reactor top toolbar opens the real-time analytics window backed by the unified profiling endpoint (`GET /console/profile/reactors?kind=rest`):
+
+For CLI and AI automation parity:
+```bash
+bindu-studio rest-reactor profile --auth console:StrongPass123
+bindu-studio rest-reactor profile --reactor scada-webhook --range 24h --include-samples --json
+```
 
 ```
 ┌────────────────────────────────────────────────────────────────────────────────────────┐
