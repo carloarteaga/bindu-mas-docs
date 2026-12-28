@@ -1,0 +1,35 @@
+{
+  "$type": "AISemanticReactorSet",
+  "$group": "mesh",
+  "$producer": "root",
+  "$node-dest": "root",
+  "$user": "admin",
+  "$when": "2026-12-22T12:00:00Z",
+  "fields": {
+    "gateway_node_id": "root",
+    "reactors": [
+      {
+        "reactor_id": "a2a-substation-bounded-synthesizer",
+        "provider": "openai",
+        "api_endpoint": "http://127.0.0.1:11434/v1/chat/completions",
+        "api_key_secret": "secret:OLLAMA_API_KEY",
+        "model_id": "qwen2.5:7b",
+        "max_concurrency": 1,
+        "trigger_message_types": [
+          "SubstationIncidentReport"
+        ],
+        "history_count": 3,
+        "context_query": "SELECT raw_json FROM v_messages WHERE \"$type\" = 'SubstationTelemetry' AND \"$producer\" = ? ORDER BY \"$when\" DESC LIMIT 3",
+        "response_message_type": "SubstationBriefing",
+        "confidence_threshold": 0.70,
+        "mapping_template": {
+          "node_id": "string(payload.node_id)",
+          "operator_briefing": "resp.operator_briefing",
+          "confidence": "0.85"
+        },
+        "system_instruction": "You are a bounded substation incident summarizer. Do NOT invent thresholds or issue hardware commands; summarize strictly the proven CEL SubstationIncidentReport facts.",
+        "semantic_prompt_template": "Substation '{{index .trigger_event \"fields\" \"node_id\"}}' reported a CEL-proven incident.\nSeverity: {{index .trigger_event \"fields\" \"severity\"}}\nTemperature: {{index .trigger_event \"fields\" \"temp_c\"}} C\nVoltage: {{index .trigger_event \"fields\" \"voltage_kv\"}} kV\nReason: {{index .trigger_event \"fields\" \"reason\"}}\nRecent telemetry samples:\n{{range .history}}\n- At {{index . \"$when\"}}: {{index . \"fields\" \"temp_c\"}} C / {{index . \"fields\" \"voltage_kv\"}} kV\n{{end}}\nRespond in JSON with field \"operator_briefing\"."
+      }
+    ]
+  }
+}

@@ -1,0 +1,124 @@
+{
+  "message_types": [
+    {
+      "name": "SubstationTelemetry",
+      "description": "Bounded edge substation electrical and thermal telemetry stream.",
+      "version": "1.0.0",
+      "emoji": "⚡",
+      "retentionMode": "count",
+      "retentionValue": 50,
+      "routing": [
+        "local",
+        "parent"
+      ],
+      "longevity": "PT12H",
+      "persist": true,
+      "properties": [
+        {
+          "name": "node_id",
+          "type": "string",
+          "required": true,
+          "description": "Substation gateway or device identifier."
+        },
+        {
+          "name": "voltage_kv",
+          "type": "number",
+          "required": true,
+          "description": "Measured line voltage in kilovolts."
+        },
+        {
+          "name": "temp_c",
+          "type": "number",
+          "required": true,
+          "description": "Transformer core temperature in Celsius."
+        },
+        {
+          "name": "breaker_pct",
+          "type": "number",
+          "required": false,
+          "description": "Breaker load percentage (0..100)."
+        }
+      ]
+    },
+    {
+      "name": "SubstationIncidentReport",
+      "description": "Deterministic CEL escalation emitted when SubstationTelemetry exceeds thermal or voltage bounds.",
+      "version": "1.0.0",
+      "emoji": "🚨",
+      "retentionMode": "count",
+      "retentionValue": 50,
+      "routing": [
+        "local",
+        "parent"
+      ],
+      "longevity": "PT24H",
+      "persist": true,
+      "properties": [
+        {
+          "name": "node_id",
+          "type": "string",
+          "required": true,
+          "description": "Substation identifier reporting the incident."
+        },
+        {
+          "name": "severity",
+          "type": "string",
+          "required": true,
+          "description": "Deterministic severity classification (warning, critical)."
+        },
+        {
+          "name": "temp_c",
+          "type": "number",
+          "required": true,
+          "description": "Observed core temperature in Celsius."
+        },
+        {
+          "name": "voltage_kv",
+          "type": "number",
+          "required": true,
+          "description": "Observed line voltage in kilovolts."
+        },
+        {
+          "name": "reason",
+          "type": "string",
+          "required": true,
+          "description": "Deterministic CEL derivation explanation."
+        }
+      ]
+    },
+    {
+      "name": "SubstationBriefing",
+      "description": "Bounded natural-language briefing synthesized strictly over deterministic CEL SubstationIncidentReport facts.",
+      "version": "1.0.0",
+      "emoji": "📝",
+      "retentionMode": "count",
+      "retentionValue": 5,
+      "routing": [
+        "local",
+        "parent"
+      ],
+      "longevity": "PT24H",
+      "persist": true,
+      "properties": [
+        {
+          "name": "node_id",
+          "type": "string",
+          "required": true,
+          "description": "Substation identifier."
+        },
+        {
+          "name": "operator_briefing",
+          "type": "string",
+          "required": true,
+          "description": "Concise operator summary over already-proven CEL incident facts."
+        },
+        {
+          "name": "confidence",
+          "type": "number",
+          "required": false,
+          "description": "Synthesizer confidence score."
+        }
+      ]
+    }
+  ]
+}

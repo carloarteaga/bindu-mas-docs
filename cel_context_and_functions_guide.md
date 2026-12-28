@@ -366,7 +366,26 @@ schema.is_registered('RawMarineData') ? double(resp.body.chlorophyll) : 0.0
 
 ---
 
-## 9. 📚 Official Google CEL Specifications & References
+## 9. 🔄 Output Normalization & Dynamic Typing Contract
+
+Across **all** Bindu CEL evaluation sites (CEL reactors, REST reactors, Semantic AI `mapping_template` / `error_mapping` / `coalesce_key`, and `dry-run` simulators), evaluated CEL values are recursively normalized to JSON-safe native Go values via `celext.ToNativeValue` before marshaling or JSON Schema validation:
+
+* **Nested map & list literals**: `[{"x": 1.0}]`, `dyn(payload.items).map(c, {...})`, list concatenation (`+`), `cel.bind(...)`, and `transformList` / `transformMap` / `transformMapEntry` are recursively unwrapped to plain `[]any` and `map[string]any` (never leaking internal `cel-go` `Adapter` structs).
+* **`null` and `optional.none()`**: Normalized to Go `nil` (JSON `null`), never `0` or `"NULL_VALUE"`. In REST request headers, Semantic AI `error_mapping`, and `coalesce_key`, `nil` values are omitted / treated as empty.
+* **`timestamp(...)`, `bytes`, and non-string map keys**: `timestamp` coerces to RFC3339 strings for `string`/`date-time` targets; `bytes` (`b"..."`, `hex_decode`, `bytes_slice`, `base64.decode`) stay `[]byte` (base64 in JSON); map keys of type `int`/`uint`/`bool` convert to string keys.
+* **`dyn(...)` for comprehensions on dynamic roots**: Because `payload`, `db`, `mesh`, `config`, `schema`, and `resp` are declared as `map<string, any>`, wrap nested lists/maps in `dyn(...)` before calling `.map(...)`, `.filter(...)`, `.exists(...)`, `.transformList(...)`, or `.transformMap(...)`, and use `dyn([...]) + dyn([...])` when concatenating heterogeneous list literals (e.g., mixing `double` and `null` values):
+  ```javascript
+  dyn(payload.candidates).map(c, {"x": double(c.x), "dx": double(c.x) + 1.0})
+  dyn(db.rows).map(r, {"k": string(r.fields.k), "v": double(r.fields.v)})
+  dyn(mesh.nodes).transformMap(k, v, {"id": v.id, "plugins": v.plugins})
+  ```
+
+> [!NOTE]
+> **Static vs. Dynamic Checks:** `bindu-studio cel-reactor validate` validates CEL syntax and schema field names only; always run `dry-run` with a representative payload to verify runtime evaluation and output JSON Schema conformance.
+
+---
+
+## 10. 📚 Official Google CEL Specifications & References
 
 * 📖 **[Google CEL Language Definition](https://github.com/google/cel-spec/blob/master/doc/langdef.md)**: Core language syntax, type system, operators, and macros.
 * 📦 **[Google CEL Standard Extensions Specification](https://github.com/google/cel-spec/tree/master/doc/extensions)**: Canonical specification of all extension libraries.

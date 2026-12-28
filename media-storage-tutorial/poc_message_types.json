@@ -4,7 +4,7 @@
       "name": "PatioMonitorMedia",
       "description": "Patio monitoring media capture telemetry",
       "retentionMode": "count",
-      "retentionValue": 20,
+      "retentionValue": 5,
       "routing": [
         "local",
         "parent"

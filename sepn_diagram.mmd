@@ -1,0 +1,36 @@
+flowchart TD
+    subgraph SEPN ["The Semantic Event Processing Network"]
+        direction TB
+        Producer["6. Message Producer"] --> MT
+        Channel["2. Channel"] --> MT
+        MT(("1. MessageType<br/>(Strict Data Contract)")) --> Consumer["5. Message Consumer"]
+
+        MT <--> Agent["4. Processing Agents<br/>(REST, CEL, AI, BPR)"]
+        MT <--> Context["3. Context<br/>(Zero-RAG SQLite, celext Runtime)"]
+        Context --> Agent
+    end
+
+    subgraph Artifacts ["7. Platform-Specific Runtime Artifacts (Control Plane & Northbound Gateways)"]
+        direction LR
+        Studio["Bindu Studio<br/>(CLI & SDLC)"]
+        Console["Bindu Console<br/>(Web UI & SQL)"]
+        DevOps["DevOps & Cron<br/>(OTA & Lifecycle)"]
+        MCP["mcp-server<br/>(bindu-mcp-plugin / MCPServerSet)"]
+        A2A["a2a-gateway<br/>(bindu-a2a-plugin / A2AGatewaySet)"]
+    end
+
+    SEPN <--> Artifacts
+
+    classDef core fill:#eef2ff,stroke:#4338ca,stroke-width:2px;
+    classDef agent fill:#f5f3ff,stroke:#6d28d9,stroke-width:2px;
+    classDef artifacts fill:#f8fafc,stroke:#94a3b8,stroke-width:2px,stroke-dasharray: 5 5;
+    classDef artifactItem fill:#ffffff,stroke:#94a3b8,stroke-width:1.5px;
+    classDef gateway fill:#ecfdf5,stroke:#059669,stroke-width:2px;
+    classDef sepn fill:#ffffff,stroke:#cbd5e1,stroke-width:1px;
+
+    class Producer,Channel,Consumer,MT core;
+    class Agent,Context agent;
+    class Artifacts artifacts;
+    class Studio,Console,DevOps artifactItem;
+    class MCP,A2A gateway;
+    class SEPN sepn;

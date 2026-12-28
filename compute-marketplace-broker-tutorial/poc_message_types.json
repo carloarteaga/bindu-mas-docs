@@ -1,0 +1,515 @@
+{
+  "message_types": [
+    {
+      "name": "ComputeNodeTelemetry",
+      "description": "High-frequency Linux OS and NVIDIA GPU compute hardware telemetry stream",
+      "emoji": "🖥️",
+      "version": "1.0.0",
+      "persist": true,
+      "retentionMode": "count",
+      "retentionValue": 100,
+      "routing": [
+        "local"
+      ],
+      "properties": [
+        {
+          "name": "node_id",
+          "type": "string",
+          "required": true,
+          "description": "Unique compute node identifier"
+        },
+        {
+          "name": "cluster_id",
+          "type": "string",
+          "required": true,
+          "description": "Compute cluster/datacenter zone identifier"
+        },
+        {
+          "name": "timestamp",
+          "type": "string",
+          "required": true,
+          "description": "ISO-8601 UTC timestamp"
+        },
+        {
+          "name": "cpu_utilization_pct",
+          "type": "number",
+          "required": true,
+          "description": "Total host CPU core utilization percentage"
+        },
+        {
+          "name": "cpu_steal_pct",
+          "type": "number",
+          "required": true,
+          "description": "vCPU steal time percentage"
+        },
+        {
+          "name": "memory_used_gb",
+          "type": "number",
+          "required": false,
+          "description": "Allocated system RAM in gigabytes"
+        },
+        {
+          "name": "memory_total_gb",
+          "type": "number",
+          "required": false,
+          "description": "Total system physical RAM in gigabytes"
+        },
+        {
+          "name": "memory_pressure_psi_some_10s",
+          "type": "number",
+          "required": false,
+          "description": "Linux kernel Pressure Stall Information (PSI) memory some 10s"
+        },
+        {
+          "name": "nvme_read_latency_ms",
+          "type": "number",
+          "required": false,
+          "description": "NVMe block storage read latency in milliseconds"
+        },
+        {
+          "name": "nvme_write_latency_ms",
+          "type": "number",
+          "required": true,
+          "description": "NVMe block storage write latency in milliseconds"
+        },
+        {
+          "name": "nvme_queue_depth",
+          "type": "integer",
+          "required": false,
+          "description": "NVMe I/O controller submission queue depth"
+        },
+        {
+          "name": "pcie_nic_link_speed_gbps",
+          "type": "number",
+          "required": false,
+          "description": "PCIe Network Interface Card link speed in Gbps"
+        },
+        {
+          "name": "pcie_nic_rx_drop_count",
+          "type": "integer",
+          "required": false,
+          "description": "PCIe NIC receive packet drop counter"
+        },
+        {
+          "name": "gpus",
+          "type": "array",
+          "required": true,
+          "description": "Array of attached NVIDIA GPU device telemetry records",
+          "items": {
+            "type": "object",
+            "properties": [
+              {
+                "name": "gpu_index",
+                "type": "integer",
+                "required": true,
+                "description": "Physical GPU device index"
+              },
+              {
+                "name": "model",
+                "type": "string",
+                "required": true,
+                "description": "GPU model name"
+              },
+              {
+                "name": "utilization_gpu_pct",
+                "type": "number",
+                "required": true,
+                "description": "GPU core utilization percentage"
+              },
+              {
+                "name": "utilization_memory_pct",
+                "type": "number",
+                "required": false,
+                "description": "GPU memory utilization percentage"
+              },
+              {
+                "name": "temperature_gpu_c",
+                "type": "number",
+                "required": true,
+                "description": "GPU silicon core temperature in Celsius"
+              },
+              {
+                "name": "temperature_memory_c",
+                "type": "number",
+                "required": false,
+                "description": "GPU memory junction temperature in Celsius"
+              },
+              {
+                "name": "power_draw_watts",
+                "type": "number",
+                "required": false,
+                "description": "Current GPU power draw in Watts"
+              },
+              {
+                "name": "power_limit_watts",
+                "type": "number",
+                "required": false,
+                "description": "Configured GPU maximum power limit in Watts"
+              },
+              {
+                "name": "pcie_link_gen",
+                "type": "integer",
+                "required": false,
+                "description": "Active PCIe link generation (e.g. 4, 5)"
+              },
+              {
+                "name": "pcie_link_width",
+                "type": "integer",
+                "required": false,
+                "description": "Active PCIe link width lanes (e.g. 16)"
+              },
+              {
+                "name": "ecc_single_bit_errors",
+                "type": "integer",
+                "required": false,
+                "description": "Correctable single-bit ECC hardware memory errors"
+              },
+              {
+                "name": "ecc_double_bit_errors",
+                "type": "integer",
+                "required": true,
+                "description": "Uncorrectable double-bit ECC hardware memory errors"
+              },
+              {
+                "name": "thermal_throttling_active",
+                "type": "boolean",
+                "required": false,
+                "description": "Hardware thermal throttling active flag"
+              },
+              {
+                "name": "power_throttling_active",
+                "type": "boolean",
+                "required": false,
+                "description": "Hardware power capping throttling active flag"
+              },
+              {
+                "name": "xid_last_error_code",
+                "type": "integer",
+                "required": false,
+                "description": "Last recorded NVIDIA driver Xid kernel error event code"
+              }
+            ]
+          }
+        },
+        {
+          "name": "kernel_version",
+          "type": "string",
+          "required": false,
+          "description": "Linux kernel release version"
+        },
+        {
+          "name": "driver_version",
+          "type": "string",
+          "required": false,
+          "description": "NVIDIA GPU proprietary driver version"
+        },
+        {
+          "name": "status",
+          "type": "string",
+          "required": true,
+          "description": "Node aggregate operational status (HEALTHY, WARNING, CRITICAL)"
+        }
+      ]
+    },
+    {
+      "name": "ComputeAnomalyAlert",
+      "description": "Hardware anomaly or SLA drift alert emitted by edge node CEL sifter",
+      "emoji": "🚨",
+      "version": "1.0.0",
+      "persist": true,
+      "retentionMode": "count",
+      "retentionValue": 50,
+      "routing": [
+        "local",
+        "parent"
+      ],
+      "properties": [
+        {
+          "name": "alert_id",
+          "type": "string",
+          "required": true,
+          "description": "Unique anomaly alert identifier"
+        },
+        {
+          "name": "node_id",
+          "type": "string",
+          "required": true,
+          "description": "Origin compute node identifier"
+        },
+        {
+          "name": "cluster_id",
+          "type": "string",
+          "required": true,
+          "description": "Cluster/datacenter zone identifier"
+        },
+        {
+          "name": "timestamp",
+          "type": "string",
+          "required": true,
+          "description": "ISO-8601 UTC timestamp of detection"
+        },
+        {
+          "name": "anomaly_type",
+          "type": "string",
+          "required": true,
+          "description": "Categorized anomaly class (HIGH_VCPU_STEAL, NVME_WRITE_LATENCY, THERMAL_THROTTLING, ECC_MEMORY_CORRUPTION, PCIE_LINK_DEGRADATION)"
+        },
+        {
+          "name": "metric_name",
+          "type": "string",
+          "required": true,
+          "description": "Name of the violated hardware metric"
+        },
+        {
+          "name": "metric_value",
+          "type": "number",
+          "required": true,
+          "description": "Recorded numeric metric value"
+        },
+        {
+          "name": "threshold_value",
+          "type": "number",
+          "required": true,
+          "description": "Operational SLA threshold value"
+        },
+        {
+          "name": "severity",
+          "type": "string",
+          "required": true,
+          "description": "Severity level (WARNING, CRITICAL)"
+        },
+        {
+          "name": "summary",
+          "type": "string",
+          "required": true,
+          "description": "Natural language summary of the detected hardware anomaly"
+        }
+      ]
+    },
+    {
+      "name": "ComputeHealthProof",
+      "description": "Immutable zero-token SLA compliance certificate deduced via Google CEL Horn clauses in Go memory",
+      "emoji": "🛡️",
+      "version": "1.0.0",
+      "persist": true,
+      "retentionMode": "count",
+      "retentionValue": 100,
+      "routing": [
+        "local",
+        "parent"
+      ],
+      "properties": [
+        {
+          "name": "proof_id",
+          "type": "string",
+          "required": true,
+          "description": "Cryptographic proof certificate identifier"
+        },
+        {
+          "name": "node_id",
+          "type": "string",
+          "required": true,
+          "description": "Compute node identifier"
+        },
+        {
+          "name": "cluster_id",
+          "type": "string",
+          "required": true,
+          "description": "Datacenter cluster zone identifier"
+        },
+        {
+          "name": "timestamp",
+          "type": "string",
+          "required": true,
+          "description": "ISO-8601 UTC timestamp of proof derivation"
+        },
+        {
+          "name": "compute_health_index",
+          "type": "number",
+          "required": true,
+          "description": "Deductive Compute Health Index score (0.0 to 100.0)"
+        },
+        {
+          "name": "sla_compliance",
+          "type": "string",
+          "required": true,
+          "description": "Contractual SLA status (COMPLIANT, AT_RISK, BREACHED)"
+        },
+        {
+          "name": "verification_method",
+          "type": "string",
+          "required": true,
+          "description": "Evaluation engine mechanism (CEL_HORN_CLAUSE)"
+        },
+        {
+          "name": "zero_token_certified",
+          "type": "boolean",
+          "required": true,
+          "description": "Flag certifying mathematical deduction with 0 LLM token cost"
+        },
+        {
+          "name": "active_gpus",
+          "type": "integer",
+          "required": false,
+          "description": "Count of operational GPU accelerators"
+        },
+        {
+          "name": "max_gpu_temp_c",
+          "type": "number",
+          "required": false,
+          "description": "Peak GPU temperature recorded across node"
+        },
+        {
+          "name": "max_nvme_latency_ms",
+          "type": "number",
+          "required": false,
+          "description": "Peak NVMe write latency recorded in period"
+        },
+        {
+          "name": "ecc_uncorrectable_total",
+          "type": "integer",
+          "required": false,
+          "description": "Total uncorrectable double-bit ECC errors"
+        }
+      ]
+    },
+    {
+      "name": "ComputeAnomalyDiagnostic",
+      "description": "Cognitive root-cause analysis synthesized by local SLM (Ollama) with Zero-RAG SQLite WAL context hydration",
+      "emoji": "🧠",
+      "version": "1.0.0",
+      "persist": true,
+      "retentionMode": "count",
+      "retentionValue": 5,
+      "routing": [
+        "local",
+        "parent"
+      ],
+      "properties": [
+        {
+          "name": "diagnostic_id",
+          "type": "string",
+          "required": true,
+          "description": "Unique cognitive diagnostic report identifier"
+        },
+        {
+          "name": "node_id",
+          "type": "string",
+          "required": true,
+          "description": "Impacted compute node identifier"
+        },
+        {
+          "name": "cluster_id",
+          "type": "string",
+          "required": true,
+          "description": "Cluster zone identifier"
+        },
+        {
+          "name": "timestamp",
+          "type": "string",
+          "required": true,
+          "description": "ISO-8601 UTC timestamp of inference"
+        },
+        {
+          "name": "failure_domain",
+          "type": "string",
+          "required": true,
+          "description": "Isolated physical failure domain (GPU_HARDWARE, NVME_STORAGE, KERNEL_PCI_BUS)"
+        },
+        {
+          "name": "root_cause",
+          "type": "string",
+          "required": true,
+          "description": "Natural language root cause explanation from SLM"
+        },
+        {
+          "name": "sla_impact",
+          "type": "string",
+          "required": true,
+          "description": "Contractual workload impact assessment"
+        },
+        {
+          "name": "severity",
+          "type": "string",
+          "required": true,
+          "description": "Incident severity level (LOW, MEDIUM, HIGH, CRITICAL)"
+        },
+        {
+          "name": "quarantine_recommended",
+          "type": "boolean",
+          "required": true,
+          "description": "Autonomous quarantine recommendation flag"
+        },
+        {
+          "name": "confidence_score",
+          "type": "number",
+          "required": true,
+          "description": "Statistical confidence score of the diagnosis (0.80 to 0.99)"
+        },
+        {
+          "name": "recommended_remediation",
+          "type": "string",
+          "required": false,
+          "description": "Actionable engineer remediation steps"
+        }
+      ]
+    },
+    {
+      "name": "ComputeNodeQuarantine",
+      "description": "Deterministic operational quarantine instruction dispatched to compute marketplace broker cluster scheduler",
+      "emoji": "🛡️",
+      "version": "1.0.0",
+      "persist": true,
+      "retentionMode": "count",
+      "retentionValue": 50,
+      "routing": [
+        "local",
+        "parent"
+      ],
+      "properties": [
+        {
+          "name": "quarantine_id",
+          "type": "string",
+          "required": true,
+          "description": "Unique quarantine order identifier"
+        },
+        {
+          "name": "node_id",
+          "type": "string",
+          "required": true,
+          "description": "Compute node to isolate from scheduler"
+        },
+        {
+          "name": "cluster_id",
+          "type": "string",
+          "required": true,
+          "description": "Datacenter zone identifier"
+        },
+        {
+          "name": "timestamp",
+          "type": "string",
+          "required": true,
+          "description": "ISO-8601 UTC timestamp of quarantine enforcement"
+        },
+        {
+          "name": "action",
+          "type": "string",
+          "required": true,
+          "description": "Enforced cluster action (e.g. ISOLATE_FROM_SCHEDULER)"
+        },
+        {
+          "name": "reason",
+          "type": "string",
+          "required": true,
+          "description": "Formal audit justification for workload eviction"
+        },
+        {
+          "name": "enforced_by",
+          "type": "string",
+          "required": true,
+          "description": "Autonomous policy actor that issued the order"
+        }
+      ]
+    }
+  ]
+}

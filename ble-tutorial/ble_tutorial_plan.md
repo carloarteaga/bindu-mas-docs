@@ -350,7 +350,7 @@ Following the **Universal 5-Phase Deployment Pipeline** documented in [`mas-depl
 # 2. Certify and package native bundle
 ./bin/bindu-studio plugin certify \
   --source ./bindu-ble-presence-plugin \
-  --out ./bindu-ble-presence-plugin.tar.gz \
+  --out /tmp/bindu-ble-presence-plugin.tar.gz \
   --target linux/amd64
 ```
 
@@ -382,7 +382,7 @@ Following the **Universal 5-Phase Deployment Pipeline** documented in [`mas-depl
 ```bash
 # 1. Assign certified plugin to target node node-dell-2
 ./bin/bindu-studio plugin apply \
-  --bundle ./bindu-ble-presence-plugin.tar.gz \
+  --bundle /tmp/bindu-ble-presence-plugin.tar.gz \
   --target node \
   --node node-dell-2 \
   --auth console:StrongPass123

@@ -290,6 +290,24 @@
         "date": "2026-12-19"
       },
       {
+        "file": "system_a2a_bpr_user_guide.md",
+        "title": "Operator & AI — System BPR: A2A Gateway Guide",
+        "description": "Configure bindu-a2a-plugin host settings (bindu-studio system-config a2a-gateway) and hot-reloadable A2AGatewaySet contracts (AgentCard, CEL skills, Artifacts, post-CEL SSE subscriptions).",
+        "date": "2026-12-22"
+      },
+      {
+        "file": "a2a-gateway/tutorial-guide.md",
+        "title": "Tutorial — A2A Gateway & Peer Agent Simulator",
+        "description": "Deploy a CEL-guarded A2A substation agent and test JSON-RPC/REST/SSE task execution using simulate_a2a_client.go (mock or Ollama).",
+        "date": "2026-12-22"
+      },
+      {
+        "file": "a2a-gateway/tutorial-plan.md",
+        "title": "Architecture — A2A Gateway Tutorial Plan",
+        "description": "Architectural flow, artifact layout, and certification criteria for the Bindu A2A Gateway deterministic agent tutorial.",
+        "date": "2026-12-22"
+      },
+      {
         "file": "hello-world-plugin-and-spa-tutorial.md",
         "title": "Plugin Dev — Hello World Plugin + SPA",
         "description": "End-to-end tutorial: plugin init, hello-world plugin, and SPA using WSS, SQL, and Geo-Locagram.",
@@ -324,6 +342,18 @@
         "title": "Tutorial — CEL & celext Extensions: Fleet Topology & Inspection",
         "description": "Comprehensive tutorial showcasing Google CEL combined with live in-memory mesh topology, system config, and schema registry extensions.",
         "date": "2026-09-12"
+      },
+      {
+        "file": "cle-for-ai-reactor/tutorial_guide.md",
+        "title": "Tutorial — CEL Kinetics Feeding AI Semantic Reactors",
+        "description": "Reference MAS solution chaining deterministic CEL gating and feature preparation into an AISemanticReactorSet with validated declarative bundle.",
+        "date": "2026-12-28"
+      },
+      {
+        "file": "using-system-message-types/tutorial_guide.md",
+        "title": "Tutorial — Auditing Routing & Retention with System Message Types",
+        "description": "Declarative reference solution inspecting live MessageState telemetry across distributed nodes using system message types and CEL reactors.",
+        "date": "2026-12-28"
       },
       {
         "file": "media-storage-tutorial/tutorial_guide.md",
@@ -464,6 +494,18 @@
         "date": "2026-11-08"
       },
       {
+        "file": "compute-marketplace-broker-tutorial/tutorial_guide.md",
+        "title": "Tutorial — Compute Marketplace Broker (Linux & GPU Compute Verification MAS)",
+        "description": "Comprehensive tutorial for edge-first CEL anomaly sifting, zero-token GPU/OS SLA compliance proofs, bounded local SLM root-cause diagnostics, and autonomous node quarantine.",
+        "date": "2026-12-26"
+      },
+      {
+        "file": "compute-marketplace-broker-tutorial/tutorial-plan.md",
+        "title": "Tutorial Plan — Compute Marketplace Broker & GPU SLA Verification Architecture",
+        "description": "Master engineering specification for the 3-tier Deterministic Sandwich (Edge CEL -> Root SLM -> Root CEL), Compute Health Index (CHI) penalty matrix, BPR hardware probe, and fleet rollout.",
+        "date": "2026-12-26"
+      },
+      {
         "file": "raw-ingress-event-tutorial/tutorial_guide.md",
         "title": "Tutorial — Heterogeneous Raw MQTT Ingress & Dynamic CEL Normalization",
         "description": "Comprehensive tutorial for non-semantic MQTT ingress (bindu/in/raw/#), ephemeral in-memory RawIngressEvent routing, zero SQLite WAL bloat, and CEL binary frame unpacking for Hopeland, Zebra, Chafon, and Marktrace readers.",
@@ -499,6 +541,12 @@
         "title": "Mobile & Leaf Client Integration Guide (Android & iOS)",
         "description": "Architectural contract and reference wrappers for mobile apps, handheld terminals, real-time GPS projection ($where), and MQTT TLS.",
         "date": "2026-11-19"
+      },
+      {
+        "file": "mobile-client-sdk/README.md",
+        "title": "Bindu Mobile Leaf Client SDK (Android Kotlin & iOS Swift)",
+        "description": "Reference native MQTTS/WSS Leaf Client wrappers with WGS84 $where Geo-Locagram projection for Android and iOS.",
+        "date": "2026-12-28"
       }
     ]
   },

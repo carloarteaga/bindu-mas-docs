@@ -1,0 +1,43 @@
+{
+  "$type": "AISemanticReactorSet",
+  "$group": "mesh",
+  "$producer": "root",
+  "$user": "admin",
+  "$when": "2026-11-28T12:00:00Z",
+  "fields": {
+    "gateway_node_id": "root",
+    "reactors": [
+      {
+        "reactor_id": "quotaguard-anomaly-diagnostician",
+        "api_endpoint": "http://localhost:11434/v1/chat/completions",
+        "api_key_secret": "secret:OLLAMA_API_KEY",
+        "model_id": "qwen2.5-coder:0.5b",
+        "max_concurrency": 1,
+        "inference_timeout": 30,
+        "trigger_message_types": [
+          "ComputeAnomalyAlert"
+        ],
+        "history_count": 5,
+        "context_query": "SELECT \"$when\" AS sample_time, json_extract(fields, '$.anomaly_type') as alert_type, json_extract(fields, '$.metric_name') as metric, json_extract(fields, '$.metric_value') as value, json_extract(fields, '$.severity') as severity FROM v_messages WHERE \"$type\" = 'ComputeAnomalyAlert' AND \"$producer\" = ? ORDER BY \"$when\" DESC LIMIT ?",
+        "response_message_type": "ComputeAnomalyDiagnostic",
+        "confidence_threshold": 0.80,
+        "cognitive_profile": true,
+        "mapping_template": {
+          "diagnostic_id": "'DIAG-' + string(payload.node_id) + '-' + string(payload.timestamp)",
+          "node_id": "string(payload.node_id)",
+          "cluster_id": "string(payload.cluster_id)",
+          "timestamp": "string(payload.timestamp)",
+          "failure_domain": "has(resp.failure_domain) ? string(resp.failure_domain) : 'GPU_HARDWARE'",
+          "root_cause": "has(resp.root_cause) && string(resp.root_cause) != '' ? string(resp.root_cause) : ('Hardware anomaly confirmed: ' + string(payload.summary))",
+          "sla_impact": "has(resp.sla_impact) ? string(resp.sla_impact) : 'TOTAL_NODE_FAILURE'",
+          "severity": "has(resp.severity) ? string(resp.severity) : string(payload.severity)",
+          "quarantine_recommended": "has(resp.quarantine_recommended) ? bool(resp.quarantine_recommended) : true",
+          "confidence_score": "has(resp.confidence_score) ? double(resp.confidence_score) : 0.95",
+          "recommended_remediation": "has(resp.recommended_remediation) ? string(resp.recommended_remediation) : 'Isolate node immediately from cluster workload scheduler, drain tenant jobs to healthy node, and schedule physical inspection.'"
+        },
+        "system_instruction": "You are a Principal Datacenter GPU Infrastructure SRE specializing in Linux kernel drivers, PCIe fabric negotiation, NVMe storage latency, and NVIDIA SXM/PCIe hardware errors. Analyze anomalous compute telemetry and correlate multi-signal metrics to determine root cause. You MUST output strictly a single valid raw JSON object. Do not output markdown, preambles, or backticks. Rules: 1. failure_domain must be one of: 'GPU_HARDWARE', 'NVME_STORAGE', 'KERNEL_PCI_BUS', 'THERMAL_DISSIPATION', 'HYPERVISOR_CONTENTION'. 2. sla_impact must be one of: 'NONE', 'LATENCY_DEGRADATION', 'THROUGHPUT_DROP', 'TOTAL_NODE_FAILURE'. 3. severity must be one of: 'LOW', 'MEDIUM', 'HIGH', 'CRITICAL'. 4. quarantine_recommended must be a boolean (true if severity is HIGH or CRITICAL, false otherwise). 5. confidence_score must be a float between 0.80 and 0.99. 6. recommended_remediation must state explicit hardware/kernel remediation steps.",
+        "semantic_prompt_template": "Analyze anomalous hardware alert for compute node '{{index .trigger_event \"fields\" \"node_id\"}}' (Cluster: {{index .trigger_event \"fields\" \"cluster_id\"}}):\n\nIncident Alert:\n- Anomaly Type: {{index .trigger_event \"fields\" \"anomaly_type\"}}\n- Triggered Metric: {{index .trigger_event \"fields\" \"metric_name\"}} = {{index .trigger_event \"fields\" \"metric_value\"}} (Threshold: {{index .trigger_event \"fields\" \"threshold_value\"}})\n- Initial Severity: {{index .trigger_event \"fields\" \"severity\"}}\n- Summary: {{index .trigger_event \"fields\" \"summary\"}}\n\nRecent Incident History (from SQLite WAL):\n{{range .history}}\n- Time: {{index . \"sample_time\"}} | Type: {{index . \"alert_type\"}} | Metric: {{index . \"metric\"}}={{index . \"value\"}} | Severity: {{index . \"severity\"}}\n{{end}}\n\nProduce the structured ComputeAnomalyDiagnostic JSON:\n{\n  \"failure_domain\": \"GPU_HARDWARE\",\n  \"root_cause\": \"Hardware anomaly confirmed: {{index .trigger_event \"fields\" \"summary\"}}\",\n  \"sla_impact\": \"TOTAL_NODE_FAILURE\",\n  \"severity\": \"CRITICAL\",\n  \"quarantine_recommended\": true,\n  \"confidence_score\": 0.96,\n  \"recommended_remediation\": \"Isolate node immediately from cluster workload scheduler, drain tenant jobs to healthy node, and schedule physical inspection.\"\n}"
+      }
+    ]
+  }
+}

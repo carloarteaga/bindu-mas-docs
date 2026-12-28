@@ -13,7 +13,7 @@
         }
       ],
       "retentionMode": "count",
-      "retentionValue": 1,
+      "retentionValue": 25,
       "routing": [
         "local",
         "parent"
@@ -30,7 +30,7 @@
           "name": "greeting_text",
           "type": "string",
           "required": true,
-          "description": "Gretting text for hello world msg"
+          "description": "Greeting text for hello world msg"
         }
       ],
       "retentionMode": "count",
@@ -50,7 +50,7 @@
           "name": "count",
           "type": "integer",
           "required": true,
-          "description": "Number of HelloWord received."
+          "description": "Number of HelloWorld received."
         },
         {
           "name": "since",
@@ -68,7 +68,7 @@
         }
       ],
       "retentionMode": "count",
-      "retentionValue": 1,
+      "retentionValue": 20,
       "routing": [
         "local",
         "parent"

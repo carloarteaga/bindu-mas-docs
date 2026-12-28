@@ -1,0 +1,37 @@
+{
+  "$type": "MASSolutionSet",
+  "$group": "mesh",
+  "$producer": "rest-reactor-marine-solution",
+  "$user": "console",
+  "$when": "2026-12-28T18:00:00Z",
+  "fields": {
+    "solution_id": "rest-reactor-marine-solution",
+    "name": "REST Reactor Marine Fishery Telemetry & Quota Bridge",
+    "version": "1.0.0",
+    "description": "Declarative outbound REST webhook reactor tutorial polling oceanographic APIs and validating catch quotas with vault-backed secret('KEY') headers.",
+    "status": "active",
+    "artifacts": {
+      "mesh_nodes": [
+        "root",
+        "node-1"
+      ],
+      "message_types": [
+        "VesselGPSPosition",
+        "HaulRegistered",
+        "RawMarineData",
+        "HaulQuotaValidation",
+        "FleetOceanAssessment"
+      ],
+      "rest_reactors": [
+        "nunegal77-oceanographic-weather-poller",
+        "nunegal77-haul-quota-validator"
+      ],
+      "dashboards": [
+        "nunegal77-ocean-telemetry-trend",
+        "nunegal77-rest-reactor-trace",
+        "nunegal77-haul-quota-summary",
+        "nunegal77-vessel-navigation-log"
+      ]
+    }
+  }
+}

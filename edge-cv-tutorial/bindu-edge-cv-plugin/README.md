@@ -98,12 +98,12 @@ go run ./cmd/bindu-studio plugin doctor \
 go run ./cmd/bindu-studio plugin certify \
   --source ./public/console/docs/edge-cv-tutorial/bindu-edge-cv-plugin \
   --config ./public/console/docs/edge-cv-tutorial/poc_message_types.json \
-  --out ./public/console/docs/edge-cv-tutorial/bundles/bindu-edge-cv-plugin-1.0.0.tar.gz \
+  --out /tmp/bindu-edge-cv-plugin-1.0.0.tar.gz \
   --target linux/amd64
 
 # 3. Apply Plugin to Target Gateway Node (e.g., node-dell-1)
 go run ./cmd/bindu-studio plugin apply \
-  --bundle ./public/console/docs/edge-cv-tutorial/bundles/bindu-edge-cv-plugin-1.0.0.tar.gz \
+  --bundle /tmp/bindu-edge-cv-plugin-1.0.0.tar.gz \
   --target node \
   --node node-dell-1
 

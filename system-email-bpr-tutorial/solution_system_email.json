@@ -1,0 +1,30 @@
+{
+  "$type": "MASSolutionSet",
+  "$group": "mesh",
+  "$producer": "system-email-bpr-solution",
+  "$user": "console",
+  "$when": "2026-12-28T18:00:00Z",
+  "fields": {
+    "solution_id": "system-email-bpr-solution",
+    "name": "Scheduled System Email BPR & Mesh Health Audit Tutorial",
+    "version": "1.0.0",
+    "description": "Periodic CEL reactor aggregating MessageState across the mesh and dispatching SendEmailRequest via the built-in system email BPR plugin.",
+    "status": "active",
+    "artifacts": {
+      "mesh_nodes": [
+        "root"
+      ],
+      "message_types": [
+        "MessageState",
+        "SendEmailRequest"
+      ],
+      "cel_reactors": [
+        "mesh-health-email-reporter"
+      ],
+      "dashboards": [
+        "email-dispatch-activity-log",
+        "mesh-hardware-alert-status"
+      ]
+    }
+  }
+}

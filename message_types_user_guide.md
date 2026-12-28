@@ -125,6 +125,11 @@ flowchart TD
 - `persist`:
   - `true`: store in local SQLite message database for the duration of the retention window.
   - `false`: transient in-memory forwarding.
+- `delivery_policy` (optional): controls backpressure when a consuming plugin mailbox reaches `execution.plugin_mailbox_max_depth`:
+  - `spool`: spills excess envelopes to the bounded FIFO BadgerDB execution spool (`data/spool-exec`), preserving strict per-shard causal order until drained. If even the spool hits `execution.plugin_spool_max_messages`, the dispatcher rejects before writing to SQLite (`ErrRejectPacket`).
+  - `reject`: performs a pre-persistence capacity check (`CanAccept`) and returns `ErrRejectPacket` before `SaveMessage`, preventing orphan or duplicate ledger rows on retry.
+  - `drop`: drops excess envelopes with aggregated counters and rate-limited `WARN` / `ErrorEvent` signals to keep MQTT ingress responsive.
+  - **Default when omitted**: derived from persistence — ephemeral types (`persist: false`, `retentionMode: "none"`, or non-persisted routing) default to `drop`; persistent types default to `spool`.
 
 ## Retention Semantics & MAS Architectural Philosophy
 

@@ -1,0 +1,51 @@
+{
+  "$type": "MASSolutionSet",
+  "$group": "solution",
+  "$producer": "a2a-substation-guardrail",
+  "$user": "console",
+  "$when": "2026-12-22T12:00:00Z",
+  "fields": {
+    "solution_id": "a2a-substation-guardrail",
+    "name": "A2A Deterministic Substation Agent & CEL Guardrail",
+    "version": "1.0.0",
+    "description": "Root-only System BPR A2A Gateway exposing CEL-guarded inspection and breaker setpoint skills with isolated TaskStore, SSE streaming, and $correlation_id lineage.",
+    "status": "active",
+    "artifacts": {
+      "mesh_nodes": ["root"],
+      "message_types": [
+        "SubstationTelemetry@1.0.0",
+        "SubstationIncidentReport@1.0.0",
+        "SubstationBriefing@1.0.0",
+        "A2ATaskRequest@1.0.0",
+        "A2ATaskVerdict@1.0.0",
+        "A2ATaskSignal@1.0.0"
+      ],
+      "cel_reactors": [
+        "a2a-breaker-safety-guard",
+        "a2a-substation-inspection-guard",
+        "a2a-substation-thermal-escalation"
+      ],
+      "rest_reactors": [],
+      "semantic_ai_reactors": [
+        "a2a-substation-bounded-synthesizer"
+      ],
+      "plugins": [
+        "bindu-a2a-plugin@1.0.0"
+      ],
+      "media_storage_providers": [],
+      "access_users": [],
+      "access_roles": [],
+      "dashboards": [
+        "a2a-deterministic-guardrail-ledger"
+      ],
+      "system_config_keys": [
+        "a2a_gateway.enabled",
+        "a2a_gateway.bind",
+        "a2a_gateway.port",
+        "a2a_gateway.endpoint_path",
+        "a2a_gateway.rest_base_path",
+        "a2a_gateway.auth.mode"
+      ]
+    }
+  }
+}

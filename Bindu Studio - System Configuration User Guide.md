@@ -490,7 +490,7 @@ Example resulting JSON configuration:
 
 ### BadgerDB Spool Tuning (`storage.badger`)
 
-Bindu uses two BadgerDB spools (`spool-sql/` for buffered SQLite persistence and `spool-routing/` for mesh outbound queuing during WAN disconnects). By default, `storage.badger` selects a hardware-aware profile (`pi`, `edge`, or `server`) automatically from host RAM and CPU count. Only override these knobs when tuning for constrained memory, high-churn payloads, or storage limits:
+Bindu uses three BadgerDB spools (`spool-sql/` for buffered SQLite persistence, `spool-routing/` for mesh outbound queuing during WAN disconnects, and `spool-exec/` for bounded FIFO execution mailbox spillover when `delivery_policy` resolves to `"spool"`). By default, `storage.badger` selects a hardware-aware profile (`pi`, `edge`, or `server`) automatically for `spool-sql/` and `spool-routing/`, while `spool-exec/` uses a dedicated lightweight profile (`8/8/16 MiB` memtables, `2` memtables, `16/32/32 MiB` `.vlog` files) because it remains empty in steady state and reclaims disk faster after bursts. Only override `storage.badger` when tuning for constrained memory, high-churn payloads, or storage limits:
 
 - `block_cache_size_mb` (`integer`, `1..4096`): SSTable block cache limit in MB. Must be `>= 1` when `compression` is enabled (`snappy` or `zstd`).
 - `index_cache_size_mb` (`integer`, `0..2048`): Table index and bloom filter cache limit in MB (`0` = unbounded).
@@ -588,8 +588,9 @@ The `"execution"` section tunes in-process message dispatch capacity (`Execution
 
 ### Execution Parameters (`execution.*`)
 
-- `plugin_mailbox_max_depth` (`integer`, `1..1000000`, default `10000`): Maximum queued envelopes per plugin actor shard before `Deliver` fails loudly with `ErrPluginMailboxFull`, increments drop counters, logs a rate-limited `WARN` (`execution.plugin.delivery.dropped`), and emits an aggregated `ErrorEvent` (`PLUGIN_MAILBOX_FULL`).
+- `plugin_mailbox_max_depth` (`integer`, `1..1000000`, default `10000`): Maximum queued envelopes per plugin actor shard before the MessageType's `delivery_policy` applies (`drop` fails loudly with `ErrPluginMailboxFull`, increments drop counters, logs a rate-limited `WARN`, and emits an aggregated `ErrorEvent`; `spool` spills FIFO to `data/spool-exec`; `reject` returns `ErrRejectPacket` before `SaveMessage`).
 - `plugin_mailbox_warn_threshold` (`integer`, `1..1000000`, default `256`): High-watermark queue depth that triggers a rate-limited `WARN` log (`execution.plugin.mailbox.high_watermark`). Semantic validation enforces `plugin_mailbox_warn_threshold <= plugin_mailbox_max_depth`.
+- `plugin_spool_max_messages` (`integer`, `>= 0`, default `0` = host profile: `10000` `pi`, `50000` `edge`, `200000` `server`): Hard cap on total envelopes buffered in the bounded BadgerDB execution spillover spool (`data/spool-exec`). Once reached, even `"spool"` types fail closed before persistence (`ErrPluginSpoolFull` / `ErrRejectPacket`). Live pending message counts (`exec_spool.depth`, `exec_spool.max_messages`, `exec_spool.active_shards`) are exposed at `GET /api/v1/debug/execution`.
 - `outbound_queue_capacity` (`integer`, `64..1000000`, default `4096`): Total bounded capacity distributed across sharded async outbound routing workers (4–8 workers hashed by `$producer`).
 - `cel_worker_shards` (`integer`, `0..64`, default `0`): Worker shard count for `CELReactorPlugin` (`0` = automatic `GOMAXPROCS` clamped to `[2..32]`, minimum `4` on `root`; manual override `1..64`). Sharding hashes by `$producer` to preserve strict causal ordering per producer while isolating slow `context_query` paths.
 - `plugin_env` (`object`): Per-plugin non-secret environment map (`<plugin_id> -> {<VAR>: "<value>"}`). Reserved runtime/secret prefixes (`BINDU_PLUGIN_*`, `BINDU_QUERY_*`, `BINDU_MASTER_KEY`, `BINDU_ENROLLMENT_TOKEN`, `SECRET_*`) are rejected during validation and stripped at spawn. Use `bindu-studio secrets` for credentials.

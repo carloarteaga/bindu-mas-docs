@@ -35,24 +35,41 @@ Rather than speculating on third-party marketing claims or curating arbitrary co
 Bindu was architected from first principles to scale symmetrically: running identically on a 64-core bare-metal enterprise server and on a sub-15W industrial edge gateway (Intel N95, Raspberry Pi 4, Toradex ARM).
 
 ```
-+-----------------------------------------------------------------------------------+
-|                         SUB-15W EDGE GATEWAY TESTBED                              |
-|   Hardware: Intel N95 (Alder Lake-N, 4 Cores @ 3.4 GHz, 16GB DDR5, NVMe PCIe 3.0) |
-+-----------------------------------------------------------------------------------+
-| Metric                             | Bindu Observed Benchmark   | Overhead        |
-+------------------------------------+----------------------------+-----------------+
-| Google CEL Kinetic Evaluation      | > 10,000 events/sec/core   | 1.7 – 3.5 µs    |
-| SQLite WAL Transaction Persistence | > 2,500 messages/sec       | sync=NORMAL     |
-| Resident Memory Footprint (RSS)    | 38 – 46 MB RAM             | Single Go Heap  |
-| Kernel Garbage Collection Pauses   | < 1.0 ms                   | Go M:P:G Engine |
-| Container / Hypervisor Dependency  | ZERO (Bare-metal ELF)      | 0 MB Containers |
-+-----------------------------------------------------------------------------------+
++------------------------------------------------------------------------------------+
+|                          SUB-15W EDGE GATEWAY TESTBED                              |
+| Hardware: Intel N95 (Alder Lake-N, 4C/4T @ 3.4 GHz, 16GB DDR4-3200, NVMe PCIe 3.0) |
++------------------------------------------------------------------------------------+
+| Metric                             | Bindu 1.0.21 Observed       | Overhead        |
++------------------------------------+-----------------------------+-----------------+
+| Google CEL Kinetic Evaluation      | > 10,000 events/sec/core    | 1.7 – 3.5 µs    |
+| Full Pipeline (`FullHotPath`)      | 4,055 e2e / 8,836 ing msg/s | 665 allocs/op   |
+| Edge Node RSS (`bindu-node` idle)  | 38 – 46 MB RAM              | Single Go Heap  |
+| Full Root RSS (`bindu-root` idle)  | ~341 MiB (Badger+WAL+12 rx) | Embedded Stack  |
+| Kernel Garbage Collection Pauses   | < 1.0 ms                    | Go M:P:G Engine |
+| Container / Hypervisor Dependency  | ZERO (Bare-metal ELF)       | 0 MB Containers |
++------------------------------------------------------------------------------------+
+```
+
+```
++------------------------------------------------------------------------------------+
+|             SUSTAINED 10M / 32 KiB STRESS MATRIX (BINDU 1.0.21)                    |
+|     Hardware: Intel Core Ultra 7 165U (14 vCPU, 30 GiB RAM, 16 workers, TLS)       |
++------------------------------------------------------------------------------------+
+| Campaign                           | Result                      | Integrity       |
++------------------------------------+-----------------------------+-----------------+
+| Persistent 10M (`delivery: spool`) | 2,982 avg / 5,920 burst/s   | +22.26 GiB*     |
+| Ephemeral 10M (`delivery: drop`)   | 2,961 avg / 5,803 burst/s   | 10M/10M (100%)  |
+| Heavy 32 KiB (`100k`, `drop`)      | 2,215 msg/s (69.22 MB/s)    | 100k/100k (100%)|
+| `syslog` Noise Floor (vs 1.0.18)   | 0.81 – 1.15 B/msg           | -99.98%         |
+| Go Heap (`100,600` `$producers`)   | 449 -> 493 MB (Ephemeral)   | Zero Heap Leak  |
++------------------------------------------------------------------------------------+
+* +16.666 GiB materialized in B + +5.593 GiB drained from `spool-exec` after restart.
 ```
 
 ### Core Distributed Systems Capabilities:
 * **Go-Native Single-Heap Engine (`M:P:G`):** Compile-time role separation (`bindu-root` vs `bindu-node`). Eliminates the memory bloat of Python interpreters and JVM runtimes. Exploits the Go work-stealing scheduler and `netpoller` to handle thousands of concurrent peer connections on sub-15W hardware without thread thrashing.
 * **Bounded Concurrency Physics:** Architectural recognition of physical hardware limits:
-  - *Memory Bus Saturation:* LPDDR5 channels deliver ~38.4 GB/s; Bindu enforces in-memory ephemeral routing to prevent memory bus choke.
+  - *Memory Bus Saturation:* Single-channel DDR4-3200 MT/s delivers ~25.6 GB/s; Bindu enforces in-memory ephemeral routing to prevent memory bus choke.
   - *L3 Cache Snooping (MESI Protocol):* Lock-free atomic channels prevent inter-core cache invalidation storms during high-frequency telemetry bursts.
   - *Page Cache Dirty Writeback:* Clamped disk flush rates avoid Linux kernel I/O blocking under bursty sensor ingestion.
 * **Peer-to-Peer mTLS 1.3 Mesh & Autonomous Root CA:** Every node in the mesh establishes mutually authenticated, TLS 1.3 encrypted tunnels. Bindu embeds an autonomous Root Certificate Authority with programmatic CA distribution (`/api/v1/ca.crt`), eliminating dependencies on external PKI infrastructure, AWS Certificate Manager, or cloud vault access.
@@ -218,11 +235,13 @@ Bindu implements a mathematically rigorous, bounded cognitive architecture gover
 > * **Development / Prototyping:** Running multiple MAS solutions on a single `bindu-root` instance is supported for development and testing in trusted environments (using domain-prefixed `tool_name`s, custom `required_scopes`, and CEL filtering on `caller_id` + `tool_name` inside a master `MCPServerSet`). Note that this separates action guardrails but does **not** isolate generic read queries over the shared `v_messages` ledger.
 > * **Production Isolation:** In production, each MAS solution with distinct security, compliance, or confidentiality boundaries **must run in its own dedicated `bindu-root` instance** (preserving full physical isolation of SQLite WAL storage, TLS/mTLS, `auth.clients`, and `MCPServerSet`). Multiple lightweight Bindu instances can co-exist cleanly on the same host when needed.
 > * **Why not a Multi-Tenant MCP Registry inside `bindu-root`?** Emulating multi-tenancy inside a single `bindu-mcp-plugin` process adds core complexity and memory/CPU overhead that contradicts Bindu's embedded footprint—and risks setting misleading isolation expectations over a shared ledger.
-> * **Cross-MAS Collaboration (Roadmap — A2A Protocol):** Rather than multiplexing unrelated solutions inside one `bindu-root`, independent MAS deployments will interoperate as peer deterministic agents via the upcoming **Agent2Agent (`bindu-a2a-plugin`) gateway** while preserving strict process, ledger, and mTLS isolation per solution.
+> * **Cross-MAS Collaboration (`bindu-a2a-plugin` & `A2AGatewaySet`):** Rather than multiplexing unrelated solutions inside one `bindu-root`, independent MAS deployments interoperate as peer deterministic agents via the root-only **Agent2Agent (`bindu-a2a-plugin`) gateway** (`JSONRPC` + `HTTP+JSON` + SSE streaming, isolated `a2a_gateway_tasks.db`, fail-closed `AgentCard`, CEL-guarded skills) while preserving strict process, ledger, and mTLS isolation per solution.
 
 *Source Documentation:*
 * [`system_mcp_bpr_user_guide.md`](https://github.com/carloarteaga/bindu-mas-docs/blob/main/system_mcp_bpr_user_guide.md)
 * [`mcp-server/tutorial-guide.md`](https://github.com/carloarteaga/bindu-mas-docs/blob/main/mcp-server/tutorial-guide.md)
+* [`system_a2a_bpr_user_guide.md`](https://github.com/carloarteaga/bindu-mas-docs/blob/main/system_a2a_bpr_user_guide.md)
+* [`a2a-gateway/tutorial-guide.md`](https://github.com/carloarteaga/bindu-mas-docs/blob/main/a2a-gateway/tutorial-guide.md)
 * [`semantic_reactor_user_guide.md`](https://github.com/carloarteaga/bindu-mas-docs/blob/main/semantic_reactor_user_guide.md)
 * [`AISemanticReactorSet Schema & Authoring Guide for AI.md`](https://github.com/carloarteaga/bindu-mas-docs/blob/main/AISemanticReactorSet%20Schema%20%26%20Authoring%20Guide%20for%20AI.md)
 * [`cel_reactor_user_guide.md`](https://github.com/carloarteaga/bindu-mas-docs/blob/main/cel_reactor_user_guide.md)
@@ -290,13 +309,14 @@ Every Bindu MAS application is authored as a verifiable Directed Acyclic Graph (
   ```
   This proves in memory that CEL expressions compile, prompt templates hydrate with zero `<no value>` placeholders, and schemas validate before a solution is packaged.
 * **Pedagogical Corpus of Industrial Reference Tutorials:**
-  The repository includes complete, certified real-world MAS implementations that AI agents can study, decompose, and recombine:
+  The repository includes **21 end-to-end reference MAS solutions** (all with `MASSolutionSet` manifests and validated declarative bundles), **7 certified Go BPR plugins**, and **2 client SDKs** (`client-sdk`, `mobile-client-sdk`). Curated highlights that AI agents can study, decompose, and recombine:
   - *Edge CV:* Native C++ ONNX Runtime & YOLOX-S inference with zero Python runtime dependencies ([`edge-cv-tutorial`](https://github.com/carloarteaga/bindu-mas-docs/blob/main/edge-cv-tutorial/tutorial_guide.md)).
   - *Industrial Potato Processing:* Predictive thermodynamic control with Modbus TCP/IP client ([`potato-processing-pipeline-tutorial`](https://github.com/carloarteaga/bindu-mas-docs/blob/main/potato-processing-pipeline-tutorial/tutorial_guide.md)).
   - *RFID Logistics:* High-frequency supply chain tag reading and anti-collision processing ([`rfid-epc-tutorial`](https://github.com/carloarteaga/bindu-mas-docs/blob/main/rfid-epc-tutorial/tutorial_guide.md)).
   - *Bluetooth Low Energy (BLE):* Real-time beacon proximity and worker safety tracking ([`ble-tutorial`](https://github.com/carloarteaga/bindu-mas-docs/blob/main/ble-tutorial/tutorial_guide.md)).
   - *Agroforestry Carbon Credits:* Satellite telemetry, ground sensors, and carbon sequestration verification ([`amazon-suzano-carbon-tutorial`](https://github.com/carloarteaga/bindu-mas-docs/blob/main/amazon-suzano-carbon-tutorial/tutorial_guide.md)).
   - *Mining Heavy Equipment:* Predictive maintenance, oil temperature monitoring, and dispatch optimization ([`mining-heavy-equipment-tutorial`](https://github.com/carloarteaga/bindu-mas-docs/blob/main/mining-heavy-equipment-tutorial/tutorial_guide.md)).
+  - *Compute Marketplace Broker:* Edge-first Linux/GPU SLA verification, zero-token CEL proofs, local SLM root-cause diagnostics, and autonomous node quarantine ([`compute-marketplace-broker-tutorial`](https://github.com/carloarteaga/bindu-mas-docs/blob/main/compute-marketplace-broker-tutorial/tutorial_guide.md)).
 
 *Source Documentation:*
 * [`BINDU.md`](https://github.com/carloarteaga/bindu-mas-docs/blob/main/BINDU.md)

@@ -9,7 +9,7 @@
         "id": "ble-beacon-presence-audit-log",
         "name": "📡 BLE Beacon Ingress & Dwell Audit Trail",
         "query": {
-          "sql": "SELECT \"$when\" AS timestamp, \"$type\" AS event_type, json_extract(raw_json, '$.fields.beacon_id') AS beacon_id, json_extract(raw_json, '$.fields.scanner_node_id') AS scanner, json_extract(raw_json, '$.fields.zone_id') AS zone, CAST(json_extract(raw_json, '$.fields.rssi_dbm') AS REAL) AS rssi, CAST(json_extract(raw_json, '$.fields.estimated_distance_m') AS REAL) AS distance_m, CAST(json_extract(raw_json, '$.fields.dwell_duration_seconds') AS REAL) AS dwell_s, json_extract(raw_json, '$.fields.status') AS status FROM v_messages WHERE \"$type\" IN ('BLEBeaconSeen', 'BLEBeaconLost') ORDER BY \"$when\" DESC LIMIT 30"
+          "sql": "SELECT \"$when\" AS timestamp, \"$type\" AS event_type, json_extract(raw_json, '$.fields.beacon_id') AS beacon_id, json_extract(raw_json, '$.fields.gateway_node_id') AS scanner, json_extract(raw_json, '$.fields.zone_id') AS zone, CAST(COALESCE(json_extract(raw_json, '$.fields.rssi_filtered'), json_extract(raw_json, '$.fields.last_rssi_filtered')) AS REAL) AS rssi, CAST(COALESCE(json_extract(raw_json, '$.fields.distance_estimate_m'), 0.0) AS REAL) AS distance_m, CAST(COALESCE(json_extract(raw_json, '$.fields.observation_count'), json_extract(raw_json, '$.fields.absence_window_ms'), 0) AS REAL) AS obs_or_silence, json_extract(raw_json, '$.fields.status') AS status FROM v_messages WHERE \"$type\" IN ('BLEBeaconSeen', 'BLEBeaconLost') ORDER BY \"$when\" DESC LIMIT 30"
         },
         "labels": {
           "timestamp": "Timestamp",
@@ -19,7 +19,7 @@
           "zone": "Zone / Room",
           "rssi": "Filtered RSSI (dBm)",
           "distance_m": "Est Distance (m)",
-          "dwell_s": "Dwell Time (s)",
+          "obs_or_silence": "Observations / Silence (ms)",
           "status": "State"
         },
         "view": {
@@ -42,7 +42,7 @@
         "id": "ble-operation-room-spatial-map",
         "name": "🗺️ Operation Room BLE Beacon Spatial Occupancy Map",
         "query": {
-          "sql": "SELECT \"$when\" AS timestamp, json_extract(raw_json, '$.fields.beacon_id') AS entity_id, json_extract(raw_json, '$.fields.status') AS status, json_extract(raw_json, '$.fields.zone_id') AS zone, CAST(json_extract(raw_json, '$.fields.coordinates_x') AS REAL) AS pos_x, CAST(json_extract(raw_json, '$.fields.coordinates_y') AS REAL) AS pos_y, json_extract(raw_json, '$.fields.where_locagram') AS geom FROM v_messages WHERE \"$type\" IN ('BLEBeaconSeen', 'BLEBeaconLost') ORDER BY \"$when\" DESC LIMIT 20"
+          "sql": "SELECT \"$when\" AS timestamp, json_extract(raw_json, '$.fields.beacon_id') AS entity_id, json_extract(raw_json, '$.fields.status') AS status, json_extract(raw_json, '$.fields.zone_id') AS zone, CAST(COALESCE(json_extract(raw_json, '$.$where.local.x'), json_extract(raw_json, '$.$where.x'), 0.0) AS REAL) AS pos_x, CAST(COALESCE(json_extract(raw_json, '$.$where.local.y'), json_extract(raw_json, '$.$where.y'), 0.0) AS REAL) AS pos_y, json_extract(raw_json, '$.$where') AS geom FROM v_messages WHERE \"$type\" IN ('BLEBeaconSeen', 'BLEBeaconLost') ORDER BY \"$when\" DESC LIMIT 20"
         },
         "labels": {
           "timestamp": "Timestamp",
@@ -51,7 +51,7 @@
           "zone": "Room Zone",
           "pos_x": "Coord X (m)",
           "pos_y": "Coord Y (m)",
-          "geom": "GeoJSON Geometry"
+          "geom": "Where Envelope Geometry"
         },
         "view": {
           "type": "map",

@@ -1,0 +1,32 @@
+{
+  "$type": "MASSolutionSet",
+  "$group": "mesh",
+  "$producer": "semantic-ai-cold-chain-solution",
+  "$user": "console",
+  "$when": "2026-12-28T18:00:00Z",
+  "fields": {
+    "solution_id": "semantic-ai-cold-chain-solution",
+    "name": "Semantic AI Reactor Cold-Chain Monitoring Tutorial",
+    "version": "1.0.0",
+    "description": "Pharmaceutical cold-chain risk assessment tutorial using AISemanticReactorSet with SQL context hydration and System One questions.",
+    "status": "active",
+    "artifacts": {
+      "mesh_nodes": [
+        "node-1"
+      ],
+      "message_types": [
+        "FreezerTelemetry",
+        "StorageRiskAssessment",
+        "FreezerMaintenanceTelemetry",
+        "MachineryHealthAssessment"
+      ],
+      "semantic_ai_reactors": [
+        "freezer-cold-chain-guard"
+      ],
+      "dashboards": [
+        "cold-chain-live-monitor",
+        "machinery-health-prediction-matrix"
+      ]
+    }
+  }
+}

@@ -1,0 +1,132 @@
+{
+  "dashboards": [
+    {
+      "$type": "DashboardDefinition",
+      "$group": "dashboard",
+      "$producer": "quotaguard-cluster-sla-monitor",
+      "$id": "quotaguard-cluster-sla-monitor",
+      "fields": {
+        "id": "quotaguard-cluster-sla-monitor",
+        "name": "🛡️ QuotaGuard: Real-Time Compute Node SLA & Health Certificates",
+        "query": {
+          "sql": "SELECT \"$when\" AS timestamp, \"$producer\" AS node_id, json_extract(raw_json, '$.fields.cluster_id') AS cluster_id, json_extract(raw_json, '$.fields.compute_health_index') AS health_index, json_extract(raw_json, '$.fields.sla_compliance') AS sla_status, json_extract(raw_json, '$.fields.max_gpu_temp_c') AS max_gpu_temp, json_extract(raw_json, '$.fields.ecc_uncorrectable_total') AS ecc_errors, json_extract(raw_json, '$.fields.zero_token_certified') AS zero_token FROM v_messages WHERE \"$type\" = 'ComputeHealthProof' ORDER BY \"$when\" DESC LIMIT 50"
+        },
+        "labels": {
+          "timestamp": "Timestamp",
+          "node_id": "Compute Node ID",
+          "cluster_id": "Cluster Zone",
+          "health_index": "Health Index (CHI)",
+          "sla_status": "SLA Compliance",
+          "max_gpu_temp": "Max GPU Temp (°C)",
+          "ecc_errors": "Uncorrectable ECC",
+          "zero_token": "Zero Token Certified"
+        },
+        "view": {
+          "type": "table",
+          "title": "Continuous Compute SLA & Hardware Health Proof Ledger",
+          "chart_type": "table",
+          "x": "timestamp",
+          "y": [
+            "health_index"
+          ]
+        }
+      }
+    },
+    {
+      "$type": "DashboardDefinition",
+      "$group": "dashboard",
+      "$producer": "quotaguard-quarantine-audit",
+      "$id": "quotaguard-quarantine-audit",
+      "fields": {
+        "id": "quotaguard-quarantine-audit",
+        "name": "⚠️ QuotaGuard: Autonomous Node Quarantine & Isolation Audit Log",
+        "query": {
+          "sql": "SELECT \"$when\" AS timestamp, COALESCE(json_extract(raw_json, '$.fields.node_id'), \"$producer\") AS node_id, json_extract(raw_json, '$.fields.cluster_id') AS cluster_id, json_extract(raw_json, '$.fields.action') AS action_taken, json_extract(raw_json, '$.fields.reason') AS isolation_reason, json_extract(raw_json, '$.fields.enforced_by') AS rule_enforced_by FROM v_messages WHERE \"$type\" = 'ComputeNodeQuarantine' ORDER BY \"$when\" DESC LIMIT 25"
+        },
+        "labels": {
+          "timestamp": "Timestamp",
+          "node_id": "Node ID",
+          "cluster_id": "Cluster",
+          "action_taken": "Quarantine Action",
+          "isolation_reason": "Failure Reason",
+          "rule_enforced_by": "Enforced By"
+        },
+        "view": {
+          "type": "table",
+          "title": "Hardware Degradation & Fault Quarantine Incidents",
+          "chart_type": "table",
+          "x": "timestamp",
+          "y": [
+            "action_taken"
+          ]
+        }
+      }
+    },
+    {
+      "$type": "DashboardDefinition",
+      "$group": "dashboard",
+      "$producer": "quotaguard-node-telemetry-live",
+      "$id": "quotaguard-node-telemetry-live",
+      "fields": {
+        "id": "quotaguard-node-telemetry-live",
+        "name": "🖥️ QuotaGuard: Real-Time Hardware Capture & Telemetry Monitor",
+        "query": {
+          "sql": "SELECT \"$when\" AS timestamp, \"$producer\" AS node_id, json_extract(raw_json, '$.fields.cluster_id') AS cluster_id, json_extract(raw_json, '$.fields.status') AS hardware_status, ROUND(json_extract(raw_json, '$.fields.cpu_utilization_pct'), 1) AS cpu_util, ROUND(json_extract(raw_json, '$.fields.cpu_steal_pct'), 2) AS cpu_steal, ROUND(json_extract(raw_json, '$.fields.nvme_write_latency_ms'), 2) AS nvme_latency, json_extract(raw_json, '$.fields.gpus[0].temperature_gpu_c') AS gpu_temp, json_extract(raw_json, '$.fields.gpus[0].power_draw_watts') AS gpu_power, json_extract(raw_json, '$.fields.gpus[0].ecc_double_bit_errors') AS ecc_double FROM v_messages WHERE \"$type\" = 'ComputeNodeTelemetry' ORDER BY \"$when\" DESC LIMIT 50"
+        },
+        "labels": {
+          "timestamp": "Timestamp",
+          "node_id": "Node ID",
+          "cluster_id": "Cluster",
+          "hardware_status": "Status",
+          "cpu_util": "CPU Util (%)",
+          "cpu_steal": "CPU Steal (%)",
+          "nvme_latency": "NVMe Latency (ms)",
+          "gpu_temp": "GPU Temp (°C)",
+          "gpu_power": "GPU Power (W)",
+          "ecc_double": "ECC Double-Bit"
+        },
+        "view": {
+          "type": "table",
+          "title": "Live Node Hardware Telemetry Capture Stream",
+          "chart_type": "table",
+          "x": "timestamp",
+          "y": [
+            "cpu_util",
+            "gpu_temp",
+            "nvme_latency"
+          ]
+        }
+      }
+    },
+    {
+      "$type": "DashboardDefinition",
+      "$group": "dashboard",
+      "$producer": "quotaguard-sla-health-trajectory",
+      "$id": "quotaguard-sla-health-trajectory",
+      "fields": {
+        "id": "quotaguard-sla-health-trajectory",
+        "name": "📈 QuotaGuard: Real-Time Compute Health Index & GPU Thermal Dynamics",
+        "query": {
+          "sql": "SELECT substr(\"$when\", 12, 8) AS sample_time, ROUND(json_extract(raw_json, '$.fields.compute_health_index'), 1) AS health_index, ROUND(json_extract(raw_json, '$.fields.max_gpu_temp_c'), 1) AS gpu_temp_c, ROUND(json_extract(raw_json, '$.fields.max_nvme_latency_ms'), 1) AS nvme_latency_ms FROM (SELECT \"$when\", raw_json FROM v_messages WHERE \"$type\" = 'ComputeHealthProof' ORDER BY \"$when\" DESC LIMIT 20) ORDER BY \"$when\" ASC"
+        },
+        "labels": {
+          "sample_time": "Time (UTC)",
+          "health_index": "Health Index (CHI %)",
+          "gpu_temp_c": "Max GPU Temp (°C)",
+          "nvme_latency_ms": "NVMe Latency (ms)"
+        },
+        "view": {
+          "type": "line",
+          "title": "Continuous Compute SLA (CHI) & Thermal Fluctuation Curve",
+          "chart_type": "line",
+          "x": "sample_time",
+          "y": [
+            "health_index",
+            "gpu_temp_c",
+            "nvme_latency_ms"
+          ]
+        }
+      }
+    }
+  ]
+}

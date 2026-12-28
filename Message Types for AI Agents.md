@@ -127,6 +127,9 @@ Each axis is explicit in the schema and must not be inferred implicitly.
 * `parent` means upstream visibility.
 * `child` means downstream visibility, optionally narrowed by `$node-dest`.
 * `longevity` defines delivery relevance during outages.
+* `delivery_policy` (optional: `"drop" | "reject" | "spool"`) defines behavior when a consuming plugin mailbox is full:
+  * If omitted, ephemeral types (`persist: false` or `retentionMode: "none"`) default to `"drop"` and persistent types default to `"spool"` (bounded FIFO BadgerDB execution spool).
+  * Use `"reject"` explicitly when a producer must receive a fail-closed rejection before ledger persistence rather than spooling or dropping.
 
 **Correct reasoning:**
 

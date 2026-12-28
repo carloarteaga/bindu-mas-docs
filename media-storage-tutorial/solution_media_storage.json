@@ -1,0 +1,33 @@
+{
+  "$type": "MASSolutionSet",
+  "$group": "mesh",
+  "$producer": "media-storage-patio-solution",
+  "$user": "console",
+  "$when": "2026-12-28T18:00:00Z",
+  "fields": {
+    "solution_id": "media-storage-patio-solution",
+    "name": "Media Storage & Multimodal Vision AI Tutorial",
+    "version": "1.0.0",
+    "description": "Out-of-band S3/MinIO media storage tutorial paired with multimodal VLM flower counting and cognitive latency auditing.",
+    "status": "active",
+    "artifacts": {
+      "mesh_nodes": [
+        "root",
+        "node-1"
+      ],
+      "message_types": [
+        "PatioMonitorMedia",
+        "CountFlowersByColor",
+        "AIExecutionCognivityAuditory"
+      ],
+      "semantic_ai_reactors": [
+        "patio-flower-counter",
+        "cognitive-execution-auditor"
+      ],
+      "dashboards": [
+        "patio-vision-defect-monitor",
+        "patio-ai-model-latency-audit"
+      ]
+    }
+  }
+}

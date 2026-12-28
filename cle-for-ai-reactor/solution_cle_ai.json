@@ -1,0 +1,30 @@
+{
+  "$type": "MASSolutionSet",
+  "$group": "mesh",
+  "$producer": "cle-for-ai-vineyard-solution",
+  "$user": "console",
+  "$when": "2026-12-28T18:00:00Z",
+  "fields": {
+    "solution_id": "cle-for-ai-vineyard-solution",
+    "name": "CEL Post-Processing for Semantic AI Reactor (Albariño Vineyard)",
+    "version": "1.0.0",
+    "description": "Precision viticulture tutorial pairing TypeSafe System One inference with deterministic Google CEL clamping (ai.clamp, ai.round).",
+    "status": "active",
+    "artifacts": {
+      "mesh_nodes": [
+        "node-1"
+      ],
+      "message_types": [
+        "SensorVineyardReading",
+        "VineyardHarvestAdvisory"
+      ],
+      "semantic_ai_reactors": [
+        "albarino-vintage-brain"
+      ],
+      "dashboards": [
+        "albarino-microclimate-monitor",
+        "albarino-harvest-advisory-feed"
+      ]
+    }
+  }
+}

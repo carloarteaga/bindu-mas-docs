@@ -294,12 +294,12 @@ From the workstation / build environment:
 # Automated Doctor check and amd64 release bundle packaging:
 ./public/console/docs/edge-cv-tutorial/build_and_certify_plugin.sh
 ```
-*Outputs certified plugin bundle: `public/console/docs/edge-cv-tutorial/bundles/bindu-edge-cv-plugin-1.0.0.tar.gz`.*
+*Outputs certified plugin bundle: `/tmp/bindu-edge-cv-plugin-1.0.0.tar.gz`.*
 
 ### 3. Apply Plugin to Target Gateway Node
 ```bash
 go run ./cmd/bindu-studio plugin apply \
-  --bundle ./public/console/docs/edge-cv-tutorial/bundles/bindu-edge-cv-plugin-1.0.0.tar.gz \
+  --bundle /tmp/bindu-edge-cv-plugin-1.0.0.tar.gz \
   --target node \
   --node node-dell-1
 ```

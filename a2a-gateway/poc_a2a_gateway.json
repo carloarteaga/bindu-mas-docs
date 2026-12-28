@@ -1,0 +1,119 @@
+{
+  "$type": "A2AGatewaySet",
+  "$group": "a2a",
+  "$producer": "root",
+  "$node-dest": "root",
+  "$when": "2026-12-22T12:00:00Z",
+  "fields": {
+    "agent_card": {
+      "name": "Bindu Root Substation Agent",
+      "description": "Deterministic A2A agent exposing CEL-guarded substation inspections and breaker setpoint verification.",
+      "version": "1.0.0",
+      "provider": {
+        "organization": "Bindu Operations",
+        "url": "https://bindu-net.web.app"
+      },
+      "default_input_modes": [
+        "application/json",
+        "text/plain"
+      ],
+      "default_output_modes": [
+        "application/json"
+      ],
+      "capabilities": {
+        "streaming": true,
+        "push_notifications": false,
+        "state_transition_history": true,
+        "extended_agent_card": false
+      }
+    },
+    "skills": [
+      {
+        "id": "dispatch_substation_inspection",
+        "name": "Dispatch Substation Inspection",
+        "description": "Dispatches a CEL-verified inspection task for a target substation node and summarizes physical telemetry constraints.",
+        "tags": [
+          "substation",
+          "inspection",
+          "cel-guarded"
+        ],
+        "examples": [
+          "Inspect substation-1 for transformer overheating",
+          "Dispatch diagnostic check on substation-1 with priority high"
+        ],
+        "input_modes": [
+          "application/json",
+          "text/plain"
+        ],
+        "output_modes": [
+          "application/json"
+        ],
+        "input_message_type": "A2ATaskRequest",
+        "output_message_types": [
+          "A2ATaskVerdict",
+          "A2ATaskSignal",
+          "ErrorEvent"
+        ],
+        "default_group": "operations",
+        "producer_policy": "target_node",
+        "target_action": "dispatch_substation_inspection",
+        "timeout_ms": 15000,
+        "max_concurrent_tasks": 8,
+        "required_scopes": [
+          "a2a:tasks:send"
+        ]
+      },
+      {
+        "id": "propose_breaker_setpoint",
+        "name": "Propose Breaker Setpoint",
+        "description": "Proposes target_kv for a substation breaker subject to deterministic CEL clamping [13.1, 14.5] kV and catastrophic veto outside [10.0, 20.0] kV.",
+        "tags": [
+          "substation",
+          "breaker",
+          "safety-guard"
+        ],
+        "examples": [
+          "Set substation-1 breaker to 13.8 kV",
+          "Adjust substation-1 breaker voltage to 18.5 kV"
+        ],
+        "input_modes": [
+          "application/json",
+          "text/plain"
+        ],
+        "output_modes": [
+          "application/json"
+        ],
+        "input_message_type": "A2ATaskRequest",
+        "output_message_types": [
+          "A2ATaskVerdict",
+          "A2ATaskSignal",
+          "ErrorEvent"
+        ],
+        "default_group": "operations",
+        "producer_policy": "target_node",
+        "target_action": "propose_breaker_setpoint",
+        "timeout_ms": 10000,
+        "max_concurrent_tasks": 8,
+        "required_scopes": [
+          "a2a:tasks:send"
+        ]
+      }
+    ],
+    "artifacts": {
+      "max_payload_bytes": 65536,
+      "include_lineage_meta": true,
+      "untrusted_wrapper": true,
+      "media_mode": "inline_small_only"
+    },
+    "subscriptions": {
+      "enabled": true,
+      "rules": [
+        {
+          "message_type": "SubstationIncidentReport",
+          "phase": "working",
+          "artifact_name": "incident-summary"
+        }
+      ]
+    }
+  }
+}

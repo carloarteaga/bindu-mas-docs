@@ -35,11 +35,11 @@ Because there is no incoming message during a scheduled execution, **Context Hyd
 
 ## 2. Deploy the Prerequisites (Message Types)
 
-If you haven't deployed the message types from the Media Storage tutorial, deploy them now. This imports `AIExecutionCognivityAuditory` and its dependencies:
+Import the self-contained message types bundled with this tutorial (`FreezerTelemetry`, `StorageRiskAssessment`, and `AIExecutionCognivityAuditory`):
 
 ```bash
 bindu-studio message-types import \
-  --in-path ./public/console/docs/media-storage-tutorial/poc_message_types.json \
+  --in-path ./public/console/docs/cle-reactor-tutorial/poc_message_types.json \
   --auth console:<password> --all
 ```
 

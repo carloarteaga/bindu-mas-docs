@@ -55,6 +55,7 @@
 - [BLE Beacons](ble-tutorial/tutorial_guide.md): Micro-location telemetry and personnel proximity monitoring.
 - [Agroforestry Carbon Credits](amazon-suzano-carbon-tutorial/tutorial_guide.md): Satellite telemetry and carbon sequestration verification.
 - [Heavy Mining Fleet](mining-heavy-equipment-tutorial/tutorial_guide.md): Predictive telemetry and maintenance dispatch.
+- [Compute Marketplace Broker](compute-marketplace-broker-tutorial/tutorial_guide.md): Edge-first GPU/Linux SLA verification, zero-token CEL proofs, local SLM diagnostics, and autonomous quarantine.
 - [Hello World Plugin](hello-world-tutorial/tutorial_guide.md): Minimal standalone Go plugin and console integration.
 - [MCP Server & Agent Simulator](mcp-server/tutorial-guide.md): Deterministic MCP guardrail (`bindu-mcp-plugin`), CEL setpoint clamping, Ollama tool-calling host, and interactive prompt simulator.
 - [Complete MAS Lifecycle](mas-complete-lifecycle-tutorial/tutorial_guide.md): End-to-end bundling, certification, and rollout.

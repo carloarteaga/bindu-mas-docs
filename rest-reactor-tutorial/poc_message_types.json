@@ -247,7 +247,7 @@
         }
       ],
       "retentionMode": "count",
-      "retentionValue": 50,
+      "retentionValue": 5,
       "routing": [
         "local",
         "parent"

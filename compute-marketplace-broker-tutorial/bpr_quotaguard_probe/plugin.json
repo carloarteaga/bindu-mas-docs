@@ -1,0 +1,16 @@
+{
+  "id": "quotaguard-probe",
+  "name": "QuotaGuard Hardware Probe Plugin",
+  "version": "1.0.0",
+  "runtime": "bpr",
+  "in": [],
+  "out": [
+    "ComputeNodeTelemetry"
+  ],
+  "schedules": [
+    {
+      "cron": "*/10 * * * * *",
+      "trigger": "cron"
+    }
+  ]
+}

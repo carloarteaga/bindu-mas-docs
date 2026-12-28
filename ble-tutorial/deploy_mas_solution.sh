@@ -137,7 +137,7 @@ go run ./cmd/bindu-studio plugin dry-run \
 echo "  • [2/2] Certifying and packaging linux/amd64 bundle..."
 go run ./cmd/bindu-studio plugin certify \
     --source "$SCRIPT_DIR/bindu-ble-presence-plugin" \
-    --out "$SCRIPT_DIR/bindu-ble-presence-plugin.tar.gz" \
+    --out "/tmp/bindu-ble-presence-plugin.tar.gz" \
     --target linux/amd64 \
     --config "$SCRIPT_DIR/poc_message_types.json" \
     "${BASE_DIR_FLAG[@]}"
@@ -189,7 +189,7 @@ if [ "$TARGET_GATEWAY" = "root" ]; then
 fi
 
 go run ./cmd/bindu-studio plugin apply \
-    --bundle "$SCRIPT_DIR/bindu-ble-presence-plugin.tar.gz" \
+    --bundle "/tmp/bindu-ble-presence-plugin.tar.gz" \
     "${PLUGIN_TARGET_FLAGS[@]}" \
     --auth "$AUTH" \
     --root-url "$ROOT_URL" \

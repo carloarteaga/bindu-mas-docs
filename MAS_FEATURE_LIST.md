@@ -11,7 +11,7 @@ Official capability catalog and architectural reference for the Bindu Sovereign 
 ## 1. 100% Distributed Systems Requirements
 
 * **Go-Native Single-Heap Engine & Sub-15W Footprint:**
-  Compile-time role segregation (`bindu-root` vs `bindu-node`) running on a unified Go runtime. Achieves >10,000 events/sec CEL filtering and >2,500 msg/sec SQLite WAL persistence on sub-15W quad-core edge gateways (Intel N95, Raspberry Pi 4) with 38–46 MB resident RAM and zero container/Kubernetes runtime overhead.
+  Compile-time role segregation (`bindu-root` vs `bindu-node`) running on a unified Go runtime. On sub-15W quad-core edge gateways (Intel N95, `16 GB DDR4-3200 MT/s`), Bindu `1.0.21` achieves >10,000 events/sec CEL evaluation and **`4,055 e2e_msg/s` (`8,836 ingress_msg/s` buffered)** through the full BadgerDB + SQLite WAL pipeline (`38–46 MB` idle edge node RSS; `~341 MiB` full root idle with Badger, SQLite, and 12 reactors) with zero container/Kubernetes overhead. Under sustained stress (`14 vCPU, 30 GiB RAM`, `16w`), `1.0.21` sustains `10M` messages at **`5,920 msg/s` burst** (`delivery_policy: spool`), **`69.22 MB/s`** on `32 KiB` payloads, and **`0.81–1.15 B/msg`** syslog overhead with zero heap leak across `100,600` distinct `$producers`.
   * *Reference Docs:* [`Bindu Architecture Overview.md`](./Bindu Architecture Overview.md) · [`Bindu in 3 Layers.md`](./Bindu in 3 Layers.md) · [`What is Bindu.md`](./What is Bindu.md)
 
 * **mTLS 1.3 Mesh Topology & Sovereign Root CA:**
@@ -102,6 +102,7 @@ Official capability catalog and architectural reference for the Bindu Sovereign 
   * **BLE Beacons:** Personnel safety and micro-location tracking ([`ble-tutorial/tutorial_guide.md`](./ble-tutorial/tutorial_guide.md)).
   * **Agroforestry Carbon:** Amazon Suzano carbon sequestration auditing ([`amazon-suzano-carbon-tutorial/tutorial_guide.md`](./amazon-suzano-carbon-tutorial/tutorial_guide.md)).
   * **Mining Fleet:** Predictive heavy machinery telemetry and maintenance dispatch ([`mining-heavy-equipment-tutorial/tutorial_guide.md`](./mining-heavy-equipment-tutorial/tutorial_guide.md)).
+  * **Compute Marketplace Broker:** Edge-first GPU/Linux SLA verification, zero-token CEL proofs, local SLM diagnostics, and autonomous quarantine ([`compute-marketplace-broker-tutorial/tutorial_guide.md`](./compute-marketplace-broker-tutorial/tutorial_guide.md)).
   * **MCP Guardrail & Agent Simulator:** Root-only `bindu-mcp-plugin`, `MCPServerSet` contract, CEL setpoint clamping, Ollama tool-calling host, and interactive simulator ([`mcp-server/tutorial-guide.md`](./mcp-server/tutorial-guide.md)).
 
 ---

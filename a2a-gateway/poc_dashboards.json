@@ -1,0 +1,35 @@
+{
+  "dashboards": [
+    {
+      "$type": "DashboardDefinition",
+      "$group": "dashboard",
+      "$producer": "a2a-deterministic-guardrail-ledger",
+      "$id": "a2a-deterministic-guardrail-ledger",
+      "fields": {
+        "id": "a2a-deterministic-guardrail-ledger",
+        "name": "🤝 A2A Deterministic Gateway & CEL Verdicts",
+        "query": {
+          "sql": "SELECT \"$when\" AS timestamp, \"$type\" AS event_type, \"$producer\" AS target_node, json_extract(raw_json, '$.$correlation_id') AS correlation_id, COALESCE(json_extract(raw_json, '$.fields.skill_id'), '') AS skill_id, COALESCE(json_extract(raw_json, '$.fields.task_state'), json_extract(raw_json, '$.fields.error_type'), '') AS task_state, COALESCE(json_extract(raw_json, '$.fields.status_reason'), json_extract(raw_json, '$.fields.reason'), '') AS reason FROM v_messages WHERE \"$type\" IN ('A2ATaskRequest', 'A2ATaskVerdict', 'A2ATaskSignal', 'ErrorEvent') ORDER BY \"$arriveTime\" DESC LIMIT 30"
+        },
+        "labels": {
+          "timestamp": "Timestamp",
+          "event_type": "MessageType",
+          "target_node": "Target Node",
+          "correlation_id": "Correlation ID",
+          "skill_id": "A2A Skill",
+          "task_state": "CEL / A2A State",
+          "reason": "Deterministic Reason"
+        },
+        "view": {
+          "type": "table",
+          "title": "A2A Task Requests & Deterministic CEL Verdicts",
+          "chart_type": "table",
+          "x": "timestamp",
+          "y": [
+            "task_state"
+          ]
+        }
+      }
+    }
+  ]
+}

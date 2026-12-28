@@ -33,7 +33,7 @@
         "input_message_type": "",
         "cron": "@every 5m",
         "output_message_type": "MeshTopologyInspection",
-        "context_query": "SELECT COUNT(*) AS total_messages FROM v_messages WHERE \"$when\" >= datetime('now', '-1 hour')",
+        "context_query": "SELECT COUNT(*) AS total_messages FROM v_messages WHERE \"$type\" = 'MeshTopologyInspection' AND \"$when\" >= datetime('now', '-1 hour') LIMIT 1",
         "trigger_condition": "mesh.self.id != '' && schema.is_registered('MeshTopologyInspection')",
         "transformation_expression": {
           "auditor_node_id": "mesh.self.id",
@@ -46,7 +46,7 @@
           "time_ntp_server": "config.time.ntp_server != '' ? config.time.ntp_server : 'system-local'",
           "schema_marine_registered": "schema.is_registered('RawMarineData')",
           "marine_schema_badge": "schema.is_registered('RawMarineData') ? schema.types['RawMarineData'].emoji : '⚠️'",
-          "audit_summary": "'Proactive Sentinel on [' + mesh.self.id + ']: ' + string(db.scalar) + ' total messages processed in local SQLite database'",
+          "audit_summary": "'Proactive Sentinel on [' + mesh.self.id + ']: ' + string(db.scalar) + ' MeshTopologyInspection events recorded in the last hour'",
           "health_score": "(mesh.self.id != '' ? 50 : 0) + (has(db.rows) && size(db.rows) > 0 ? 50 : 20)"
         }
       }

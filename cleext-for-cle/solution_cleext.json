@@ -1,0 +1,35 @@
+{
+  "$type": "MASSolutionSet",
+  "$group": "mesh",
+  "$producer": "cleext-mesh-audit-solution",
+  "$user": "console",
+  "$when": "2026-12-28T18:00:00Z",
+  "fields": {
+    "solution_id": "cleext-mesh-audit-solution",
+    "name": "CEL Extensions Mesh Topology & Cloud Audit",
+    "version": "1.0.0",
+    "description": "Demonstrates Bindu celext functions (mesh.*, config.*, schema.*) inside CEL and REST reactors for topology auditing and compliance reporting.",
+    "status": "active",
+    "artifacts": {
+      "mesh_nodes": [
+        "root"
+      ],
+      "message_types": [
+        "MeshAuditTrigger",
+        "MeshTopologyInspection",
+        "MeshTopologyCloudSync"
+      ],
+      "cel_reactors": [
+        "mesh-topology-auditor",
+        "proactive-mesh-sentinel"
+      ],
+      "rest_reactors": [
+        "fleet-cloud-telemetry-bridge"
+      ],
+      "dashboards": [
+        "financial-audit-compliance-matrix",
+        "financial-node-health-scores"
+      ]
+    }
+  }
+}

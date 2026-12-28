@@ -65,7 +65,7 @@
             ],
             "trigger_condition": "payload.total_flowers >= 0",
             "history_count": 5,
-            "context_query": "SELECT raw_json FROM v_messages WHERE \"$type\" = 'AICognitiveProfile' AND json_extract(raw_json, '$.fields.reactor_id') = 'patio-flower-counter' ORDER BY \"$when\" DESC LIMIT 5",
+            "context_query": "SELECT raw_json FROM v_messages WHERE \"$type\" = 'AICognitiveProfile' AND json_extract(raw_json, '$.fields.reactor_id') = 'patio-flower-counter' AND \"$when\" >= datetime('now', '-1 day') ORDER BY \"$when\" DESC LIMIT 5",
             "response_message_type": "AIExecutionCognivityAuditory",
             "confidence_threshold": 0.75,
             "cognitive_profile": true,

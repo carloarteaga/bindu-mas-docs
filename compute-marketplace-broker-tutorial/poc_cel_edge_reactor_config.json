@@ -1,0 +1,167 @@
+[
+  {
+    "$type": "CELReactorSet",
+    "$node-dest": "node-1",
+    "$group": "mesh",
+    "$producer": "node-1",
+    "$user": "admin",
+    "$when": "2026-11-29T12:00:00Z",
+    "fields": {
+      "gateway_node_id": "node-1",
+      "reactors": [
+        {
+          "reactor_id": "quotaguard-edge-anomaly-sifter",
+          "input_message_type": "ComputeNodeTelemetry",
+          "cron": "",
+          "trigger_condition": "has(payload.cpu_steal_pct) && (double(payload.cpu_steal_pct) > 5.0 || double(payload.nvme_write_latency_ms) > 15.0 || (size(payload.gpus) > 0 && (double(payload.gpus[0].temperature_gpu_c) > 80.0 || int(payload.gpus[0].ecc_double_bit_errors) > 0 || bool(payload.gpus[0].thermal_throttling_active) == true)))",
+          "context_query": "",
+          "output_message_type": "ComputeAnomalyAlert",
+          "transformation_expression": {
+            "alert_id": "'ALT-' + string(payload.node_id) + '-' + string(payload.timestamp)",
+            "node_id": "string(payload.node_id)",
+            "cluster_id": "string(payload.cluster_id)",
+            "timestamp": "string(payload.timestamp)",
+            "anomaly_type": "double(payload.cpu_steal_pct) > 5.0 ? 'HIGH_VCPU_STEAL' : (double(payload.nvme_write_latency_ms) > 15.0 ? 'NVME_WRITE_LATENCY' : ((size(payload.gpus) > 0 && int(payload.gpus[0].ecc_double_bit_errors) > 0) ? 'ECC_MEMORY_CORRUPTION' : 'THERMAL_THROTTLING'))",
+            "metric_name": "double(payload.cpu_steal_pct) > 5.0 ? 'cpu_steal_pct' : (double(payload.nvme_write_latency_ms) > 15.0 ? 'nvme_write_latency_ms' : ((size(payload.gpus) > 0 && int(payload.gpus[0].ecc_double_bit_errors) > 0) ? 'ecc_double_bit_errors' : 'temperature_gpu_c'))",
+            "metric_value": "double(payload.cpu_steal_pct) > 5.0 ? double(payload.cpu_steal_pct) : (double(payload.nvme_write_latency_ms) > 15.0 ? double(payload.nvme_write_latency_ms) : ((size(payload.gpus) > 0 && int(payload.gpus[0].ecc_double_bit_errors) > 0) ? double(payload.gpus[0].ecc_double_bit_errors) : (size(payload.gpus) > 0 ? double(payload.gpus[0].temperature_gpu_c) : 0.0)))",
+            "threshold_value": "double(payload.cpu_steal_pct) > 5.0 ? 5.0 : (double(payload.nvme_write_latency_ms) > 15.0 ? 15.0 : ((size(payload.gpus) > 0 && int(payload.gpus[0].ecc_double_bit_errors) > 0) ? 0.0 : 80.0))",
+            "severity": "(size(payload.gpus) > 0 && int(payload.gpus[0].ecc_double_bit_errors) > 0) || (size(payload.gpus) > 0 && double(payload.gpus[0].temperature_gpu_c) > 90.0) ? 'CRITICAL' : 'WARNING'",
+            "summary": "'Hardware anomaly detected on ' + string(payload.node_id) + ': ' + (double(payload.cpu_steal_pct) > 5.0 ? 'vCPU steal exceeds 5%' : (double(payload.nvme_write_latency_ms) > 15.0 ? 'NVMe write latency exceeds 15ms' : ((size(payload.gpus) > 0 && int(payload.gpus[0].ecc_double_bit_errors) > 0) ? 'Double-bit ECC memory corruption' : 'GPU thermal escalation >80C')))"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "$type": "CELReactorSet",
+    "$node-dest": "bindu-minis",
+    "$group": "mesh",
+    "$producer": "bindu-minis",
+    "$user": "admin",
+    "$when": "2026-11-29T12:00:00Z",
+    "fields": {
+      "gateway_node_id": "bindu-minis",
+      "reactors": [
+        {
+          "reactor_id": "quotaguard-edge-anomaly-sifter",
+          "input_message_type": "ComputeNodeTelemetry",
+          "cron": "",
+          "trigger_condition": "has(payload.cpu_steal_pct) && (double(payload.cpu_steal_pct) > 5.0 || double(payload.nvme_write_latency_ms) > 15.0 || (size(payload.gpus) > 0 && (double(payload.gpus[0].temperature_gpu_c) > 80.0 || int(payload.gpus[0].ecc_double_bit_errors) > 0 || bool(payload.gpus[0].thermal_throttling_active) == true)))",
+          "context_query": "",
+          "output_message_type": "ComputeAnomalyAlert",
+          "transformation_expression": {
+            "alert_id": "'ALT-' + string(payload.node_id) + '-' + string(payload.timestamp)",
+            "node_id": "string(payload.node_id)",
+            "cluster_id": "string(payload.cluster_id)",
+            "timestamp": "string(payload.timestamp)",
+            "anomaly_type": "double(payload.cpu_steal_pct) > 5.0 ? 'HIGH_VCPU_STEAL' : (double(payload.nvme_write_latency_ms) > 15.0 ? 'NVME_WRITE_LATENCY' : ((size(payload.gpus) > 0 && int(payload.gpus[0].ecc_double_bit_errors) > 0) ? 'ECC_MEMORY_CORRUPTION' : 'THERMAL_THROTTLING'))",
+            "metric_name": "double(payload.cpu_steal_pct) > 5.0 ? 'cpu_steal_pct' : (double(payload.nvme_write_latency_ms) > 15.0 ? 'nvme_write_latency_ms' : ((size(payload.gpus) > 0 && int(payload.gpus[0].ecc_double_bit_errors) > 0) ? 'ecc_double_bit_errors' : 'temperature_gpu_c'))",
+            "metric_value": "double(payload.cpu_steal_pct) > 5.0 ? double(payload.cpu_steal_pct) : (double(payload.nvme_write_latency_ms) > 15.0 ? double(payload.nvme_write_latency_ms) : ((size(payload.gpus) > 0 && int(payload.gpus[0].ecc_double_bit_errors) > 0) ? double(payload.gpus[0].ecc_double_bit_errors) : (size(payload.gpus) > 0 ? double(payload.gpus[0].temperature_gpu_c) : 0.0)))",
+            "threshold_value": "double(payload.cpu_steal_pct) > 5.0 ? 5.0 : (double(payload.nvme_write_latency_ms) > 15.0 ? 15.0 : ((size(payload.gpus) > 0 && int(payload.gpus[0].ecc_double_bit_errors) > 0) ? 0.0 : 80.0))",
+            "severity": "(size(payload.gpus) > 0 && int(payload.gpus[0].ecc_double_bit_errors) > 0) || (size(payload.gpus) > 0 && double(payload.gpus[0].temperature_gpu_c) > 90.0) ? 'CRITICAL' : 'WARNING'",
+            "summary": "'Hardware anomaly detected on ' + string(payload.node_id) + ': ' + (double(payload.cpu_steal_pct) > 5.0 ? 'vCPU steal exceeds 5%' : (double(payload.nvme_write_latency_ms) > 15.0 ? 'NVMe write latency exceeds 15ms' : ((size(payload.gpus) > 0 && int(payload.gpus[0].ecc_double_bit_errors) > 0) ? 'Double-bit ECC memory corruption' : 'GPU thermal escalation >80C')))"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "$type": "CELReactorSet",
+    "$node-dest": "bindu-pi3-uno",
+    "$group": "mesh",
+    "$producer": "bindu-pi3-uno",
+    "$user": "admin",
+    "$when": "2026-11-29T12:00:00Z",
+    "fields": {
+      "gateway_node_id": "bindu-pi3-uno",
+      "reactors": [
+        {
+          "reactor_id": "quotaguard-edge-anomaly-sifter",
+          "input_message_type": "ComputeNodeTelemetry",
+          "cron": "",
+          "trigger_condition": "has(payload.cpu_steal_pct) && (double(payload.cpu_steal_pct) > 5.0 || double(payload.nvme_write_latency_ms) > 15.0 || (size(payload.gpus) > 0 && (double(payload.gpus[0].temperature_gpu_c) > 80.0 || int(payload.gpus[0].ecc_double_bit_errors) > 0 || bool(payload.gpus[0].thermal_throttling_active) == true)))",
+          "context_query": "",
+          "output_message_type": "ComputeAnomalyAlert",
+          "transformation_expression": {
+            "alert_id": "'ALT-' + string(payload.node_id) + '-' + string(payload.timestamp)",
+            "node_id": "string(payload.node_id)",
+            "cluster_id": "string(payload.cluster_id)",
+            "timestamp": "string(payload.timestamp)",
+            "anomaly_type": "double(payload.cpu_steal_pct) > 5.0 ? 'HIGH_VCPU_STEAL' : (double(payload.nvme_write_latency_ms) > 15.0 ? 'NVME_WRITE_LATENCY' : ((size(payload.gpus) > 0 && int(payload.gpus[0].ecc_double_bit_errors) > 0) ? 'ECC_MEMORY_CORRUPTION' : 'THERMAL_THROTTLING'))",
+            "metric_name": "double(payload.cpu_steal_pct) > 5.0 ? 'cpu_steal_pct' : (double(payload.nvme_write_latency_ms) > 15.0 ? 'nvme_write_latency_ms' : ((size(payload.gpus) > 0 && int(payload.gpus[0].ecc_double_bit_errors) > 0) ? 'ecc_double_bit_errors' : 'temperature_gpu_c'))",
+            "metric_value": "double(payload.cpu_steal_pct) > 5.0 ? double(payload.cpu_steal_pct) : (double(payload.nvme_write_latency_ms) > 15.0 ? double(payload.nvme_write_latency_ms) : ((size(payload.gpus) > 0 && int(payload.gpus[0].ecc_double_bit_errors) > 0) ? double(payload.gpus[0].ecc_double_bit_errors) : (size(payload.gpus) > 0 ? double(payload.gpus[0].temperature_gpu_c) : 0.0)))",
+            "threshold_value": "double(payload.cpu_steal_pct) > 5.0 ? 5.0 : (double(payload.nvme_write_latency_ms) > 15.0 ? 15.0 : ((size(payload.gpus) > 0 && int(payload.gpus[0].ecc_double_bit_errors) > 0) ? 0.0 : 80.0))",
+            "severity": "(size(payload.gpus) > 0 && int(payload.gpus[0].ecc_double_bit_errors) > 0) || (size(payload.gpus) > 0 && double(payload.gpus[0].temperature_gpu_c) > 90.0) ? 'CRITICAL' : 'WARNING'",
+            "summary": "'Hardware anomaly detected on ' + string(payload.node_id) + ': ' + (double(payload.cpu_steal_pct) > 5.0 ? 'vCPU steal exceeds 5%' : (double(payload.nvme_write_latency_ms) > 15.0 ? 'NVMe write latency exceeds 15ms' : ((size(payload.gpus) > 0 && int(payload.gpus[0].ecc_double_bit_errors) > 0) ? 'Double-bit ECC memory corruption' : 'GPU thermal escalation >80C')))"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "$type": "CELReactorSet",
+    "$node-dest": "node-dell-1",
+    "$group": "mesh",
+    "$producer": "node-dell-1",
+    "$user": "admin",
+    "$when": "2026-11-29T12:00:00Z",
+    "fields": {
+      "gateway_node_id": "node-dell-1",
+      "reactors": [
+        {
+          "reactor_id": "quotaguard-edge-anomaly-sifter",
+          "input_message_type": "ComputeNodeTelemetry",
+          "cron": "",
+          "trigger_condition": "has(payload.cpu_steal_pct) && (double(payload.cpu_steal_pct) > 5.0 || double(payload.nvme_write_latency_ms) > 15.0 || (size(payload.gpus) > 0 && (double(payload.gpus[0].temperature_gpu_c) > 80.0 || int(payload.gpus[0].ecc_double_bit_errors) > 0 || bool(payload.gpus[0].thermal_throttling_active) == true)))",
+          "context_query": "",
+          "output_message_type": "ComputeAnomalyAlert",
+          "transformation_expression": {
+            "alert_id": "'ALT-' + string(payload.node_id) + '-' + string(payload.timestamp)",
+            "node_id": "string(payload.node_id)",
+            "cluster_id": "string(payload.cluster_id)",
+            "timestamp": "string(payload.timestamp)",
+            "anomaly_type": "double(payload.cpu_steal_pct) > 5.0 ? 'HIGH_VCPU_STEAL' : (double(payload.nvme_write_latency_ms) > 15.0 ? 'NVME_WRITE_LATENCY' : ((size(payload.gpus) > 0 && int(payload.gpus[0].ecc_double_bit_errors) > 0) ? 'ECC_MEMORY_CORRUPTION' : 'THERMAL_THROTTLING'))",
+            "metric_name": "double(payload.cpu_steal_pct) > 5.0 ? 'cpu_steal_pct' : (double(payload.nvme_write_latency_ms) > 15.0 ? 'nvme_write_latency_ms' : ((size(payload.gpus) > 0 && int(payload.gpus[0].ecc_double_bit_errors) > 0) ? 'ecc_double_bit_errors' : 'temperature_gpu_c'))",
+            "metric_value": "double(payload.cpu_steal_pct) > 5.0 ? double(payload.cpu_steal_pct) : (double(payload.nvme_write_latency_ms) > 15.0 ? double(payload.nvme_write_latency_ms) : ((size(payload.gpus) > 0 && int(payload.gpus[0].ecc_double_bit_errors) > 0) ? double(payload.gpus[0].ecc_double_bit_errors) : (size(payload.gpus) > 0 ? double(payload.gpus[0].temperature_gpu_c) : 0.0)))",
+            "threshold_value": "double(payload.cpu_steal_pct) > 5.0 ? 5.0 : (double(payload.nvme_write_latency_ms) > 15.0 ? 15.0 : ((size(payload.gpus) > 0 && int(payload.gpus[0].ecc_double_bit_errors) > 0) ? 0.0 : 80.0))",
+            "severity": "(size(payload.gpus) > 0 && int(payload.gpus[0].ecc_double_bit_errors) > 0) || (size(payload.gpus) > 0 && double(payload.gpus[0].temperature_gpu_c) > 90.0) ? 'CRITICAL' : 'WARNING'",
+            "summary": "'Hardware anomaly detected on ' + string(payload.node_id) + ': ' + (double(payload.cpu_steal_pct) > 5.0 ? 'vCPU steal exceeds 5%' : (double(payload.nvme_write_latency_ms) > 15.0 ? 'NVMe write latency exceeds 15ms' : ((size(payload.gpus) > 0 && int(payload.gpus[0].ecc_double_bit_errors) > 0) ? 'Double-bit ECC memory corruption' : 'GPU thermal escalation >80C')))"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "$type": "CELReactorSet",
+    "$node-dest": "node-dell-2",
+    "$group": "mesh",
+    "$producer": "node-dell-2",
+    "$user": "admin",
+    "$when": "2026-11-29T12:00:00Z",
+    "fields": {
+      "gateway_node_id": "node-dell-2",
+      "reactors": [
+        {
+          "reactor_id": "quotaguard-edge-anomaly-sifter",
+          "input_message_type": "ComputeNodeTelemetry",
+          "cron": "",
+          "trigger_condition": "has(payload.cpu_steal_pct) && (double(payload.cpu_steal_pct) > 5.0 || double(payload.nvme_write_latency_ms) > 15.0 || (size(payload.gpus) > 0 && (double(payload.gpus[0].temperature_gpu_c) > 80.0 || int(payload.gpus[0].ecc_double_bit_errors) > 0 || bool(payload.gpus[0].thermal_throttling_active) == true)))",
+          "context_query": "",
+          "output_message_type": "ComputeAnomalyAlert",
+          "transformation_expression": {
+            "alert_id": "'ALT-' + string(payload.node_id) + '-' + string(payload.timestamp)",
+            "node_id": "string(payload.node_id)",
+            "cluster_id": "string(payload.cluster_id)",
+            "timestamp": "string(payload.timestamp)",
+            "anomaly_type": "double(payload.cpu_steal_pct) > 5.0 ? 'HIGH_VCPU_STEAL' : (double(payload.nvme_write_latency_ms) > 15.0 ? 'NVME_WRITE_LATENCY' : ((size(payload.gpus) > 0 && int(payload.gpus[0].ecc_double_bit_errors) > 0) ? 'ECC_MEMORY_CORRUPTION' : 'THERMAL_THROTTLING'))",
+            "metric_name": "double(payload.cpu_steal_pct) > 5.0 ? 'cpu_steal_pct' : (double(payload.nvme_write_latency_ms) > 15.0 ? 'nvme_write_latency_ms' : ((size(payload.gpus) > 0 && int(payload.gpus[0].ecc_double_bit_errors) > 0) ? 'ecc_double_bit_errors' : 'temperature_gpu_c'))",
+            "metric_value": "double(payload.cpu_steal_pct) > 5.0 ? double(payload.cpu_steal_pct) : (double(payload.nvme_write_latency_ms) > 15.0 ? double(payload.nvme_write_latency_ms) : ((size(payload.gpus) > 0 && int(payload.gpus[0].ecc_double_bit_errors) > 0) ? double(payload.gpus[0].ecc_double_bit_errors) : (size(payload.gpus) > 0 ? double(payload.gpus[0].temperature_gpu_c) : 0.0)))",
+            "threshold_value": "double(payload.cpu_steal_pct) > 5.0 ? 5.0 : (double(payload.nvme_write_latency_ms) > 15.0 ? 15.0 : ((size(payload.gpus) > 0 && int(payload.gpus[0].ecc_double_bit_errors) > 0) ? 0.0 : 80.0))",
+            "severity": "(size(payload.gpus) > 0 && int(payload.gpus[0].ecc_double_bit_errors) > 0) || (size(payload.gpus) > 0 && double(payload.gpus[0].temperature_gpu_c) > 90.0) ? 'CRITICAL' : 'WARNING'",
+            "summary": "'Hardware anomaly detected on ' + string(payload.node_id) + ': ' + (double(payload.cpu_steal_pct) > 5.0 ? 'vCPU steal exceeds 5%' : (double(payload.nvme_write_latency_ms) > 15.0 ? 'NVMe write latency exceeds 15ms' : ((size(payload.gpus) > 0 && int(payload.gpus[0].ecc_double_bit_errors) > 0) ? 'Double-bit ECC memory corruption' : 'GPU thermal escalation >80C')))"
+          }
+        }
+      ]
+    }
+  }
+]

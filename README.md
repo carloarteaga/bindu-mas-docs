@@ -50,6 +50,7 @@ Deep-dive references for specific platform mechanics:
 - **[Mobile & Leaf Client Contract](./mobile_and_leaf_client_guide.md):** Native Android/iOS telemetry ingest, Geo-Locagram WGS84 mapping, and MQTTS/WSS contracts.
 - **[Leaf Client SDKs (Node.js & Python)](./client-sdk/README.md):** Zero-dependency `BinduClient` and `AsyncBinduClient` libraries for web BFF isolation, backend services, and AI agents over MQTTS and HTTPS SQL.
 - **[System BPR MCP Server (`bindu-mcp-plugin`)](./system_mcp_bpr_user_guide.md):** Root-only Model Context Protocol server (`Streamable HTTP` + `--mcp-stdio`) exposing bounded `v_messages` Resources, idempotent CEL-guarded Tools (*"AI Proposes, Math Acts"*), and hot-reloadable `MCPServerSet` contracts.
+- **[System BPR A2A Gateway (`bindu-a2a-plugin`)](./system_a2a_bpr_user_guide.md):** Root-only Agent2Agent (A2A) protocol gateway (`JSONRPC` + `HTTP+JSON` + SSE streaming) with isolated `a2a_gateway_tasks.db`, fail-closed `AgentCard` discovery, CEL-guarded skills, and hot-reloadable `A2AGatewaySet` contracts.
 - **[mTLS & Certificate Lifecycle Guide](./mtls_and_certificate_lifecycle_guide.md):** Zero-trust mesh identity, short-lived leaf certificates, and autonomous enrollment.
 
 ---
@@ -72,6 +73,7 @@ This repository includes complete, end-to-end reference tutorials and solution p
 | [`media-storage-tutorial/`](./media-storage-tutorial/) & [`cleanup`](./media-storage-cleanup-tutorial/) | Vision Object Storage | MinIO/S3 image ingestion, presigned upload URLs, multimodal vision inference, and automated 2-stage TTL garbage collection. |
 | [`rest-reactor-tutorial/`](./rest-reactor-tutorial/) | Enterprise ERP Integration | Declarative zero-code REST webhook egress bridges triggered by ledger events. |
 | [`mcp-server/`](./mcp-server/) | Deterministic AI & MCP | Root-only `bindu-mcp-plugin`, `MCPServerSet` contract, CEL setpoint clamping (`accepted` / `clamped` / `rejected`), Ollama tool-calling bridge, and interactive agent simulator. |
+| [`a2a-gateway/`](./a2a-gateway/) | Agent2Agent Interop & A2A | Root-only `bindu-a2a-plugin`, `A2AGatewaySet` contract, JSON-RPC/REST/SSE bindings, multi-turn `TASK_STATE_INPUT_REQUIRED`, CEL guardrails, Ollama tool bridge, and `a2a-go/v2` simulator. |
 | [`using-system-message-types/`](./using-system-message-types/) | Fleet Observability | Cluster audit of `MessageState` heartbeats, fleet storage health scoring, and anomaly detection. |
 
 ---

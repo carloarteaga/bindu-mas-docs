@@ -1,0 +1,57 @@
+{
+  "$type": "MASSolutionSet",
+  "$group": "solution",
+  "$producer": "compute-marketplace-broker",
+  "$user": "console",
+  "$when": "2026-11-28T12:00:00Z",
+  "fields": {
+    "solution_id": "compute-marketplace-broker",
+    "name": "Compute Marketplace Broker: Autonomous Linux & GPU Compute Verification MAS",
+    "version": "1.0.0",
+    "description": "Reference Multi-Agent System for a multi-tenant compute marketplace broker verifying Linux OS and NVIDIA GPU cluster health, contractual SLA compliance, and zero-token deterministic Horn clause certification with bounded SLM root-cause diagnostics.",
+    "status": "active",
+    "artifacts": {
+      "mesh_nodes": [
+        "root",
+        "node-1",
+        "bindu-minis",
+        "bindu-pi3-uno",
+        "node-dell-1",
+        "node-dell-2"
+      ],
+      "message_types": [
+        "ComputeNodeTelemetry@1.0.0",
+        "ComputeAnomalyAlert@1.0.0",
+        "ComputeHealthProof@1.0.0",
+        "ComputeAnomalyDiagnostic@1.0.0",
+        "ComputeNodeQuarantine@1.0.0"
+      ],
+      "cel_reactors": [
+        "quotaguard-edge-anomaly-sifter",
+        "quotaguard-steady-state-certifier",
+        "quotaguard-quarantine-enforcer"
+      ],
+      "rest_reactors": [],
+      "semantic_ai_reactors": [
+        "quotaguard-anomaly-diagnostician"
+      ],
+      "plugins": [
+        "quotaguard-probe@1.0.0"
+      ],
+      "media_storage_providers": [],
+      "access_users": [
+        "broker-operator"
+      ],
+      "access_roles": [
+        "admin"
+      ],
+      "dashboards": [
+        "quotaguard-node-telemetry-live",
+        "quotaguard-cluster-sla-monitor",
+        "quotaguard-quarantine-audit",
+        "quotaguard-sla-health-trajectory"
+      ],
+      "system_config_keys": []
+    }
+  }
+}

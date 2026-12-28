@@ -201,7 +201,7 @@ cd public/console/docs/ble-tutorial
 
 **What happens during this automated pipeline:**
 1. **Phase 1 (Ontology)**: Merges `BLEBeaconSeen`, `BLEBeaconLost`, and `BLEPluginConfig` schemas into Root.
-2. **Phase 2 (Plugin Certification)**: Compiles `bindu-ble-presence-plugin` with `linux/amd64` native binaries and packages `bindu-ble-presence-plugin.tar.gz`.
+2. **Phase 2 (Plugin Certification)**: Compiles `bindu-ble-presence-plugin` with `linux/amd64` native binaries and packages `/tmp/bindu-ble-presence-plugin.tar.gz`.
 3. **Phase 3 (Spatial Reference Plane)**:
    - Registers reference node `operation-room` under `node-dell-2`.
    - Establishes `node-dell-2` as the Cartesian origin.

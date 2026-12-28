@@ -1,22 +1,22 @@
 {
-  "$group": "defaultGroup",
+  "$group": "mesh",
   "$node-dest": "/",
   "$node-origin": "/",
-  "$producer": "exampleProducer",
+  "$producer": "rfid-dock-portal-01",
   "$type": "LogisticsDiscrepancyAlert",
-  "$user": "exampleUser",
+  "$user": "console",
   "$when": "2026-10-13T21:58:53Z",
   "$where": {
-    "locagram": "/"
+    "locagram": "/warehouse/dock-01"
   },
   "fields": {
-    "alert_id": "",
-    "analysis_summary": "",
-    "confidence_score": 0,
-    "discrepancy_type": "",
-    "pallet_sscc": "",
-    "portal_id": "",
-    "recommended_action": "",
-    "severity": ""
+    "alert_id": "alert-rfid-001",
+    "analysis_summary": "Detected pallet SSCC mismatch during outbound dock portal scan.",
+    "confidence_score": 0.92,
+    "discrepancy_type": "MISSING_ITEMS",
+    "pallet_sscc": "001234567890123456",
+    "portal_id": "dock-portal-01",
+    "recommended_action": "HOLD_SHIPMENT_AND_VERIFY",
+    "severity": "HIGH"
   }
 }

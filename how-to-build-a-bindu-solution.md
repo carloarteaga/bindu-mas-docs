@@ -81,7 +81,7 @@ agy   # or open in your IDE: code .
 
 ### 📚 The Golden Reference Archetype Library
 
-Before authoring contracts from scratch, inspect the working reference implementations in `public/console/docs/*-tutorial/`. Using an existing archetype as a starting point eliminates errors, grounds AI coding agents in verified contracts, and provides battle-tested templates:
+Before authoring contracts from scratch, inspect the curated reference implementations below—part of the **21 end-to-end reference MAS solutions** in `public/console/docs/` (all with `MASSolutionSet` manifests and validated declarative bundles, plus 7 certified Go BPR plugins and 2 client SDKs). Using an existing archetype as a starting point eliminates errors, grounds AI coding agents in verified contracts, and provides battle-tested templates:
 
 * **Baseline MAS Lifecycle**: [`mas-complete-lifecycle-tutorial/`](./mas-complete-lifecycle-tutorial/) — All 6 artifacts, BPR plugin, CEL, AI, REST, and deploy/purge scripts.
 * **Industrial Control & PLCs (Modbus)**: [`potato-processing-pipeline-tutorial/`](./potato-processing-pipeline-tutorial/) — Full factory pipeline: ingress $\to$ CEL $\to$ AI prediction $\to$ Modbus PLC dispatch.
@@ -91,6 +91,7 @@ Before authoring contracts from scratch, inspect the working reference implement
 * **BLE Beacons & Telemetry**: [`ble-tutorial/`](./ble-tutorial/) — Bluetooth Low Energy sensor integration, binary packet parsing, and proximity routing.
 * **Mining & Heavy Asset Health (CBM)**: [`mining-heavy-equipment-tutorial/`](./mining-heavy-equipment-tutorial/) — Non-invasive bolt-on BLE triaxial vibration telemetry, drive-by ring buffer timeline reconstruction, Crest Factor + Kurtosis CEL gating, and SLM predictive maintenance orders.
 * **Airborne Forestry & Carbon Auditing**: [`amazon-suzano-carbon-tutorial/`](./amazon-suzano-carbon-tutorial/) — Autonomous drone data-mule fly-by harvesting, sub-canopy solar BLE sentinel stations, stoichiometric CEL Horn clauses, and verifiable ESG proof trees for 1.6M hectares.
+* **Compute Marketplace Broker & GPU SLA Verification**: [`compute-marketplace-broker-tutorial/`](./compute-marketplace-broker-tutorial/) — Edge-first CEL anomaly sifting, zero-token GPU/Linux SLA compliance proofs, bounded local SLM root-cause diagnostics, and autonomous node quarantine.
 * **Declarative REST Webhooks**: [`rest-reactor-tutorial/`](./rest-reactor-tutorial/) — Zero-code HTTP/REST egress bridges to enterprise ERPs/CRMs triggered by ledger events.
 * **Critical Alerts & Email BPR**: [`system-email-bpr-tutorial/`](./system-email-bpr-tutorial/) — Secure SMTP delivery via BPR plugin when CEL detects critical operational anomalies.
 * **Object Storage & Retention**: [`media-storage-tutorial/`](./media-storage-tutorial/) & [`cleanup`](./media-storage-cleanup-tutorial/) — MinIO/S3 photo evidence lifecycle and automated pruning.

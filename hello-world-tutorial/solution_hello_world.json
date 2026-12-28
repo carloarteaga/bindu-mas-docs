@@ -1,0 +1,32 @@
+{
+  "$type": "MASSolutionSet",
+  "$group": "mesh",
+  "$producer": "hello-world-solution",
+  "$user": "console",
+  "$when": "2026-12-28T18:00:00Z",
+  "fields": {
+    "solution_id": "hello-world-solution",
+    "name": "Hello World BPR Plugin & Dashboard Tutorial",
+    "version": "1.0.0",
+    "description": "Introductory Bindu BPR plugin lifecycle tutorial emitting periodic HelloWorld greetings and HelloWorldStats windows with live dashboards.",
+    "status": "active",
+    "artifacts": {
+      "mesh_nodes": [
+        "root",
+        "node-1"
+      ],
+      "message_types": [
+        "HelloWorld",
+        "HelloWorldConfig",
+        "HelloWorldStats"
+      ],
+      "plugins": [
+        "hello-world-plugin@1.0.0"
+      ],
+      "dashboards": [
+        "hello-world-dashboard",
+        "hello-world-stats-chart"
+      ]
+    }
+  }
+}

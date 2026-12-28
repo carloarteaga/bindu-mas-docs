@@ -140,7 +140,7 @@ if [ -n "${BASE_DIR}" ]; then
 fi
 
 PLUGIN_DIR="${SCRIPT_DIR}/bindu-edge-cv-plugin"
-PLUGIN_BUNDLE="${SCRIPT_DIR}/bundles/bindu-edge-cv-plugin-1.0.0.tar.gz"
+PLUGIN_BUNDLE="/tmp/bindu-edge-cv-plugin-1.0.0.tar.gz"
 mkdir -p "${SCRIPT_DIR}/bundles"
 
 # Step 0: Centralized Secrets Verification & Vault Provisioning

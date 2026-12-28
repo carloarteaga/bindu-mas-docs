@@ -61,10 +61,12 @@ Bindu does **not** use file logging as the normal runtime model for root or node
 
 To prevent structured logging I/O from becoming a bottleneck during burst telemetry workloads:
 
-- **Per-Message Hot Path (`DEBUG`)**: High-frequency per-message trace logs—including `msg.ingress.context`, `dispatcher.republish`, `plugin.on-message.begin`, `plugin.on-message.end`, `routing.effective`, `persist.effective`, and `routing.queue.enqueue`—emit at `DEBUG` level rather than `INFO`. When tracing individual messages or running detailed pipeline diagnostics, switch dynamically with `bindu-studio system-config logging set --level DEBUG --yes` (and revert to `INFO` afterwards).
+- **Per-Message Hot Path (`DEBUG`)**: High-frequency per-message trace logs—including `msg.ingress.context`, `msg.node_origin.ignored`, `dispatcher.republish`, `dispatcher.publish.skip`, `dispatcher.acl.bypass.internal`, `dispatcher.acl.bypass.mesh`, `acl.allowed.publish`, `acl.allowed.action`, `execution.on-message.received`, `Deliver: ... Registered types in engine` (guarded so `RegisteredTypes()` is not called unless `DEBUG` is enabled), `plugin.on-message.begin`, `plugin.on-message.end`, `routing.effective`, `persist.effective`, and `routing.queue.enqueue`—emit at `DEBUG` level rather than `INFO`. When tracing individual messages or running detailed pipeline diagnostics, switch dynamically with `bindu-studio system-config logging set --level DEBUG --yes` (and revert to `INFO` afterwards).
 - **Queue Saturation & Latency (`WARN`)**: Backpressure and slow-path signals always surface at `WARN` with cooldown rate-limiting:
   - `execution.plugin.mailbox.high_watermark`: plugin actor queue reached `execution.plugin_mailbox_warn_threshold` (default `256`).
-  - `execution.plugin.delivery.dropped`: plugin actor mailbox reached `execution.plugin_mailbox_max_depth` (default `10000`), increments drop counters, fails loudly, and emits an aggregated `ErrorEvent` (`error_type: "PLUGIN_MAILBOX_FULL"`).
+  - `execution.plugin.delivery.dropped`: plugin actor mailbox reached `execution.plugin_mailbox_max_depth` (default `10000`) under `"drop"` (or `spool-exec` hit `execution.plugin_spool_max_messages`), increments drop counters, fails loudly, and emits an aggregated `ErrorEvent` (`error_type: "PLUGIN_MAILBOX_FULL"`).
+  - `dispatcher.envelope.deliver.failed`: rate-limited (`5 s` cooldown with `suppressed_since_last`) when the error is `ErrPluginMailboxFull` / `ErrPluginSpoolFull`; all other delivery errors log immediately without suppression.
+  - `dispatcher.user.tamper_normalized`: logs when a client payload attempts to spoof `$user`, except when a verified mTLS mesh peer forwards system-emitted envelopes carrying `$user="bindu-system"`.
   - `cel.reactor.slow_execution`: CEL reactor evaluation + `context_query` + publish exceeded `250 ms`.
 
 ## Ownership & Maintenance Boundary

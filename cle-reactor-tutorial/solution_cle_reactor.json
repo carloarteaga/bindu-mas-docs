@@ -1,0 +1,41 @@
+{
+  "$type": "MASSolutionSet",
+  "$group": "mesh",
+  "$producer": "cle-reactor-solution",
+  "$user": "console",
+  "$when": "2026-12-28T18:00:00Z",
+  "fields": {
+    "solution_id": "cle-reactor-solution",
+    "name": "CEL Reactor & System Watchdog Tutorial",
+    "version": "1.0.0",
+    "description": "Demonstrates declarative Google CEL stream reactors and the system hardware watchdog reactor (MessageState -> ErrorEvent).",
+    "status": "active",
+    "artifacts": {
+      "mesh_nodes": [
+        "root"
+      ],
+      "message_types": [
+        "MessageState",
+        "ErrorEvent",
+        "SendEmailRequest",
+        "FreezerTelemetry",
+        "StorageRiskAssessment",
+        "AIExecutionCognivityAuditory"
+      ],
+      "cel_reactors": [
+        "cognitive-execution-auditor-cel-patio",
+        "cognitive-execution-auditor-cel-patio-llava",
+        "cognitive-execution-auditor-cel-freezer",
+        "cognitive-execution-auditor-cel-compressor",
+        "cognitive-execution-auditor-cel-auditor",
+        "freezer-cold-chain-guard-cel",
+        "mesh-health-email-reporter",
+        "system_hardware_monitor"
+      ],
+      "dashboards": [
+        "freezer-ops-dashboard",
+        "freezer-risk-assessment-log"
+      ]
+    }
+  }
+}
